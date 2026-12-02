@@ -56,35 +56,26 @@ function compMatches(code: string): Promise<Json[]> {
   return p;
 }
 
-/** Official names that read badly once shortened by rule. */
-const COMMON_NAMES: Record<string, string> = {
-  "Club Atlético de Madrid": "Atlético Madrid",
+/** French names of clubs whose usual French name differs from the official one. */
+const FRENCH_NAMES: Record<string, string> = {
+  "FC Barcelona": "FC Barcelone",
+  "FC Bayern München": "Bayern Munich",
   "FC Internazionale Milano": "Inter Milan",
-  "Sport Lisboa e Benfica": "Benfica",
-  "Sporting Clube de Portugal": "Sporting CP",
+  "SSC Napoli": "SSC Naples",
+  "Sevilla FC": "Séville FC",
+  "Valencia CF": "Valence CF",
+  "Club Atlético de Madrid": "Atlético de Madrid",
+  "Sport Lisboa e Benfica": "Benfica Lisbonne",
   "Futebol Clube do Porto": "FC Porto",
-  "FC Porto": "FC Porto",
-  "Real Sociedad de Fútbol": "Real Sociedad",
-  "Real Betis Balompié": "Real Betis",
-  "Rayo Vallecano de Madrid": "Rayo Vallecano",
-  "RCD Espanyol de Barcelona": "Espanyol",
-  "RC Celta de Vigo": "Celta Vigo",
-  "Real Club Celta de Vigo": "Celta Vigo",
-  "RCD Mallorca": "Mallorca",
-  "Deportivo Alavés": "Alavés",
-  "Bayer 04 Leverkusen": "Bayer Leverkusen",
-  "Borussia Mönchengladbach": "Mönchengladbach",
+  "AS Roma": "AS Rome",
+  "SS Lazio": "Lazio Rome",
+  "1. FC Köln": "FC Cologne",
   "PSV": "PSV Eindhoven",
 };
 
-/** Full club name, not the nickname: "FC Barcelona" → "Barcelona", "Manchester United FC" → "Manchester United". */
+/** Full club name as the French public knows it, never a nickname or abbreviation: "FC Barcelona" → "FC Barcelone". */
 export function fullName(name: string): string {
-  if (COMMON_NAMES[name]) return COMMON_NAMES[name];
-  const out = name
-    .replace(/^(?:FC|AFC|CF)\s+/, "")
-    .replace(/\s+(?:FC|AFC|CF)$/, "")
-    .trim();
-  return out || name;
+  return FRENCH_NAMES[name] ?? name;
 }
 
 async function compTeams(code: string): Promise<Team[]> {
