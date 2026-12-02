@@ -1,11 +1,10 @@
 // Claude-powered texts: match analysis (structured output) and the match chat (streaming).
 // Everything degrades to the template engine when ANTHROPIC_API_KEY is not set or a call fails.
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { z } from "zod";
 import type { Prediction } from "./engine";
 import { pct, type Locale } from "./i18n";
 import { templateAnalysis, type Analysis } from "./narrative";
+import { parseSections } from "./sections";
 
 export const MODEL = "claude-opus-5-5";
 const BETAS = ["server-side-fallback-2026-07-01"];
@@ -45,43 +44,65 @@ Rules:
 - No betting advice, no odds, no stake suggestions.
 - Plain, lively sentences. No markdown, no emojis, no bullet characters.`;
 
-const AnalysisSchema = z.object({
-  summary: z.string().describe("2-3 sentences: context, form of both sides, who the model favours and why"),
-  scenario: z.array(z.string()).describe("Exactly 3 short paragraphs describing the most likely course of the match"),
-  alternatives: z
-    .array(z.object({ title: z.string().describe("3-6 words"), detail: z.string().describe("One sentence with its probability") }))
-    .describe("Exactly 3 alternative scenarios: second most likely result, goals line, both teams to score"),
-});
+const SYSTEM_ANALYSIS = `${SYSTEM}
+- Exception: you may also use recent news you found with web search (injuries, suspensions, returns). Never state a news item you did not find.
+- Model numbers (probabilities, expected goals, form) always come from the facts, never from the web.`;
+
+const ANALYSIS_FORMAT = `Answer with exactly these four sections and nothing else, keeping the markers in English:
+[SUMMARY]
+Quick summary in 3 sentences: context of the match, the latest news that matters (only if you found it), and the form of both sides.
+[SCENARIO_1]
+The most likely scenario, as one vivid paragraph of 90-140 words: how the game should unfold tactically, which side controls it, where the goals come from, and the outcome the model's numbers point to.
+[SCENARIO_2]
+A 3-6 word title on the first line, then one paragraph of 40-70 words for the second most likely course of the match, with its probability.
+[SCENARIO_3]
+A 3-6 word title on the first line, then one paragraph of 40-70 words for a third scenario built around the goals line or both teams scoring, with its probability.`;
 
 export async function analysisFor(P: Prediction, locale: Locale, compName: string | null): Promise<Analysis> {
   const fallback = templateAnalysis(P, locale, compName);
   if (!aiEnabled()) return fallback;
   try {
-    const res = await anthropic().beta.messages.parse(
+    const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [
       {
-        model: MODEL,
-        max_tokens: 16000,
-        betas: BETAS,
-        fallbacks: "default",
-        output_config: { effort: "medium", format: betaZodOutputFormat(AnalysisSchema) },
-        system: SYSTEM,
-        messages: [
-          {
-            role: "user",
-            content: `Write the preview in ${LANG_NAME[locale]}.\n\nFacts:\n${JSON.stringify(matchFacts(P, compName))}`,
-          },
-        ],
+        role: "user",
+        content: `Write the preview in ${LANG_NAME[locale]}.
+
+First, use web search (at most 3 searches) to check the latest news for this match: injuries, suspensions, returns, coach comments, recent results. Use only news from the last 3 weeks that you actually found; if you find nothing reliable, say nothing about news.
+
+${ANALYSIS_FORMAT}
+
+Model facts:
+${JSON.stringify(matchFacts(P, compName))}`,
       },
-      { timeout: 90_000 },
-    );
-    if (res.stop_reason === "refusal" || !res.parsed_output) return fallback;
-    const o = res.parsed_output;
-    return {
-      summary: o.summary,
-      scenario: o.scenario.slice(0, 4),
-      alternatives: o.alternatives.slice(0, 3),
-      source: "claude",
-    };
+    ];
+    let usedWeb = false;
+    let text = "";
+    for (let turn = 0; turn < 3; turn++) {
+      const res = await anthropic().beta.messages.create(
+        {
+          model: MODEL,
+          max_tokens: 16000,
+          betas: BETAS,
+          fallbacks: "default",
+          output_config: { effort: "medium" },
+          system: SYSTEM_ANALYSIS,
+          tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }],
+          messages,
+        },
+        { timeout: 120_000 },
+      );
+      if (res.stop_reason === "refusal") return fallback;
+      for (const b of res.content) {
+        if (b.type === "server_tool_use") usedWeb = true;
+        if (b.type === "text") text += b.text;
+      }
+      if (res.stop_reason !== "pause_turn") break;
+      messages.push({ role: "assistant", content: res.content });
+    }
+    // Keep only what follows the first marker (Claude may narrate its searches first).
+    const at = text.indexOf("[SUMMARY]");
+    const parsed = at >= 0 ? parseSections(text.slice(at)) : null;
+    return parsed ? { ...parsed, source: "claude", news: usedWeb } : fallback;
   } catch (err) {
     console.error("[ai] analysis failed, using template:", err instanceof Error ? err.message : err);
     return fallback;

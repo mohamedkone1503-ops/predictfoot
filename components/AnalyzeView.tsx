@@ -87,7 +87,7 @@ export function AnalyzeView() {
       const full = app.canFull();
       if (full) app.bump("used");
       const item: HistoryItem = { prediction: j.prediction, analysis: j.analysis, comp: j.comp, full };
-      const aiPending = Boolean(j.ai && full);
+      const aiPending = Boolean(j.ai); // like Visifoot: free users also get the AI summary and scenario #1
       setCur({ ...item, aiPending, archived: false });
       app.pushHistory(item);
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);

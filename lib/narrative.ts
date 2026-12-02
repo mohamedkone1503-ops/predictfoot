@@ -8,6 +8,7 @@ export interface Analysis {
   scenario: string[];
   alternatives: { title: string; detail: string }[];
   source: "claude" | "template";
+  news?: boolean; // Claude checked recent news with web search
 }
 
 const formWord = (f: Form) => (f.pts >= 11 ? "great" : f.pts >= 7 ? "decent" : "poor");
@@ -114,11 +115,10 @@ export function templateAnalysis(P: Prediction, locale: Locale, compName: string
     .sort((x, y) => y[2] - x[2]);
   return {
     summary: D.sum(),
-    scenario: D.s1(),
+    scenario: [D.s1().join(" ")],
     alternatives: [
       { title: T[order[1][0]], detail: T[order[1][1]] },
-      o25 >= 0.5 ? { title: T.ov, detail: T.dOV } : { title: T.un, detail: T.dUN },
-      P.btts >= 0.5 ? { title: T.by, detail: T.dBY } : { title: T.bn, detail: T.dBN },
+      o25 >= 0.5 ? { title: T.ov, detail: `${T.dOV} ${P.btts >= 0.5 ? T.dBY : T.dBN}` } : { title: T.un, detail: `${T.dUN} ${P.btts >= 0.5 ? T.dBY : T.dBN}` },
     ],
     source: "template",
   };

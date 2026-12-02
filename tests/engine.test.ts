@@ -56,3 +56,23 @@ test("backtest has no look-ahead: first match uses priors only", () => {
   const s = summarize(rows);
   assert.ok(s.brier >= 0 && s.brier <= 2);
 });
+
+test("Claude analysis sections are parsed from the fixed markers", async () => {
+  const { parseSections } = await import("../lib/sections.ts");
+  const out = parseSections(`[SUMMARY]
+Le PSG reçoit Marseille. **Forme** solide.
+[SCENARIO_1]
+Paris contrôle le ballon.
+Marseille attend.
+[SCENARIO_2]
+Titre : Marseille surprend
+Un succès à l'extérieur à 11 %.
+[SCENARIO_3]
+Match à buts
+58 % de chances de voir 3 buts.`);
+  assert.ok(out);
+  assert.equal(out.summary, "Le PSG reçoit Marseille. Forme solide.");
+  assert.equal(out.scenario[0], "Paris contrôle le ballon. Marseille attend.");
+  assert.deepEqual(out.alternatives.map((a) => a.title), ["Marseille surprend", "Match à buts"]);
+  assert.equal(parseSections("[SUMMARY]\nonly"), null);
+});

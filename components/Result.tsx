@@ -97,6 +97,12 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
           ))}
         </div>
       </section>
+      {N.alternatives.map((s, i) => (
+        <section className="card" key={i}>
+          <h2 className="sec-title">📌 {t("scenarioN", { n: i + 2 })}{aiBadge}</h2>
+          <div className="subcard"><b>{s.title}</b><p className="prose" style={{ margin: "6px 0 0" }}>{s.detail}</p></div>
+        </section>
+      ))}
       <section className="card">
         <h2 className="sec-title">🎯 {t("ourPicks")}</h2>
         <div className="grid2">
@@ -122,15 +128,29 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
         </div>
       </section>
       <section className="card">
-        <h2 className="sec-title">💡 {t("altScen")}{aiBadge}</h2>
-        <div className="stack">
-          {N.alternatives.map((s, i) => (
-            <div className="subcard" key={i}>
-              <b>#{i + 2} · {s.title}</b>
-              <p className="prose" style={{ margin: "4px 0 0" }}>{s.detail}</p>
-            </div>
-          ))}
+        <h2 className="sec-title">⚖️ {t("compare")}</h2>
+        <div className="row" style={{ justifyContent: "space-between", fontSize: 12, fontWeight: 600 }}>
+          <span style={{ color: "var(--accent-2)" }}>{H.name}</span>
+          <span style={{ color: "#c4b5fd" }}>{A.name}</span>
         </div>
+        {cmpRow("attack", P.cmp.att)}
+        {cmpRow("defense", P.cmp.def)}
+        {cmpRow("form", P.cmp.form)}
+        {cmpRow("h2h", P.cmp.h2h)}
+        {cmpRow("overall", P.cmp.overall)}
+        <div className="label" style={{ margin: "14px 0 6px" }}>{t("h2h")}</div>
+        {P.h2h.length ? (
+          P.h2h.map((g) => (
+            <div className="kv" key={g.id}>
+              <span className="faint num" style={{ fontSize: 12 }}>{fmtDate(locale, g.date, { month: "short", year: "numeric" })}</span>
+              <span>
+                {g.homeId === H.id ? H.name : A.name} <b className="num">{g.hs} - {g.as}</b> {g.homeId === H.id ? A.name : H.name}
+              </span>
+            </div>
+          ))
+        ) : (
+          <p className="faint" style={{ fontSize: 12, margin: 0 }}>—</p>
+        )}
       </section>
       <section className="card">
         <h2 className="sec-title">🧩 {t("strengths")}</h2>
@@ -160,30 +180,26 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
           </div>
         ))}
       </section>
-      <section className="card">
-        <h2 className="sec-title">⚖️ {t("compare")}</h2>
-        <div className="row" style={{ justifyContent: "space-between", fontSize: 12, fontWeight: 600 }}>
-          <span style={{ color: "var(--accent-2)" }}>{H.name}</span>
-          <span style={{ color: "#c4b5fd" }}>{A.name}</span>
-        </div>
-        {cmpRow("attack", P.cmp.att)}
-        {cmpRow("defense", P.cmp.def)}
-        {cmpRow("form", P.cmp.form)}
-        {cmpRow("h2h", P.cmp.h2h)}
-        {cmpRow("overall", P.cmp.overall)}
-        <div className="label" style={{ margin: "14px 0 6px" }}>{t("h2h")}</div>
-        {P.h2h.length ? (
-          P.h2h.map((g) => (
-            <div className="kv" key={g.id}>
-              <span className="faint num" style={{ fontSize: 12 }}>{fmtDate(locale, g.date, { month: "short", year: "numeric" })}</span>
-              <span>
-                {g.homeId === H.id ? H.name : A.name} <b className="num">{g.hs} - {g.as}</b> {g.homeId === H.id ? A.name : H.name}
-              </span>
+        <section className="card">
+        <details>
+          <summary style={{ cursor: "pointer" }}>
+            <b style={{ fontFamily: "var(--font-display)", fontSize: 15 }}>🧮 {t("why")}</b> <span className="faint" style={{ fontSize: 12 }}>{t("whyNote")}</span>
+          </summary>
+          <div style={{ marginTop: 12 }}>
+            <div className="row" style={{ justifyContent: "space-between", fontSize: 12, fontWeight: 600 }}>
+              <span style={{ color: "var(--accent-2)" }}>{H.name}</span>
+              <span style={{ color: "#c4b5fd" }}>{A.name}</span>
             </div>
-          ))
-        ) : (
-          <p className="faint" style={{ fontSize: 12, margin: 0 }}>—</p>
-        )}
+            {whyRow("w_att", f2(P.why.h.att), f2(P.why.a.att))}
+            {whyRow("w_def", f2(P.why.h.def), f2(P.why.a.def))}
+            {whyRow("w_home", `×${f2(P.why.homeAdv)}`, "×1.00")}
+            {whyRow("w_form", `×${f2(P.why.h.form)}`, `×${f2(P.why.a.form)}`)}
+            {whyRow("w_lambda", f2(P.lh), f2(P.la))}
+            <p className="faint" style={{ fontSize: 12, margin: "10px 0 0" }}>
+              {t("w_formula")} {t("w_base", { h: f2(P.why.base.mh), a: f2(P.why.base.ma), n: P.why.base.n })}
+            </p>
+          </div>
+        </details>
       </section>
     </>
   );
@@ -250,36 +266,16 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
         <section className="card">
           <h2 className="sec-title">🔍 {t("summary")}{aiBadge}</h2>
           <div className="prose"><p>{N.summary}</p></div>
+          <p className="faint" style={{ fontSize: 11.5, margin: 0 }}>{N.news ? t("sumNews") : t("sumStats")}</p>
         </section>
         <section className="card">
           <h2 className="sec-title">📌 {t("scenario1")}{aiBadge}</h2>
-          <div className="prose">{N.scenario.map((p, i) => <p key={i}>{p}</p>)}</div>
+          <div className="subcard prose">{N.scenario.map((p, i) => <p key={i} style={{ margin: 0 }}>{p}</p>)}</div>
         </section>
         <section className="card">
           <h2 className="sec-title">🎯 {t("confidence")}</h2>
           <div className="conf"><div className="bar"><i style={{ width: `${confW}%` }} /></div><b>{t(P.conf)}</b></div>
           <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>{t("confNote")}</p>
-        </section>
-        <section className="card">
-          <details>
-            <summary style={{ cursor: "pointer" }}>
-              <b style={{ fontFamily: "var(--font-display)", fontSize: 15 }}>🧮 {t("why")}</b> <span className="faint" style={{ fontSize: 12 }}>{t("whyNote")}</span>
-            </summary>
-            <div style={{ marginTop: 12 }}>
-              <div className="row" style={{ justifyContent: "space-between", fontSize: 12, fontWeight: 600 }}>
-                <span style={{ color: "var(--accent-2)" }}>{H.name}</span>
-                <span style={{ color: "#c4b5fd" }}>{A.name}</span>
-              </div>
-              {whyRow("w_att", f2(P.why.h.att), f2(P.why.a.att))}
-              {whyRow("w_def", f2(P.why.h.def), f2(P.why.a.def))}
-              {whyRow("w_home", `×${f2(P.why.homeAdv)}`, "×1.00")}
-              {whyRow("w_form", `×${f2(P.why.h.form)}`, `×${f2(P.why.a.form)}`)}
-              {whyRow("w_lambda", f2(P.lh), f2(P.la))}
-              <p className="faint" style={{ fontSize: 12, margin: "10px 0 0" }}>
-                {t("w_formula")} {t("w_base", { h: f2(P.why.base.mh), a: f2(P.why.base.ma), n: P.why.base.n })}
-              </p>
-            </div>
-          </details>
         </section>
         {full ? (
           premium
@@ -289,8 +285,8 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
             <div className="lock-over">
               <div className="lock-box">
                 <div style={{ color: "var(--accent-2)" }}>{Icon.lock()}</div>
-                <h3>{t("lockTitle", { p: 30 })}</h3>
-                <div className="bar" style={{ margin: "10px 0" }}><i style={{ width: "30%" }} /></div>
+                <h3>{t("lockTitle", { p: 15 })}</h3>
+                <div className="bar" style={{ margin: "10px 0" }}><i style={{ width: "15%" }} /></div>
                 <p className="muted" style={{ fontSize: 13 }}>{t("lockText")}</p>
                 <button className="btn primary" onClick={() => setFomo(true)}>🔓 {t("lockBtn")}</button>
               </div>
