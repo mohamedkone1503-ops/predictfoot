@@ -4,6 +4,7 @@ import { bad, compLabel, localeOf } from "@/lib/http";
 import { predictFor } from "@/lib/service";
 import { consumeChat, currentAccount } from "@/lib/account";
 import { track } from "@/lib/activity";
+import { PLANS } from "@/lib/plans";
 
 export const maxDuration = 60;
 
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   if (acc === null) return bad("Connecte-toi pour discuter avec l'IA.", 401);
   if (acc) {
     const use = await consumeChat(acc);
-    if (!use.ok) return bad(acc.plan === "pro" ? "limit_reached" : "upgrade_required", 403);
+    if (!use.ok) return bad(PLANS[acc.plan].chat ? "limit_reached" : "upgrade_required", 403);
     track("chat");
   }
   const P = await predictFor(team1Id, team2Id).catch(() => null);

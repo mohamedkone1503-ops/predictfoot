@@ -3,6 +3,7 @@ import { assistantStream } from "@/lib/assistant";
 import { bad, localeOf } from "@/lib/http";
 import { consumeChat, currentAccount } from "@/lib/account";
 import { track } from "@/lib/activity";
+import { PLANS } from "@/lib/plans";
 
 export const maxDuration = 120;
 
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   if (acc === null) return bad("Connecte-toi pour discuter avec l'IA.", 401);
   if (acc) {
     const use = await consumeChat(acc);
-    if (!use.ok) return bad(acc.plan === "pro" ? "limit_reached" : "upgrade_required", 403);
+    if (!use.ok) return bad(PLANS[acc.plan].chat ? "limit_reached" : "upgrade_required", 403);
     track("chat");
   }
   return new Response(assistantStream(localeOf(body?.locale), clean, message.trim()), {

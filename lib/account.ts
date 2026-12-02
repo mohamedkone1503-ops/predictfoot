@@ -36,7 +36,9 @@ export async function currentAccount(): Promise<Account | null | undefined> {
   };
 }
 
-const limit = (n: number) => (Number.isFinite(n) ? n : 1_000_000);
+// "Unlimited" plans get a fair-use ceiling per day, far above normal use, so one account can't run up the AI bill.
+const FAIR_USE = { used: 100, chat: 40 };
+const limit = (n: number, kind: keyof typeof FAIR_USE) => (Number.isFinite(n) ? n : FAIR_USE[kind]);
 
 /** Match key, the same whichever team was picked first. */
 export const matchKey = (a: string, b: string) => [a, b].sort().join("|");
@@ -44,7 +46,7 @@ export const matchKey = (a: string, b: string) => [a, b].sort().join("|");
 /** Use one full analysis of today's allowance (free when this match was already unlocked today). */
 export async function consumeAnalysis(acc: Account, key: string) {
   if (!PLANS[acc.plan].full) return { ok: false, used: acc.usage.used, chat: acc.usage.chat };
-  const { data, error } = await adminClient().rpc("consume_usage", { p_user: acc.id, p_kind: "used", p_max: limit(PLANS[acc.plan].daily), p_key: key });
+  const { data, error } = await adminClient().rpc("consume_usage", { p_user: acc.id, p_kind: "used", p_max: limit(PLANS[acc.plan].daily, "used"), p_key: key });
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as { ok: boolean; used: number; chat: number } | undefined;
   return row ?? { ok: false, used: acc.usage.used, chat: acc.usage.chat };
@@ -54,7 +56,7 @@ export async function consumeAnalysis(acc: Account, key: string) {
 export async function consumeChat(acc: Account) {
   const max = PLANS[acc.plan].chat;
   if (!max) return { ok: false, used: acc.usage.used, chat: acc.usage.chat };
-  const { data, error } = await adminClient().rpc("consume_usage", { p_user: acc.id, p_kind: "chat", p_max: limit(max) });
+  const { data, error } = await adminClient().rpc("consume_usage", { p_user: acc.id, p_kind: "chat", p_max: limit(max, "chat") });
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as { ok: boolean; used: number; chat: number } | undefined;
   return row ?? { ok: false, used: acc.usage.used, chat: acc.usage.chat };
