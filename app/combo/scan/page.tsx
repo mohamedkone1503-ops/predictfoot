@@ -34,7 +34,7 @@ const loadSaved = (): Saved[] => {
   }
 };
 
-const ERR: Record<string, ScanKey> = { unreadable: "err_unreadable", ai_off: "err_ai_off", rate_limited: "err_rate", limit_reached: "err_limit", bad_format: "err_format", too_big: "err_big" };
+const ERR: Record<string, ScanKey> = { unreadable: "err_unreadable", ai_off: "err_ai_off", rate_limited: "err_rate", limit_reached: "err_limit", bad_format: "err_format", too_big: "err_big", too_many: "err_many" };
 
 export default function ScanPage() {
   const app = useApp();
@@ -211,7 +211,7 @@ export default function ScanPage() {
       {!paid ? (
         <div className="lock-wrap">
           <div className="blurred" aria-hidden="true" inert>
-            <Capture t={t} onImage={() => {}} onText={() => {}} busy />
+            <Capture t={t} onImages={() => {}} onText={() => {}} busy />
           </div>
           <div className="lock-over">
             <div className="lock-box">
@@ -231,7 +231,7 @@ export default function ScanPage() {
           {err && <p className="sc-err card" role="alert">{err}</p>}
           {stage === "capture" && (
             <>
-              <Capture t={t} busy={false} onImage={(img) => read({ image: { data: img.data, type: img.type } }, img)} onText={(text) => read({ text })} />
+              <Capture t={t} busy={false} onImages={(list) => read({ images: list.map((i) => ({ data: i.data, type: i.type })) }, list[0])} onText={(text) => read({ text })} />
               {saved.length > 0 && (
                 <section className="card">
                   <h3 className="sc-h3">{t("mySaved")}</h3>
