@@ -69,6 +69,15 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
     </>
   );
+  // The marketing landing has its own full-width layout (no sidebar, no assistant button).
+  if (path?.startsWith("/decouvrir")) {
+    return (
+      <>
+        {children}
+        <Modals />
+      </>
+    );
+  }
   return (
     <>
       <div className="topbar">

@@ -1,0 +1,557 @@
+"use client";
+/* eslint-disable @next/next/no-img-element */
+// Marketing landing page (/decouvrir). Same section order and layout logic as a classic
+// "prediction app" landing: hero with search, phone that scrolls with the page, competitions
+// marquee, big example score, insight cards, split feature block, data banner, FAQ.
+// Everything shown is PredictFoot's own: real app screenshots (public/landing), generated
+// crests, live competitions and the real model counter from /api/track.
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useApp } from "./App";
+import { Crest } from "./Crest";
+import { Logo } from "./icons";
+import { TeamField } from "./TeamField";
+import type { Competition } from "@/lib/types";
+
+const IMG = (n: string) => `/landing/${n}.webp`;
+
+/** Scroll progress (0..1) of a tall element through the viewport, for sticky scenes. */
+function useStageProgress(ref: React.RefObject<HTMLElement | null>) {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      raf = 0;
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const span = r.height - window.innerHeight;
+      setP(span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0);
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => {
+      window.removeEventListener("scroll", on);
+      window.removeEventListener("resize", on);
+      cancelAnimationFrame(raf);
+    };
+  }, [ref]);
+  return p;
+}
+
+/** Adds .in to every [data-reveal] element once it enters the viewport. */
+function useReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    if (!("IntersectionObserver" in window)) {
+      els.forEach((e) => e.classList.add("in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add("in");
+            io.unobserve(e.target);
+          }
+        }),
+      { threshold: 0.18 },
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
+}
+
+function useInView<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
+
+function Phone({ src, alt, className = "", style, children }: { src?: string; alt: string; className?: string; style?: CSSProperties; children?: ReactNode }) {
+  return (
+    <div className={`lp-phone ${className}`} style={style}>
+      <div className="lp-phone-screen">
+        <div className="lp-status" aria-hidden="true">
+          <span>9:41</span>
+          <i className="lp-island" />
+          <span className="lp-batt">
+            <b />
+          </span>
+        </div>
+        {children ?? (src && <img src={src} alt={alt} loading="lazy" />)}
+      </div>
+    </div>
+  );
+}
+
+/** Odometer: each digit is a 0-9 column that rolls to its value. */
+function Odometer({ value, go }: { value: number; go: boolean }) {
+  const digits = String(value).split("");
+  return (
+    <span className="lp-odo" aria-label={`${value} %`}>
+      {digits.map((d, i) => (
+        <span key={i} className="lp-odo-col" aria-hidden="true">
+          <span style={{ transform: `translateY(${go ? -Number(d) * 10 : 0}%)`, transitionDelay: `${i * 120}ms` }}>
+            {"0123456789".split("").map((n) => (
+              <i key={n}>{n}</i>
+            ))}
+          </span>
+        </span>
+      ))}
+      <span aria-hidden="true">%</span>
+    </span>
+  );
+}
+
+function ReadyPill({ label = "ANALYSE PRÊTE" }: { label?: string }) {
+  return (
+    <div className="lp-ready" data-reveal>
+      <span className="lp-ball" aria-hidden="true">
+        ⚽
+      </span>
+      <span className="lp-ready-txt">{label}</span>
+    </div>
+  );
+}
+
+const FLOAT_CRESTS = [
+  { id: "psg", name: "Paris Saint-Germain", x: "16%", y: "14%", s: 92, d: 0.35, blur: 2 },
+  { id: "rma", name: "Real Madrid", x: "80%", y: "8%", s: 78, d: 0.6, blur: 0 },
+  { id: "asec", name: "ASEC Mimosas", x: "10%", y: "62%", s: 84, d: 0.8, blur: 0 },
+  { id: "om", name: "Olympique de Marseille", x: "84%", y: "56%", s: 96, d: 0.45, blur: 1 },
+  { id: "raja", name: "Raja Casablanca", x: "70%", y: "86%", s: 60, d: 1, blur: 3 },
+  { id: "fcb", name: "Barcelona", x: "24%", y: "92%", s: 58, d: 1.2, blur: 4 },
+];
+
+const INSIGHTS: { tag: string; icon: string; text: string }[] = [
+  { tag: "Scénario IA", icon: "📌", text: "Le PSG devrait prendre l'initiative et installer son jeu dans la moitié adverse. Avec 2,3 buts attendus, la pression offensive sera constante." },
+  { tag: "Probabilités 1N2", icon: "📈", text: "Victoire Paris 72 %, nul 17 %, victoire Marseille 11 %. Score le plus probable : 2-0." },
+  { tag: "Buts", icon: "🥅", text: "Plus de 1,5 but : 80 %. Les deux équipes marquent : 47 %. Moins de 2,5 buts : 42 %." },
+  { tag: "Buteurs", icon: "👟", text: "Les buteurs, passeurs, cartons, corners et tirs cadrés les plus probables, joueur par joueur." },
+  { tag: "Combiné IA", icon: "🎟️", text: "Prudent, équilibré ou audacieux : l'IA te propose trois combinés et t'explique chaque sélection." },
+  { tag: "Forme récente", icon: "📊", text: "Les 5 derniers matchs, toutes compétitions ou championnat seul, avec les points forts de chaque équipe." },
+  { tag: "Mi-temps", icon: "⏱️", text: "Mi-temps / fin de match, score à la pause et handicaps asiatiques, calculés par le même modèle." },
+  { tag: "Confiance", icon: "🎯", text: "Une note de confiance claire pour savoir quand le modèle est sûr de lui… et quand il vaut mieux passer." },
+  { tag: "Comparaison", icon: "⚖️", text: "Attaque, défense, forme, face-à-face : les deux équipes comparées sur une seule barre." },
+];
+
+const MORE: { kicker: string; title: string; text: string; bullets: string[]; img: string }[] = [
+  {
+    kicker: "Plus de marchés",
+    title: "Tous les paris, pas seulement le 1N2.",
+    text: "Double chance, remboursé si nul, mi-temps/fin, score à la pause, handicaps, nombre exact de buts, clean sheet… et les marchés joueurs.",
+    bullets: ["Buteurs, premier buteur et passeurs", "Cartons, corners et tirs cadrés", "Chaque pourcentage vient du même modèle"],
+    img: "marches",
+  },
+  {
+    kicker: "Combinés IA",
+    title: "Trois combinés suggérés pour chaque match.",
+    text: "Prudent, équilibré, audacieux : l'IA assemble les sélections les plus cohérentes, calcule la vraie chance que tout passe et la cote juste.",
+    bullets: ["Chance réelle de réussite", "Cote juste pour repérer la valeur", "Explication de chaque choix"],
+    img: "combines-ia",
+  },
+  {
+    kicker: "Combinés du jour",
+    title: "Les combinés les plus sûrs de la journée.",
+    text: "Chaque matin, le modèle parcourt tous les matchs du jour et garde les paris les plus probables pour construire des combinés de 2, 3 ou 4 matchs.",
+    bullets: ["Plusieurs championnats mélangés", "Probabilité affichée pour chaque sélection", "Mis à jour tous les jours"],
+    img: "combines-du-jour",
+  },
+  {
+    kicker: "Analyse mon combiné",
+    title: "La vérité sur ton combiné, avant de le jouer.",
+    text: "Colle ton coupon ou compose-le : l'IA calcule la vraie chance que tout passe, donne une note de risque et te propose une alternative plus sûre.",
+    bullets: ["Jusqu'à 12 sélections", "Note de risque expliquée", "Alternative plus solide proposée"],
+    img: "verite-combine",
+  },
+  {
+    kicker: "Assistant IA",
+    title: "Un analyste dans ta poche, sur toutes les pages.",
+    text: "Pose n'importe quelle question foot : les gros matchs de la semaine, les buteurs probables, un handicap asiatique expliqué, ton combiné noté.",
+    bullets: ["Répond avec les chiffres du modèle", "Disponible partout dans l'app", "En français, anglais et espagnol"],
+    img: "assistant",
+  },
+  {
+    kicker: "Carnet de paris",
+    title: "Ton vrai bilan, ton budget sous contrôle.",
+    text: "Note tes paris, suis ton bilan réel et ton rendement, et fixe une limite mensuelle : on te prévient à 80 % et quand elle est atteinte.",
+    bullets: ["En euros ou en FCFA", "Bilan et ROI calculés pour toi", "Alerte de budget"],
+    img: "carnet",
+  },
+  {
+    kicker: "Coupes",
+    title: "Le tableau final de chaque coupe.",
+    text: "Des huitièmes à la finale, le modèle simule toute la phase finale et donne les chances de chaque équipe à chaque tour.",
+    bullets: ["Coupes d'Europe et coupes nationales", "Chances de qualification par tour", "Mis à jour après chaque match"],
+    img: "tableau-final",
+  },
+];
+
+const FAQ: [string, string][] = [
+  ["PredictFoot est-il gratuit ?", "Oui, tu peux créer un compte et découvrir les analyses gratuitement. Les offres payantes débloquent les probabilités détaillées, tous les marchés, les combinés et l'assistant IA."],
+  ["Comment fonctionnent les analyses IA ?", "Notre modèle statistique croise la forme, l'attaque, la défense et les confrontations de chaque équipe, puis simule le match. L'IA rédige ensuite les scénarios et les explications à partir de ces chiffres, sans les inventer."],
+  ["Est-ce que PredictFoot permet de parier ?", "Non. PredictFoot n'est pas un site de paris : on ne prend aucune mise. On t'aide à comprendre un match et à juger un pari, et le carnet t'aide à garder un budget."],
+  ["Les données sont-elles fiables ?", "Les matchs, classements et statistiques viennent de fournisseurs de données football reconnus et sont mis à jour en continu. Notre bilan est public : tu vois combien de pronostics étaient justes cette semaine."],
+  ["Quelles compétitions sont couvertes ?", "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres."],
+  ["Puis-je payer en FCFA ?", "Le carnet de paris fonctionne déjà en euros et en FCFA. Le paiement par Mobile Money arrive bientôt."],
+  ["Et le jeu responsable ?", "Un pronostic n'est jamais une certitude. Ne mise que ce que tu peux te permettre de perdre et fixe-toi une limite mensuelle dans le carnet de paris. Les paris sont interdits aux mineurs."],
+];
+
+export function Landing() {
+  const app = useApp();
+  const router = useRouter();
+  const stage = useRef<HTMLElement>(null);
+  const p = useStageProgress(stage);
+  const [comps, setComps] = useState<Competition[] | null>(null);
+  const [hits, setHits] = useState<{ hits: number; total: number } | null>(null);
+  const [allInsights, setAllInsights] = useState(false);
+  const [open, setOpen] = useState<number | null>(3);
+  const [scoreRef, scoreSeen] = useInView<HTMLDivElement>();
+  useReveal();
+
+  useEffect(() => {
+    fetch("/api/competitions/active").then((r) => r.json()).then((j) => setComps(j.competitions ?? []), () => setComps([]));
+    fetch("/api/track").then((r) => r.json()).then((j) => (typeof j?.total === "number" && j.total > 0 ? setHits(j) : null), () => null);
+  }, []);
+
+  const login = () => (app.user ? router.push("/") : app.openModal({ kind: "auth", mode: "login" }));
+  const marquee = comps && comps.length ? comps : null;
+  const many = (comps?.length ?? 0) >= 20;
+
+  // Hero phone: rises, then its screen scrolls through a real analysis.
+  const rise = Math.min(1, p / 0.18);
+  const scroll = Math.min(1, Math.max(0, (p - 0.12) / 0.78));
+  const toastIn = p > 0.42;
+
+  return (
+    <div className="lp">
+      <header className="lp-nav">
+        <Link href="/decouvrir" className="lp-brand" aria-label="PredictFoot">
+          <Logo size={32} />
+          <b>
+            Predict<span>Foot</span>
+          </b>
+        </Link>
+        <div className="lp-nav-r">
+          <span className="lp-lang" title="Français">
+            🇫🇷 Français
+          </span>
+          <button className="lp-login" onClick={login}>
+            <span aria-hidden="true">»</span> {app.user ? "MON ESPACE" : "CONNEXION"}
+          </button>
+          <Link className="btn primary sm lp-open" href="/">
+            Ouvrir l&apos;app
+          </Link>
+        </div>
+      </header>
+
+      {/* 1. Hero */}
+      <section className="lp-hero lp-stadium">
+        <div className="lp-hero-in">
+          <div className="lp-badge" data-reveal>
+            <span>⚡</span> Analyse IA · 1N2, buts, buteurs, combinés
+          </div>
+          <h1 className="lp-h1" data-reveal>
+            Prédis chaque match avant le <em>coup d&apos;envoi.</em>
+          </h1>
+          <p className="lp-lead" data-reveal>
+            Analyses IA, statistiques avancées et scénarios de match pour anticiper les résultats, juger tes paris et mieux comprendre le jeu.
+          </p>
+          <div className="lp-search" data-reveal>
+            <TeamField id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/?a=${encodeURIComponent(t.id)}`)} />
+          </div>
+          <p className="lp-proof" data-reveal>
+            {hits ? (
+              <>
+                <b>{hits.hits}</b> pronostics justes sur <b>{hits.total}</b> matchs analysés cette semaine · bilan public
+              </>
+            ) : (
+              <>Un modèle testé match après match · bilan public</>
+            )}
+          </p>
+        </div>
+      </section>
+
+      {/* 2. Phone that scrolls with the page */}
+      <section className="lp-stage" ref={stage}>
+        <div className="lp-sticky">
+          {FLOAT_CRESTS.map((c) => (
+            <div
+              key={c.id}
+              className="lp-float"
+              style={{ left: c.x, top: c.y, filter: c.blur ? `blur(${c.blur}px)` : undefined, transform: `translate(-50%, calc(-50% + ${(0.5 - p) * 220 * c.d}px)) rotate(${(p - 0.5) * 24 * c.d}deg)` }}
+              aria-hidden="true"
+            >
+              <Crest team={{ id: `lp-${c.id}`, name: c.name }} size={c.s} />
+            </div>
+          ))}
+          <div className={`lp-toast l ${toastIn ? "in" : ""}`} aria-hidden="true">
+            <Logo size={22} />
+            <div>
+              <small>PREDICTFOOT · maintenant</small>
+              <b>PSG – Marseille</b>
+              <span>Victoire PSG 72 % · score probable 2-0</span>
+            </div>
+          </div>
+          <div className={`lp-toast r ${toastIn ? "in" : ""}`} aria-hidden="true">
+            <Logo size={22} />
+            <div>
+              <small>PREDICTFOOT · combiné du jour</small>
+              <b>Combiné 3 matchs prêt</b>
+              <span>76 % de chances · cote juste 1,31</span>
+            </div>
+          </div>
+          <Phone alt="Analyse PredictFoot PSG – Marseille" className="lp-hero-phone" style={{ transform: `translateY(${(1 - rise) * 22}vh) scale(${0.92 + rise * 0.08})` }}>
+            <div className="lp-scroll-shot" style={{ transform: `translateY(${-scroll * 82}%)` }}>
+              <img src={IMG("analyse")} alt="Écran d'analyse de match PredictFoot" />
+              <img src={IMG("resultat-long")} alt="Résultat d'une analyse PredictFoot" />
+            </div>
+          </Phone>
+        </div>
+      </section>
+
+      {/* 3. Competitions + marquee */}
+      <section className="lp-comps">
+        <h2 className="lp-h2" data-reveal>
+          {many ? (
+            <>
+              Plus de {Math.floor((comps!.length) / 10) * 10} compétitions <em>couvertes</em>
+            </>
+          ) : (
+            <>
+              Ligues, coupes et championnats <em>couverts</em>
+            </>
+          )}
+        </h2>
+        <div className="lp-marquee" aria-label="Compétitions couvertes">
+          <div className="lp-track">
+            {[0, 1].map((k) => (
+              <div className="lp-track-set" key={k} aria-hidden={k === 1}>
+                {(marquee ?? FALLBACK_COMPS).map((c) => (
+                  <span className="lp-comp" key={`${k}-${c.id}`}>
+                    {c.emblemUrl ? <img src={c.emblemUrl} alt="" loading="lazy" /> : <span className="lp-comp-flag">{c.flag}</span>}
+                    {c.name}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Big example score */}
+      <section className="lp-score lp-stadium alt">
+        <div className="lp-score-in" ref={scoreRef}>
+          <div className="lp-score-teams" data-reveal>
+            <Crest team={{ id: "lp-s-psg", name: "Paris Saint-Germain" }} size={64} />
+            <h2 className="lp-big">
+              PSG <span>2 - 0</span> OM
+            </h2>
+            <Crest team={{ id: "lp-s-om", name: "Olympique de Marseille" }} size={64} />
+          </div>
+          <p className="lp-lead" data-reveal>
+            Forme, attaque, défense, confrontations et milliers de simulations : chaque match est passé au crible pour sortir le score le plus probable.
+          </p>
+          <div className="lp-pcts">
+            {[
+              [72, "Victoire PSG"],
+              [17, "Match nul"],
+              [11, "Victoire OM"],
+            ].map(([v, l]) => (
+              <div key={l as string}>
+                <div className="lp-pct">
+                  <Odometer value={v as number} go={scoreSeen} />
+                </div>
+                <small>{l}</small>
+              </div>
+            ))}
+          </div>
+          <ReadyPill />
+          <p className="lp-note">Exemple d&apos;analyse. Ouvre l&apos;app pour obtenir l&apos;analyse complète du match.</p>
+        </div>
+      </section>
+
+      {/* 5. What the analysis gives you (card wall) */}
+      <section className="lp-wall">
+        <div className="lp-avatars" aria-hidden="true">
+          {["📈", "📌", "👟", "🎟️", "🎯"].map((e) => (
+            <span key={e}>{e}</span>
+          ))}
+        </div>
+        <h2 className="lp-h2" data-reveal>
+          Ce que l&apos;IA te donne <em>avant chaque match</em>
+        </h2>
+        <p className="lp-lead" data-reveal>
+          Pas juste un pronostic : une vraie analyse, claire et rapide à lire.
+        </p>
+        <ReadyPill />
+        <div className={`lp-cards ${allInsights ? "all" : ""}`}>
+          {INSIGHTS.map((c, i) => (
+            <article className="lp-card" key={c.tag} data-reveal style={{ transitionDelay: `${(i % 3) * 90}ms` }}>
+              <p>{c.text}</p>
+              <footer>
+                <span className="lp-card-ic">{c.icon}</span>
+                <b>{c.tag}</b>
+              </footer>
+            </article>
+          ))}
+          {!allInsights && (
+            <button className="lp-more" onClick={() => setAllInsights(true)}>
+              Voir tout
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 6. Split: AI analyses + competitions phone */}
+      <section className="lp-split">
+        <div className="lp-split-txt">
+          <h2 className="lp-h2 left" data-reveal>
+            Des analyses IA pour <em>anticiper chaque match.</em>
+          </h2>
+          <p className="lp-lead left" data-reveal>
+            Probabilités, scénarios et données clés pour comprendre le déroulement d&apos;un match avant même le coup d&apos;envoi. Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.
+          </p>
+          <ReadyPill />
+        </div>
+        <div className="lp-split-phone" data-reveal>
+          <Phone src={IMG("competitions")} alt="Liste des compétitions dans PredictFoot" />
+        </div>
+      </section>
+
+      {/* 7. What PredictFoot does on top */}
+      <section className="lp-plus">
+        <div className="lp-plus-head">
+          <span className="lp-kicker" data-reveal>
+            Et ce n&apos;est pas tout
+          </span>
+          <h2 className="lp-h2" data-reveal>
+            Ce que PredictFoot <em>fait en plus.</em>
+          </h2>
+        </div>
+        {MORE.map((m, i) => (
+          <div className={`lp-row ${i % 2 ? "rev" : ""}`} key={m.img}>
+            <div className="lp-row-txt" data-reveal>
+              <span className="lp-kicker">{m.kicker}</span>
+              <h3>{m.title}</h3>
+              <p>{m.text}</p>
+              <ul>
+                {m.bullets.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="lp-row-phone" data-reveal>
+              <span className="lp-glow" aria-hidden="true" />
+              <Phone src={IMG(m.img)} alt={m.title} className={i % 2 ? "tilt-l" : "tilt-r"} />
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* 8. Data banner */}
+      <section className="lp-data lp-stadium pitch">
+        <span className="lp-chip" data-reveal>
+          Forme · attaque · défense · face-à-face
+        </span>
+        <h2 className="lp-h2" data-reveal>
+          3 000 simulations <em>par compétition</em>
+        </h2>
+        <p className="lp-lead" data-reveal>
+          Chaque saison est rejouée des milliers de fois pour projeter le classement final, les qualifications et le vainqueur de chaque coupe.
+        </p>
+        <div className="lp-data-logos" data-reveal>
+          {(marquee ?? FALLBACK_COMPS).slice(0, 6).map((c) => (
+            <span key={c.id}>{c.emblemUrl ? <img src={c.emblemUrl} alt={c.name} loading="lazy" /> : <b>{c.short}</b>}</span>
+          ))}
+        </div>
+      </section>
+
+      {/* 9. CTA */}
+      <section className="lp-cta">
+        <div className="lp-cta-box" data-reveal>
+          <h2 className="lp-h2">
+            Ton prochain match, <em>analysé en 15 secondes.</em>
+          </h2>
+          <p className="lp-lead">Crée ton compte gratuitement, puis passe à l&apos;offre qui te convient quand tu veux.</p>
+          <div className="lp-cta-btns">
+            <Link className="btn primary" href="/">
+              Analyser un match
+            </Link>
+            <Link className="btn" href="/pricing">
+              Voir les offres
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 10. FAQ */}
+      <section className="lp-faq">
+        <h2 className="lp-h2" data-reveal>
+          Questions <em>fréquentes</em>
+        </h2>
+        <div className="lp-faq-list">
+          {FAQ.map(([q, a], i) => (
+            <div className={`lp-q ${open === i ? "open" : ""}`} key={q}>
+              <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
+                <span className="lp-plus-ic" aria-hidden="true" />
+                {q}
+              </button>
+              <div className="lp-a">
+                <p>{a}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="lp-foot">
+        <div className="lp-rg">
+          <b>18+</b>
+          <p>
+            Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé, France). Un pronostic n&apos;est jamais une certitude : ne mise que ce que tu peux te permettre de perdre.
+          </p>
+        </div>
+        <div className="lp-foot-row">
+          <Link href="/decouvrir" className="lp-brand sm">
+            <Logo size={24} />
+            <b>
+              Predict<span>Foot</span>
+            </b>
+          </Link>
+          <nav>
+            <Link href="/pricing">Offres</Link>
+            <Link href="/account#support">Support</Link>
+            <Link href="/">Ouvrir l&apos;app</Link>
+          </nav>
+          <small>© {new Date().getFullYear()} PredictFoot. Tous droits réservés.</small>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+const FALLBACK_COMPS: Pick<Competition, "id" | "name" | "flag" | "short" | "emblemUrl">[] = [
+  { id: "ucl", name: "Ligue des champions", flag: "🇪🇺", short: "UCL" },
+  { id: "l1", name: "Ligue 1", flag: "🇫🇷", short: "L1" },
+  { id: "pl", name: "Premier League", flag: "🏴", short: "PL" },
+  { id: "ll", name: "La Liga", flag: "🇪🇸", short: "LL" },
+  { id: "sa", name: "Serie A", flag: "🇮🇹", short: "SA" },
+  { id: "bl", name: "Bundesliga", flag: "🇩🇪", short: "BL" },
+  { id: "bp", name: "Botola Pro", flag: "🇲🇦", short: "BP" },
+  { id: "spl", name: "Saudi Pro League", flag: "🇸🇦", short: "SPL" },
+  { id: "mls", name: "MLS", flag: "🇺🇸", short: "MLS" },
+];
