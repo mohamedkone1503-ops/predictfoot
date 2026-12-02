@@ -459,3 +459,53 @@ small .crest,.meta .crest{display:inline-block;vertical-align:-3px}
 .week-scroll{max-height:620px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(148,178,255,.3) transparent;-webkit-mask:linear-gradient(180deg,#000 92%,transparent);mask:linear-gradient(180deg,#000 92%,transparent);padding-bottom:30px}
 .day-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:8px 4px;margin-top:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-2);background:linear-gradient(180deg,var(--bg-2) 70%,transparent)}
 .day-head span{font-size:11px;color:var(--faint);font-weight:600}
+
+/* ---------- "Analyse mon combiné" ---------- */
+.cc-build{display:flex;flex-direction:column;gap:12px}
+.cc-teams{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.cc-pick{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.cc-select{flex:1;min-width:220px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.cc-select select{padding:11px 12px;border-radius:10px;background:#050a17;border:1px solid var(--line-2);color:var(--fg);font-size:14px;max-width:100%}
+.cc-legs{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cc-leg{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(148,178,255,.04);animation:rise .4s both}
+.cc-leg b{display:block;font-size:14px}
+.cc-leg small{display:block;font-size:12px}
+.cc-leg .bar{margin-top:6px}
+.cc-leg .num{white-space:nowrap;font-size:14px}
+.cc-leg.weak{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.06)}
+.cc-leg.weak .bar>i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.cc-weak-tag{color:#fde68a!important;margin-top:2px}
+.cc-go{width:100%;margin-top:14px;padding:13px}
+.cc-verdict{border-color:color-mix(in srgb,var(--tier) 45%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--tier) 15%,transparent),0 20px 60px -30px var(--tier);animation:revealIn .5s both}
+.cc-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.cc-gauge{position:relative;width:120px;height:120px;flex:none}
+.cc-gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.cc-gauge circle{fill:none;stroke-width:3.2}
+.cc-gauge .g-bg{stroke:rgba(148,178,255,.12)}
+.cc-gauge .g-fg{stroke:var(--tier);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p));animation:gaugefill 1.4s cubic-bezier(.2,.7,.2,1) both;filter:drop-shadow(0 0 6px var(--tier))}
+.cc-gauge b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:32px}
+.cc-gauge b small{font-size:15px;color:var(--muted);margin-left:2px}
+.cc-tier{display:inline-block;padding:5px 12px;border-radius:99px;font-weight:700;font-size:14px;color:#06101f;background:var(--tier);animation:pop .5s .3s both}
+.cc-scale{position:relative;display:grid;grid-template-columns:20fr 20fr 20fr 40fr;gap:3px;margin-top:12px;height:8px}
+.cc-scale i{border-radius:99px}
+.cc-scale i:nth-child(1){background:#f87171}.cc-scale i:nth-child(2){background:#fbbf24}.cc-scale i:nth-child(3){background:#38bdf8}.cc-scale i:nth-child(4){background:#34d399}
+.cc-scale em{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 8px #fff;animation:fadein .6s .8s both}
+.cc-scale-l{font-size:11px;margin-top:4px}
+.cc-ai{margin-top:14px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(59,130,246,.10),rgba(56,189,248,.05));border:1px solid var(--line-2)}
+.cc-ai p{font-size:14px;line-height:1.6;margin:0}
+.cc-ai-dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.cc-swap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px dashed rgba(52,211,153,.5);background:rgba(52,211,153,.06)}
+.cc-up b{color:#6ee7b7}
+@media (max-width:560px){.cc-teams{grid-template-columns:1fr}.cc-teams>.faint{display:none}.cc-gauge{width:96px;height:96px}.cc-gauge b{font-size:26px}}
+
+/* ---------- the assistant on every page ---------- */
+.ai-fab{position:fixed;z-index:44;right:max(18px,calc(env(safe-area-inset-right,0px) + 18px));bottom:calc(18px + env(safe-area-inset-bottom,0px));border-radius:99px;padding:10px 16px 10px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px -8px rgba(56,189,248,.6);animation:float 3.5s ease-in-out infinite}
+.ai-orb{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;background:conic-gradient(from var(--ang,0deg),#3b82f6,#38bdf8,#a78bfa,#3b82f6);animation:borderflow 4s linear infinite;box-shadow:0 0 14px rgba(56,189,248,.6)}
+.ai-orb.sm{width:26px;height:26px}
+/* On a match page the match chat button takes the corner; the assistant moves above it. */
+body:has(.chat-fab) .ai-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.typing{display:inline-flex;gap:4px;padding:3px 0}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+/* .btn.primary is position:relative (for its sheen); the floating buttons must stay fixed. */
+.btn.chat-fab,.btn.ai-fab{position:fixed}

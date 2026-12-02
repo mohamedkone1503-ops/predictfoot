@@ -8,12 +8,12 @@ import { parseSections } from "./sections";
 import { legLabelEn, suggestCombos } from "./combos";
 
 export const MODEL = "claude-opus-5-5";
-const BETAS = ["server-side-fallback-2026-07-01"];
-const LANG_NAME: Record<Locale, string> = { fr: "French", en: "English", es: "Spanish" };
+export const BETAS = ["server-side-fallback-2026-07-01"];
+export const LANG_NAME: Record<Locale, string> = { fr: "French", en: "English", es: "Spanish" };
 
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic());
+export const anthropic = () => (client ??= new Anthropic());
 
 /** The only facts Claude may use. Numbers come from our model, never from Claude. */
 export function matchFacts(P: Prediction, compName: string | null) {

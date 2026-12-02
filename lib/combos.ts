@@ -63,6 +63,11 @@ function grid(lh: number, la: number): number[][] {
   return g.map((r) => r.map((x) => x / tot));
 }
 
+export const LEG_KEYS = Object.keys(LEGS) as LegKey[];
+
+/** Exact chance that every leg of one match comes in together, from the score grid. */
+export const jointChance = (lh: number, la: number, keys: LegKey[]) => prob(grid(lh, la), keys);
+
 const prob = (g: number[][], keys: LegKey[]) =>
   g.reduce((s, row, i) => s + row.reduce((t, p, j) => t + (keys.every((k) => LEGS[k](i, j)) ? p : 0), 0), 0);
 
