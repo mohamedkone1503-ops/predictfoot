@@ -64,7 +64,7 @@ export default function CompetitionPage() {
     if (rank > n - z.rel) return "z-rel";
     return "";
   };
-  const goAnalyze = (h: Team, a: Team) => router.push(`/?a=${h.id}&b=${a.id}`);
+  const goAnalyze = (h: Team, a: Team) => router.push(`/app?a=${h.id}&b=${a.id}`);
 
   // A pure knockout cup has no table and no season to project.
   const tabs = ([
@@ -187,7 +187,7 @@ export default function CompetitionPage() {
       {tab === "teams" && (
         <div className="team-grid">
           {teams.map((tm) => (
-            <button key={tm.id} className="team-tile" onClick={() => router.push(`/?a=${tm.id}`)}>
+            <button key={tm.id} className="team-tile" onClick={() => router.push(`/app?a=${tm.id}`)}>
               <Crest team={tm} size={40} />{tm.name}
             </button>
           ))}

@@ -75,14 +75,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const lim = PLANS[plan].daily;
   const full = !!user && lim !== Infinity && usage.used >= lim;
   const nav: [string, keyof typeof Icon, string][] = [
-    ["/", "chart", t("matches")],
+    ["/app", "chart", t("matches")],
     ["/combo", "combo", t("nav_combo")],
     ["/carnet", "book", t("nav_betlog")],
     ["/competitions", "cup", t("competitions")],
     ["/history", "hist", t("history")],
     ["/pricing", "card", t("pricing")],
   ];
-  const on = (r: string) => (r === "/" ? path === "/" : path.startsWith(r));
+  const on = (r: string) => path === r || path.startsWith(r + "/");
   const brand = (
     <>
       <Logo />
@@ -95,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
     </>
   );
   // The marketing landing has its own full-width layout (no sidebar, no assistant button).
-  if (path?.startsWith("/decouvrir")) {
+  if (path === "/" || path?.startsWith("/decouvrir")) {
     return (
       <>
         {children}
@@ -106,7 +106,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="topbar">
-        <Link href="/" className="row" style={{ textDecoration: "none", color: "inherit" }}>
+        <Link href="/app" className="row" style={{ textDecoration: "none", color: "inherit" }}>
           <Logo />
           <b style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>
             Predict<span style={{ color: "var(--accent-2)" }}>Foot</span>

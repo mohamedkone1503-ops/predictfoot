@@ -20,7 +20,7 @@ export function initials(name: string) {
 
 /** Real crest image when the data provider has one, otherwise an original generated shield. */
 export function Crest({ team, size = 28 }: { team: Pick<Team, "id" | "name" | "crestUrl">; size?: number }) {
-  if (team.crestUrl) return <img className="crest" src={team.crestUrl} alt="" width={size} height={size} style={{ objectFit: "contain" }} loading="lazy" />;
+  if (team.crestUrl) return <img className="crest" data-crest={team.name} src={team.crestUrl} alt="" width={size} height={size} style={{ objectFit: "contain" }} loading="lazy" />;
   const h = hashStr(team.name);
   const c1 = PAL[h % PAL.length];
   const i2 = (h >> 5) % PAL.length;
@@ -29,7 +29,7 @@ export function Crest({ team, size = 28 }: { team: Pick<Team, "id" | "name" | "c
   const ini = initials(team.name);
   const clip = `c${team.id}_${size}`.replace(/[^a-zA-Z0-9_-]/g, "");
   return (
-    <svg className="crest" width={size} height={size * 1.15} viewBox="0 0 40 46" aria-hidden="true">
+    <svg className="crest" data-crest={team.name} width={size} height={size * 1.15} viewBox="0 0 40 46" aria-hidden="true">
       <defs>
         <clipPath id={clip}>
           <path d={SHIELD} />
@@ -48,11 +48,11 @@ export function Crest({ team, size = 28 }: { team: Pick<Team, "id" | "name" | "c
 }
 
 export function CompBadge({ comp, size = 34 }: { comp: Competition; size?: number }) {
-  if (comp.emblemUrl) return <img className="crest" src={comp.emblemUrl} alt="" width={size} height={size} />;
+  if (comp.emblemUrl) return <img className="crest" data-comp={comp.short} src={comp.emblemUrl} alt="" width={size} height={size} />;
   const col = PAL[hashStr(comp.name) % PAL.length];
   const ini = comp.short || comp.name.split(" ").map((w) => w[0]).join("").slice(0, 3);
   return (
-    <svg className="crest" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+    <svg className="crest" data-comp={comp.short} width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
       <rect x="2" y="2" width="36" height="36" rx="10" fill={col} />
       <circle cx="20" cy="20" r="12" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.5" />
       <text x="20" y="24.5" textAnchor="middle" fontFamily="Space Grotesk,Inter,sans-serif" fontWeight="700" fontSize={ini.length > 2 ? 10 : 12} fill="#fff">

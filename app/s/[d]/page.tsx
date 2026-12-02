@@ -41,7 +41,7 @@ export default async function Shared({ params }: Props) {
       <img className="share-card" src={`/api/share/card?d=${d}`} alt={`Combiné de ${c.legs.length} paris, ${c.p} % de chances`} width={1200} height={630} />
       <div className="row" style={{ justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
         <Link className="btn primary" href="/combo">✨ Analyser mon combiné</Link>
-        <Link className="btn" href="/">Voir les matchs du jour</Link>
+        <Link className="btn" href="/app">Voir les matchs du jour</Link>
       </div>
     </div>
   );

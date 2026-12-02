@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "PredictFoot",
     short_name: "PredictFoot",
     description: "Analyse IA de matchs de football : probabilités, combinés, carnet de paris.",
-    start_url: "/",
+    start_url: "/app",
     display: "standalone",
     background_color: "#060b18",
     theme_color: "#060b18",

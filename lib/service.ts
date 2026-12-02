@@ -14,6 +14,7 @@ import {
 import { buildBracket, stageOf } from "./bracket";
 import { dayCombos, type DayCombo } from "./combos";
 import { hitsWindow } from "./hits";
+import { weeklyAccuracy } from "./accuracy";
 import type { Competition, Fixture, Team } from "./types";
 
 export async function predictFor(team1Id: string, team2Id: string): Promise<Prediction | null> {
@@ -126,6 +127,15 @@ export async function recentHits(now = Date.now()) {
   const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
   const rows = loaded.flatMap((x) => (x ? backtest(x[0], x[1]) : []));
   return hitsWindow(rows, now);
+}
+
+/** Landing page: real weekly accuracy of confident safe picks + matches analysed. */
+export async function landingAccuracy(now = Date.now()) {
+  const p = provider();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  const rows = loaded.flatMap((x) => (x ? backtest(x[0], x[1]) : []));
+  return weeklyAccuracy(rows, now);
 }
 
 
