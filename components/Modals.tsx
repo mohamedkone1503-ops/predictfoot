@@ -3,6 +3,17 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "./App";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { browserClient } from "@/lib/supabase/browser";
+import { refCode } from "@/lib/share";
+
+/** The referral code this visitor arrived with, if any (see Shell); never their own. */
+const invitedBy = (mail: string) => {
+  try {
+    const r = localStorage.getItem("pf_ref");
+    return r && r !== refCode(mail) ? r : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 export function ModalFrame({ children, wide, onClose }: { children: ReactNode; wide?: boolean; onClose(): void }) {
   const { t } = useApp();
@@ -102,7 +113,7 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
       }
       if (mode === "signup") {
         if (password.length < 8) return setErr(t("au_pwd8"));
-        const { data, error } = await sb.auth.signUp({ email: mail, password, options: { data: { name: name.trim() }, emailRedirectTo: redirect() } });
+        const { data, error } = await sb.auth.signUp({ email: mail, password, options: { data: { name: name.trim(), ref: invitedBy(mail) }, emailRedirectTo: redirect() } });
         if (error) return fail(error.message);
         if (data.session) return await done(); // email confirmation turned off
         setStep("code");

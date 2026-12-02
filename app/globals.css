@@ -560,3 +560,20 @@ body:has(.chat-fab) .ai-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .seg.sm{margin:0}.seg.sm button{padding:5px 9px;font-size:13px}
 .bl-bet.won .seg button.on{background:rgba(52,211,153,.25)}
 .bl-bet.lost .seg button.on{background:rgba(248,113,113,.25)}
+.share-card{width:100%;height:auto;border-radius:16px;border:1px solid var(--line-2);box-shadow:0 20px 60px -30px rgba(56,189,248,.6)}
+.share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.share-row.compact{margin-top:8px}
+.btn.wa{background:#25d366;border-color:#25d366;color:#04240f;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn.wa:hover{background:#2ee072}
+.share-row.compact .btn.wa{padding:6px 12px;font-size:12.5px}
+.ref-link{padding:10px 12px;border-radius:10px;background:#050a17;border:1px dashed var(--line-2);overflow-wrap:anywhere;font-size:13px}
+
+/* ---------- light mode: less data and battery (no motion, no glows, no ambient layer) ---------- */
+.switch{margin-left:auto;width:30px;height:17px;border-radius:99px;background:rgba(148,178,255,.18);position:relative;flex:none;transition:background .2s}
+.switch i{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#cbd5e1;transition:transform .2s}
+.switch.on{background:#22c55e}.switch.on i{transform:translateX(13px);background:#fff}
+.lite *,.lite *::before,.lite *::after{animation:none!important;transition:none!important}
+.lite .ambient,.lite .card::before,.lite .btn.primary::before,.lite .lock-wrap .blurred::after,.lite canvas{display:none!important}
+.lite *{backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}
+.lite .ai-fab{animation:none!important}
+a.btn{text-decoration:none}
