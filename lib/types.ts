@@ -60,6 +60,8 @@ export interface PlayerStat {
 export interface DataProvider {
   readonly id: "demo" | "football-data" | "football-data+api-football";
   listCompetitions(): Promise<Competition[]>;
+  /** Competitions scanned by site-wide features (weekly picks, track record); defaults to all. */
+  listFeaturedCompetitions?(): Promise<Competition[]>;
   getCompetition(id: string): Promise<Competition | null>;
   getTeams(compId: string): Promise<Team[]>;
   getFixtures(compId: string): Promise<Fixture[]>;

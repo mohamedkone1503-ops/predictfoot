@@ -303,7 +303,8 @@
   "name": "Nom",
   "scenarioN": "Scénario #{n}",
   "sumNews": "Généré à partir des statistiques de la saison et de l'actualité foot.",
-  "sumStats": "Généré à partir des statistiques de la saison."
+  "sumStats": "Généré à partir des statistiques de la saison.",
+  "showAll": "Voir les {n} compétitions"
  },
  "en": {
   "tag": "AI match analysis",
@@ -609,7 +610,8 @@
   "name": "Name",
   "scenarioN": "Scenario #{n}",
   "sumNews": "Generated from season statistics and the latest football news.",
-  "sumStats": "Generated from season statistics."
+  "sumStats": "Generated from season statistics.",
+  "showAll": "Show all {n} competitions"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -915,6 +917,7 @@
   "name": "Nombre",
   "scenarioN": "Escenario #{n}",
   "sumNews": "Generado a partir de las estadísticas de la temporada y la actualidad del fútbol.",
-  "sumStats": "Generado a partir de las estadísticas de la temporada."
+  "sumStats": "Generado a partir de las estadísticas de la temporada.",
+  "showAll": "Ver las {n} competiciones"
  }
 }
