@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { currentAccount } from "@/lib/account";
 import { adminStats, isAdmin, type AdminStats } from "@/lib/admin";
-import { NeedLogin } from "@/components/Shell";
 import "./admin.css";
 
 // Admin space, for the owner only. Every check and every query runs on the server,
@@ -16,14 +15,10 @@ const dfmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleD
 
 export default async function AdminPage() {
   const acc = await currentAccount();
-  if (acc === undefined)
-    return (
-      <div className="col">
-        <div className="card empty"><p>Les comptes ne sont pas configurés sur ce déploiement : l&apos;espace admin a besoin de Supabase.</p></div>
-      </div>
-    );
-  if (acc === null) return <NeedLogin />;
+  // Anyone who is not the admin (logged out, other accounts, demo mode) gets the same
+  // "page not found" as a missing page: nothing hints that an admin space exists.
   if (!(await isAdmin(acc))) notFound();
+  if (!acc) notFound();
 
   const s = await adminStats();
   const paying = s.plans.filter((p) => p.plan !== "free").reduce((n, p) => n + p.count, 0);
