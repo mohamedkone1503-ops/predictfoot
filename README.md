@@ -26,7 +26,7 @@ Analyse IA de matchs de football : probabilités 1N2, score probable, buts atten
 
 ## Scanner IA (`/combo/scan`)
 
-Photo, image importée ou combiné saisi → lecture → **vérification par l'utilisateur** → analyse. Services séparés dans `lib/scan/` :
+Photo, image(s) importée(s) (jusqu'à 4 captures d'un même coupon, lues ensemble sans doublons) ou combiné saisi → lecture → **vérification par l'utilisateur** → analyse. Services séparés dans `lib/scan/` :
 
 | Étape | Fichier | Rôle |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Photo, image importée ou combiné saisi → lecture → **vérification par l'u
 | Recommandations | `recommend.ts` | Alternatives plus sûres **vérifiées sur des matchs réels**, versions prudente / équilibrée / audacieuse. |
 | Agent IA | `agent.ts` | Claude rédige le verdict à partir des seuls chiffres calculés (modèle de secours sans IA). |
 
-Probabilité du combiné : les paris d'un même match sont calculés ensemble sur la grille des scores (corrélation), les matchs différents se multiplient. Si une sélection n'est pas analysable, le chiffre affiché est un plafond et le risque devient « données insuffisantes ». Sécurité : formats JPG/PNG/WEBP vérifiés sur les octets, image réduite dans le navigateur (≤ 2000 px), 4 Mo max côté serveur, lecture mise en cache par empreinte, abonnés uniquement, une analyse du quota du jour par coupon, limite de débit par utilisateur.
+Probabilité du combiné : les paris d'un même match sont calculés ensemble sur la grille des scores (corrélation), les matchs différents se multiplient. Si une sélection n'est pas analysable, le chiffre affiché est un plafond et le risque devient « données insuffisantes ». Sécurité : formats JPG/PNG/WEBP vérifiés sur les octets, image réduite dans le navigateur (≤ 2000 px), 4 Mo max côté serveur pour toutes les captures, lecture mise en cache par empreinte, abonnés uniquement, une analyse du quota du jour par coupon, limite de débit par utilisateur.
 
 ## Lancer en local
 
