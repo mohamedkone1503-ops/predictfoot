@@ -52,6 +52,7 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+#variable_conflict use_column
 declare
   today date := (now() at time zone 'Europe/Paris')::date;
   p public.profiles%rowtype;
