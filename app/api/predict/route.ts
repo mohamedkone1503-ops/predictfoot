@@ -7,6 +7,7 @@ import { consumeAnalysis, currentAccount, matchKey } from "@/lib/account";
 import { PLANS } from "@/lib/plans";
 import { decoyAnalysis, decoyOf } from "@/lib/decoy";
 import { translate } from "@/lib/i18n";
+import { track } from "@/lib/activity";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -32,6 +33,8 @@ export async function POST(req: Request) {
       ? { ok: PLANS[acc.plan].full, used: acc.usage.used, chat: acc.usage.chat }
       : await consumeAnalysis(acc, matchKey(P.home.id, P.away.id));
     const full = use.ok;
+    track("analysis");
+    if (full) track("full");
     return json({
       prediction: full ? P : decoyOf(P),
       comp,

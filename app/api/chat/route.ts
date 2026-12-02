@@ -3,6 +3,7 @@ import { provider } from "@/lib/data";
 import { bad, compLabel, localeOf } from "@/lib/http";
 import { predictFor } from "@/lib/service";
 import { consumeChat, currentAccount } from "@/lib/account";
+import { track } from "@/lib/activity";
 
 export const maxDuration = 60;
 
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   if (acc) {
     const use = await consumeChat(acc);
     if (!use.ok) return bad(acc.plan === "pro" ? "limit_reached" : "upgrade_required", 403);
+    track("chat");
   }
   const P = await predictFor(team1Id, team2Id).catch(() => null);
   if (!P) return bad("Équipe introuvable", 404);
