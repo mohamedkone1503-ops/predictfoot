@@ -383,7 +383,20 @@
   "dc_none": "Pas assez de matchs aujourd'hui pour composer un combiné.",
   "dc_lockTitle": "Les combinés du jour sont réservés aux abonnés",
   "dc_lockText": "Chaque jour, nos combinés les plus sûrs sur 2, 3 et 4 matchs, avec leur probabilité et leur cote juste.",
-  "dc_fakeLeg": "Sélection réservée aux abonnés"
+  "dc_fakeLeg": "Sélection réservée aux abonnés",
+  "r_32": "Seizièmes",
+  "r_64": "32es de finale",
+  "r_128": "64es de finale",
+  "r_k": "Tour {n}",
+  "bk_tbd": "À déterminer",
+  "bk_reach": "Chances d'atteindre chaque tour",
+  "bk_cup": "Vainqueur",
+  "bk_lock": "Les probabilités du tableau sont réservées aux abonnés Premium.",
+  "bk_none": "Le tableau apparaîtra quand la phase à élimination directe se précisera.",
+  "bk_note": "Les tours pas encore tirés sont une projection : les vainqueurs de deux rencontres voisines se retrouvent. Le pourcentage à côté d'un club est sa chance de passer ce tour.",
+  "bk_likely": "probable à {p} %",
+  "bk_agg": "cumul",
+  "bk_loading": "Calcul du tableau…"
  },
  "en": {
   "tag": "AI match analysis",
@@ -769,7 +782,20 @@
   "dc_none": "Not enough matches today to build a combo.",
   "dc_lockTitle": "Combos of the day are for subscribers",
   "dc_lockText": "Every day, our safest combos over 2, 3 and 4 matches, with their probability and fair odds.",
-  "dc_fakeLeg": "Pick for subscribers"
+  "dc_fakeLeg": "Pick for subscribers",
+  "r_32": "Round of 32",
+  "r_64": "Round of 64",
+  "r_128": "Round of 128",
+  "r_k": "Round {n}",
+  "bk_tbd": "To be decided",
+  "bk_reach": "Chance of reaching each round",
+  "bk_cup": "Winner",
+  "bk_lock": "Bracket probabilities are for Premium subscribers.",
+  "bk_none": "The bracket will appear once the knockout stage takes shape.",
+  "bk_note": "Rounds not drawn yet are a projection: the winners of two neighbouring ties meet. The percentage next to a club is its chance of going through that round.",
+  "bk_likely": "{p}% likely",
+  "bk_agg": "agg.",
+  "bk_loading": "Computing the bracket…"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -1155,6 +1181,19 @@
   "dc_none": "No hay suficientes partidos hoy para armar una combinada.",
   "dc_lockTitle": "Las combinadas del día son para suscriptores",
   "dc_lockText": "Cada día, nuestras combinadas más seguras de 2, 3 y 4 partidos, con su probabilidad y cuota justa.",
-  "dc_fakeLeg": "Selección para suscriptores"
+  "dc_fakeLeg": "Selección para suscriptores",
+  "r_32": "Dieciseisavos",
+  "r_64": "Treintaidosavos",
+  "r_128": "Ronda de 128",
+  "r_k": "Ronda {n}",
+  "bk_tbd": "Por decidir",
+  "bk_reach": "Probabilidad de alcanzar cada ronda",
+  "bk_cup": "Campeón",
+  "bk_lock": "Las probabilidades del cuadro son para suscriptores Premium.",
+  "bk_none": "El cuadro aparecerá cuando se defina la fase eliminatoria.",
+  "bk_note": "Las rondas aún no sorteadas son una proyección: se cruzan los ganadores de dos eliminatorias vecinas. El porcentaje junto a un club es su probabilidad de superar esa ronda.",
+  "bk_likely": "probable al {p} %",
+  "bk_agg": "global",
+  "bk_loading": "Calculando el cuadro…"
  }
 }

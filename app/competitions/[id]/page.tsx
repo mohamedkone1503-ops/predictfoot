@@ -8,11 +8,13 @@ import { FormDots } from "@/components/Result";
 import { compLabel, fmtDate, fmtTime } from "@/components/format";
 import { pct } from "@/lib/i18n";
 import { PLANS } from "@/lib/plans";
+import { BracketView } from "@/components/Bracket";
+import type { Bracket } from "@/lib/bracket";
 import type { SimRow } from "@/lib/engine";
 import type { Competition, Fixture, PlayerStat, StandingRow, Team } from "@/lib/types";
 
-type Tab = "analysis" | "table" | "fixtures" | "players" | "teams";
-interface Proj { sim: SimRow[]; runs: number; bracket: { a: string; b: string; pA: number }[] | null }
+type Tab = "analysis" | "table" | "bracket" | "fixtures" | "players" | "teams";
+interface Proj { sim: SimRow[]; runs: number }
 
 export default function CompetitionPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,6 +29,7 @@ export default function CompetitionPage() {
   const [players, setPlayers] = useState<{ list: PlayerStat[] | null; demo: boolean } | null>(null);
   const [proj, setProj] = useState<Proj | null>(null);
   const [projBusy, setProjBusy] = useState(false);
+  const [bracket, setBracket] = useState<{ data: Bracket | null } | null>(null);
   const [fxSeg, setFxSeg] = useState<"upcoming" | "recent">("upcoming");
   const [plSeg, setPlSeg] = useState<"goals" | "assists">("goals");
   const [error, setError] = useState("");
@@ -34,13 +37,14 @@ export default function CompetitionPage() {
   useEffect(() => {
     fetch(`/api/competitions/${id}/standings`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((j) => { setComp(j.comp); setTeams(j.teams); setTable(j.table); if (j.comp?.knockout) setTab("fixtures"); })
+      .then((j) => { setComp(j.comp); setTeams(j.teams); setTable(j.table); if (j.comp?.knockout) setTab("bracket"); })
       .catch(() => setError("Compétition introuvable."));
   }, [id]);
   useEffect(() => {
     if (tab === "fixtures" && !fixtures) fetch(`/api/competitions/${id}/fixtures`).then((r) => r.json()).then((j) => setFixtures(j.fixtures ?? []));
+    if (tab === "bracket" && !bracket) fetch(`/api/competitions/${id}/bracket`).then((r) => (r.ok ? r.json() : { bracket: null })).then((j) => setBracket({ data: j.bracket ?? null })).catch(() => setBracket({ data: null }));
     if (tab === "players" && !players) fetch(`/api/competitions/${id}/top-players`).then((r) => r.json()).then((j) => setPlayers({ list: j.players, demo: j.demo }));
-  }, [tab, id, fixtures, players]);
+  }, [tab, id, fixtures, players, bracket]);
 
   const byId = useMemo(() => Object.fromEntries(teams.map((x) => [x.id, x])), [teams]);
   const premium = PLANS[app.plan].full && app.plan !== "starter";
@@ -66,10 +70,11 @@ export default function CompetitionPage() {
   const tabs = ([
     ["analysis", t("t_analysis")],
     ["table", t("t_table"), table.length],
+    ["bracket", t("bracket")],
     ["fixtures", t("t_fixtures")],
     ["players", t("t_players")],
     ["teams", t("t_teams"), teams.length],
-  ] as [Tab, string, number?][]).filter(([k]) => !comp.knockout || (k !== "analysis" && k !== "table"));
+  ] as [Tab, string, number?][]).filter(([k]) => (k !== "bracket" || comp.type === "cup") && (!comp.knockout || (k !== "analysis" && k !== "table")));
 
   return (
     <div className="col wide">
@@ -116,6 +121,12 @@ export default function CompetitionPage() {
             )}
           </div>
         </>
+      )}
+
+      {tab === "bracket" && (
+        !bracket ? <section className="card empty"><p className="muted">{t("bk_loading")}</p></section>
+          : !bracket.data ? <section className="card empty"><p className="muted">{t("bk_none")}</p></section>
+            : <BracketView data={bracket.data} byId={byId} premium={premium} onUnlock={() => app.openModal({ kind: "plans" })} />
       )}
 
       {tab === "fixtures" && (
@@ -241,19 +252,6 @@ function Projection({ comp, proj, byId }: { comp: Competition; proj: Proj; byId:
           </table>
         </div>
       </section>
-      {proj.bracket && proj.bracket.length > 0 && (
-        <section className="card">
-          <h2 className="sec-title">🏆 {t("bracket")}<small>{t("r_16")} · projection</small></h2>
-          <div className="stack">
-            {proj.bracket.map((m) => (
-              <div className="slot" key={m.a + m.b}>
-                <div><Crest team={byId[m.a]} size={16} />{byId[m.a]?.name}<span className="p">{pct(m.pA)}%</span></div>
-                <div><Crest team={byId[m.b]} size={16} />{byId[m.b]?.name}<span className="p">{pct(1 - m.pA)}%</span></div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
     </>
   );
 }
