@@ -5,6 +5,7 @@ import { Crest } from "./Crest";
 import { Icon } from "./icons";
 import { ModalFrame } from "./Modals";
 import { ChatSheet } from "./ChatSheet";
+import { MoreMarkets } from "./Markets";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { factorsOf, strengthsOf } from "@/lib/insights";
 import { pct } from "@/lib/i18n";
@@ -127,6 +128,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
           </div>
         </div>
       </section>
+      <MoreMarkets P={P} />
       <section className="card">
         <h2 className="sec-title">⚖️ {t("compare")}</h2>
         <div className="row" style={{ justifyContent: "space-between", fontSize: 12, fontWeight: 600 }}>
