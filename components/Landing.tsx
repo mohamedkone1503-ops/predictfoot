@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-// Marketing landing page (/decouvrir). Same section order and layout logic as a classic
+// Marketing landing page (home page "/"; the app itself is on /app). Same section order and layout logic as a classic
 // "prediction app" landing: hero with search, phone that scrolls with the page, competitions
 // marquee, big example score, insight cards, split feature block, data banner, FAQ.
 // Everything shown is PredictFoot's own: real app screenshots (public/landing), generated
@@ -227,7 +227,7 @@ export function Landing() {
     fetch("/api/track").then((r) => r.json()).then((j) => (typeof j?.total === "number" && j.total > 0 ? setHits(j) : null), () => null);
   }, []);
 
-  const login = () => (app.user ? router.push("/") : app.openModal({ kind: "auth", mode: "login" }));
+  const login = () => (app.user ? router.push("/app") : app.openModal({ kind: "auth", mode: "login" }));
   const marquee = comps && comps.length ? comps : null;
   const many = (comps?.length ?? 0) >= 20;
 
@@ -239,7 +239,7 @@ export function Landing() {
   return (
     <div className="lp">
       <header className="lp-nav">
-        <Link href="/decouvrir" className="lp-brand" aria-label="PredictFoot">
+        <Link href="/" className="lp-brand" aria-label="PredictFoot">
           <Logo size={32} />
           <b>
             Predict<span>Foot</span>
@@ -252,7 +252,7 @@ export function Landing() {
           <button className="lp-login" onClick={login}>
             <span aria-hidden="true">»</span> {app.user ? "MON ESPACE" : "CONNEXION"}
           </button>
-          <Link className="btn primary sm lp-open" href="/">
+          <Link className="btn primary sm lp-open" href="/app">
             Ouvrir l&apos;app
           </Link>
         </div>
@@ -271,7 +271,7 @@ export function Landing() {
             Analyses IA, statistiques avancées et scénarios de match pour anticiper les résultats, juger tes paris et mieux comprendre le jeu.
           </p>
           <div className="lp-search" data-reveal>
-            <TeamField id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/?a=${encodeURIComponent(t.id)}`)} />
+            <TeamField id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
           </div>
           <p className="lp-proof" data-reveal>
             {hits ? (
@@ -488,7 +488,7 @@ export function Landing() {
           </h2>
           <p className="lp-lead">Crée ton compte gratuitement, puis passe à l&apos;offre qui te convient quand tu veux.</p>
           <div className="lp-cta-btns">
-            <Link className="btn primary" href="/">
+            <Link className="btn primary" href="/app">
               Analyser un match
             </Link>
             <Link className="btn" href="/pricing">
@@ -526,7 +526,7 @@ export function Landing() {
           </p>
         </div>
         <div className="lp-foot-row">
-          <Link href="/decouvrir" className="lp-brand sm">
+          <Link href="/" className="lp-brand sm">
             <Logo size={24} />
             <b>
               Predict<span>Foot</span>
@@ -535,7 +535,7 @@ export function Landing() {
           <nav>
             <Link href="/pricing">Offres</Link>
             <Link href="/account#support">Support</Link>
-            <Link href="/">Ouvrir l&apos;app</Link>
+            <Link href="/app">Ouvrir l&apos;app</Link>
           </nav>
           <small>© {new Date().getFullYear()} PredictFoot. Tous droits réservés.</small>
         </div>

@@ -1,4 +1,4 @@
-/* PredictFoot landing (/decouvrir). Every class is prefixed lp- so nothing leaks into the app.
+/* PredictFoot landing (home page). Every class is prefixed lp- so nothing leaks into the app.
    Dark "stadium at night" look in PredictFoot blue; big uppercase display type; phones as the hero visual. */
 .lp{--lp-max:1160px;--lp-g:max(16px,env(safe-area-inset-left,0px));overflow-x:clip;background:#050913;color:var(--fg);font-size:16px}
 .lp em{font-style:normal;background:linear-gradient(92deg,#3b82f6,#38bdf8 60%,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}

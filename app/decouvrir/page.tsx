@@ -1,17 +1,6 @@
-import type { Metadata } from "next";
-import { Landing } from "@/components/Landing";
-import "./landing.css";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "PredictFoot · Prédis chaque match avant le coup d'envoi",
-  description: "Analyses IA de football : probabilités, scénarios, buteurs, combinés suggérés, analyse de ton combiné et carnet de paris. Ligues, coupes, Afrique, Saudi Pro League, MLS.",
-  openGraph: {
-    title: "PredictFoot · Prédis chaque match avant le coup d'envoi",
-    description: "Analyses IA, statistiques avancées et scénarios de match.",
-    images: ["/landing/probabilites.webp"],
-  },
-};
-
+// The landing now lives on the home page; keep old /decouvrir links working.
 export default function Page() {
-  return <Landing />;
+  redirect("/");
 }

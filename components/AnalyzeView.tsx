@@ -39,7 +39,7 @@ export function AnalyzeView() {
       setB(item.prediction.away);
       setCur({ ...item, aiPending: false, archived: true });
     }
-    router.replace("/");
+    router.replace("/app");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, app.ready]);
 
@@ -54,7 +54,7 @@ export function AnalyzeView() {
       if (tb) setB(tb);
       setCur(null);
     });
-    router.replace("/");
+    router.replace("/app");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
@@ -253,7 +253,7 @@ export function AnalyzeView() {
           </section>
         ) : (
           <>
-          <DayCombos onPick={(h, a) => router.push(`/?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
+          <DayCombos onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           {week && week.length ? (
           <section className="card" style={{ marginTop: 14 }}>
             <h2 className="sec-title">🗓️ {t("weekPicks")}<small>{t("weekCount", { n: shownWeek.length })}</small></h2>

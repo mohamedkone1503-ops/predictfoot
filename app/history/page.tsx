@@ -18,12 +18,12 @@ export default function History() {
         <div className="card empty">
           <b>{t("h_empty")}</b>
           <p>{t("h_emptyText")}</p>
-          <Link className="btn primary" href="/">{t("h_go")}</Link>
+          <Link className="btn primary" href="/app">{t("h_go")}</Link>
         </div>
       ) : (
         <>
           {h.map(({ prediction: P, full }) => (
-            <Link key={P.id} href={`/?h=${P.id}`} className="hist-item" style={{ color: "inherit", textDecoration: "none" }}>
+            <Link key={P.id} href={`/app?h=${P.id}`} className="hist-item" style={{ color: "inherit", textDecoration: "none" }}>
               <Crest team={P.home} size={30} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div><span className="t1">{P.home.name}</span> <span className="faint">vs</span> <span className="t2">{P.away.name}</span></div>
