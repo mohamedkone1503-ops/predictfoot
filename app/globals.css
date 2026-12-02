@@ -201,7 +201,7 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .player .stat{margin-left:auto;text-align:right}
 .player .stat b{font-family:var(--font-display);font-size:18px;color:var(--accent-2);display:block;line-height:1}
 .player .stat small{font-size:11px;color:var(--faint)}
-.bracket{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);gap:14px;overflow-x:auto;padding-bottom:6px}
+.bracket{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:14px;overflow-x:auto;padding-bottom:6px}
 .bracket .round h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin:0 0 8px;font-family:var(--font-body)}
 .bracket .slots{display:flex;flex-direction:column;justify-content:space-around;gap:10px;height:calc(100% - 26px)}
 .slot{border:1px solid var(--line);border-radius:10px;background:rgba(148,178,255,.04);font-size:12px}

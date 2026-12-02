@@ -10,9 +10,9 @@ import {
   standings,
   strength,
   summarize,
-  tieProb,
   type Prediction,
 } from "./engine";
+import { buildBracket, stageOf } from "./bracket";
 import type { Competition, Fixture, Team } from "./types";
 
 export async function predictFor(team1Id: string, team2Id: string): Promise<Prediction | null> {
@@ -87,21 +87,32 @@ export async function competitionProjection(id: string, runs = 3000) {
   const d = await competitionData(id);
   if (!d) return null;
   const sim = simulateSeason(d.teams, d.fixtures, runs, id);
-  let bracket: { a: string; b: string; pA: number }[] | null = null;
-  if (d.comp.type === "cup") {
-    // Projected round of 16 from the projected league-phase order (1v16, 2v15, ...).
-    const base = leagueBase(d.fixtures);
-    const top = sim.slice(0, 16).map((r) => r.teamId);
-    const byId = Object.fromEntries(d.teams.map((t) => [t.id, t]));
-    bracket = [];
-    for (let i = 0; i < 8; i++) {
-      const A = byId[top[i]];
-      const B = byId[top[15 - i]];
-      if (!A || !B) break;
-      bracket.push({ a: A.id, b: B.id, pA: tieProb(strength(A, d.fixtures, base), strength(B, d.fixtures, base), base, 2000, A.id + B.id) });
-    }
+  return { comp: d.comp, teams: d.teams, sim, runs };
+}
+
+/** Knockout bracket of a cup, down to the final, with the model's chances. */
+export async function competitionBracket(id: string) {
+  const d = await competitionData(id);
+  if (!d || d.comp.type !== "cup") return null;
+  const league = d.fixtures.filter((f) => f.round !== null);
+  let order: string[] | null = null;
+  if (league.length) {
+    // League phase over: the real table; otherwise its projected order.
+    order = league.every(isPlayed) ? d.table.map((r) => r.teamId) : simulateSeason(d.teams, d.fixtures, 1000, id).map((r) => r.teamId);
   }
-  return { comp: d.comp, teams: d.teams, sim, runs, bracket };
+  // Clubs still in it get their whole season's form, not only their few cup matches.
+  const ko = d.fixtures.filter((f) => stageOf(f)).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const alive = [...new Set(ko.length ? ko.flatMap((f) => [f.homeId, f.awayId]) : (order ?? []).slice(0, 24))].slice(0, 32);
+  const p = provider();
+  const own = new Map(await Promise.all(alive.map(async (tid) => [tid, await p.getTeamFixtures(tid).catch(() => [] as Fixture[])] as const)));
+  const base = leagueBase(d.fixtures);
+  const byId: Record<string, Team> = Object.fromEntries(d.teams.map((t) => [t.id, t]));
+  const strengthOf = (tid: string) => {
+    const team = byId[tid] ?? ({ id: tid, name: tid, country: "", compId: null } as Team);
+    const fx = own.get(tid);
+    return strength(team, fx && fx.length ? fx : d.fixtures, base);
+  };
+  return { comp: d.comp, teams: d.teams, bracket: buildBracket({ fixtures: d.fixtures, order, strengthOf, base, seed: id }) };
 }
 
 export async function trackRecord() {
