@@ -5,6 +5,7 @@ import type { Prediction } from "./engine";
 import { pct, type Locale } from "./i18n";
 import { templateAnalysis, type Analysis } from "./narrative";
 import { parseSections } from "./sections";
+import { legLabelEn, suggestCombos } from "./combos";
 
 export const MODEL = "claude-opus-5-5";
 const BETAS = ["server-side-fallback-2026-07-01"];
@@ -34,6 +35,11 @@ export function matchFacts(P: Prediction, compName: string | null) {
     },
     head_to_head: P.h2h.map((g) => ({ date: g.date.slice(0, 10), score: `${g.homeId === P.home.id ? P.home.name : P.away.name} ${g.hs}-${g.as} ${g.homeId === P.home.id ? P.away.name : P.home.name}` })),
     comparison_home_share_pct: { attack: pct(P.cmp.att), defence: pct(P.cmp.def), form: pct(P.cmp.form), h2h: pct(P.cmp.h2h) },
+    suggested_combos: suggestCombos(P.lh, P.la).map((c) => ({
+      profile: c.profile,
+      legs: c.legs.map((l) => legLabelEn(l.key, P.home.name, P.away.name)),
+      chance_pct: pct(c.p),
+    })),
   };
 }
 
@@ -48,7 +54,7 @@ const SYSTEM_ANALYSIS = `${SYSTEM}
 - Exception: you may also use recent news you found with web search (injuries, suspensions, returns). Never state a news item you did not find.
 - Model numbers (probabilities, expected goals, form) always come from the facts, never from the web.`;
 
-const ANALYSIS_FORMAT = `Answer with exactly these four sections and nothing else, keeping the markers in English:
+const ANALYSIS_FORMAT = `Answer with exactly these sections and nothing else, keeping the markers in English:
 [SUMMARY]
 Quick summary in 3 sentences: context of the match, the latest news that matters (only if you found it), and the form of both sides.
 [SCENARIO_1]
@@ -56,7 +62,9 @@ The most likely scenario, as one vivid paragraph of 90-140 words: how the game s
 [SCENARIO_2]
 A 3-6 word title on the first line, then one paragraph of 40-70 words for the second most likely course of the match, with its probability.
 [SCENARIO_3]
-A 3-6 word title on the first line, then one paragraph of 40-70 words for a third scenario built around the goals line or both teams scoring, with its probability.`;
+A 3-6 word title on the first line, then one paragraph of 40-70 words for a third scenario built around the goals line or both teams scoring, with its probability.
+[COMBOS]
+One line per entry of suggested_combos, in the same order, numbered "1.", "2.", "3.": one sentence (15-30 words) on why those legs fit this match, using the facts. Do not change the legs or their chances, and do not tell the reader to bet.`;
 
 export async function analysisFor(P: Prediction, locale: Locale, compName: string | null): Promise<Analysis> {
   const fallback = templateAnalysis(P, locale, compName);

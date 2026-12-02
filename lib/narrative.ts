@@ -9,6 +9,7 @@ export interface Analysis {
   alternatives: { title: string; detail: string }[];
   source: "claude" | "template";
   news?: boolean; // Claude checked recent news with web search
+  combos?: string[]; // one sentence per suggested combo, in the order of suggestCombos()
 }
 
 const formWord = (f: Form) => (f.pts >= 11 ? "great" : f.pts >= 7 ? "decent" : "poor");

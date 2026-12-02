@@ -6,6 +6,7 @@ import { Icon } from "./icons";
 import { ModalFrame } from "./Modals";
 import { ChatSheet } from "./ChatSheet";
 import { MoreMarkets } from "./Markets";
+import { Combos } from "./Combos";
 import { PlayerMarkets } from "./PlayerMarkets";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { factorsOf, strengthsOf } from "@/lib/insights";
@@ -130,6 +131,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
         </div>
       </section>
       <MoreMarkets P={P} />
+      <Combos P={P} notes={aiPending ? undefined : N.combos} />
       <section className="card">
         <h2 className="sec-title">⚖️ {t("compare")}</h2>
         <div className="row" style={{ justifyContent: "space-between", fontSize: 12, fontWeight: 600 }}>
