@@ -1,0 +1,68 @@
+// Provider-neutral data model shared by the API routes, the engine and the UI.
+export type CompType = "league" | "cup";
+
+export interface Team {
+  id: string;
+  name: string;
+  shortName?: string;
+  country: string;
+  compId: string | null; // domestic league, when known
+  crestUrl?: string | null; // real provider only; demo uses generated crests
+  rating?: number; // demo provider only: 50-95 strength prior
+}
+
+export interface Competition {
+  id: string;
+  name: string;
+  nameEn?: string;
+  country: string;
+  flag: string;
+  short: string;
+  type: CompType;
+  zones?: { ucl: number; uel: number; rel: number };
+  emblemUrl?: string | null;
+}
+
+export interface Fixture {
+  id: string;
+  compId: string;
+  round: number | null;
+  stage?: string | null;
+  date: string; // ISO
+  homeId: string;
+  awayId: string;
+  hs: number | null;
+  as: number | null;
+}
+
+export interface StandingRow {
+  teamId: string;
+  p: number;
+  w: number;
+  d: number;
+  l: number;
+  gf: number;
+  ga: number;
+  pts: number;
+  form: ("W" | "D" | "L")[];
+}
+
+export interface PlayerStat {
+  name: string;
+  teamId: string;
+  goals: number;
+  assists: number;
+  age?: number | null;
+}
+
+export interface DataProvider {
+  readonly id: "demo" | "football-data";
+  listCompetitions(): Promise<Competition[]>;
+  getCompetition(id: string): Promise<Competition | null>;
+  getTeams(compId: string): Promise<Team[]>;
+  getFixtures(compId: string): Promise<Fixture[]>;
+  getTeam(id: string): Promise<Team | null>;
+  searchTeams(q: string): Promise<Team[]>;
+  getTeamFixtures(teamId: string): Promise<Fixture[]>;
+  getScorers(compId: string): Promise<PlayerStat[] | null>;
+}

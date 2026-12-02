@@ -1,0 +1,209 @@
+"use client";
+// Client state: locale, local account (until Supabase auth is wired), plan, quotas,
+// favourites, analysis history, toasts and modals. Persisted in localStorage with try/catch.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { translate, type Locale, isLocale } from "@/lib/i18n";
+import { PLANS, type PlanId } from "@/lib/plans";
+import type { Prediction } from "@/lib/engine";
+import type { Analysis } from "@/lib/narrative";
+import type { Competition, Team } from "@/lib/types";
+
+export interface User {
+  email: string;
+  name: string;
+  plan: PlanId;
+  since: string;
+  discount?: boolean;
+}
+export interface HistoryItem {
+  prediction: Prediction;
+  analysis: Analysis;
+  comp: Competition | null;
+  full: boolean;
+}
+type Usage = { day: string; used: number; chat: number };
+type Modal = null | { kind: "auth"; mode: "login" | "signup" } | { kind: "plans" };
+
+const store = {
+  get<T>(k: string, d: T): T {
+    try {
+      const v = localStorage.getItem("pf_" + k);
+      return v == null ? d : (JSON.parse(v) as T);
+    } catch {
+      return d;
+    }
+  },
+  set(k: string, v: unknown) {
+    try {
+      localStorage.setItem("pf_" + k, JSON.stringify(v));
+    } catch {
+      /* storage unavailable: keep in memory */
+    }
+  },
+};
+const today = () => new Date().toISOString().slice(0, 10);
+
+interface Ctx {
+  ready: boolean;
+  locale: Locale;
+  setLocale(l: Locale): void;
+  t(k: string, v?: Record<string, string | number>): string;
+  user: User | null;
+  login(email: string, name?: string): void;
+  logout(): void;
+  updateUser(p: Partial<User>): void;
+  plan: PlanId;
+  usage: Usage;
+  canFull(): boolean;
+  bump(f: "used" | "chat"): void;
+  favs: Team[];
+  isFav(id: string): boolean;
+  toggleFav(t: Team): void;
+  history: HistoryItem[];
+  pushHistory(h: HistoryItem): void;
+  clearHistory(): void;
+  toast(msg: string): void;
+  modal: Modal;
+  openModal(m: Modal): void;
+  status: { provider: string; ai: boolean } | null;
+}
+const C = createContext<Ctx | null>(null);
+export const useApp = () => {
+  const c = useContext(C);
+  if (!c) throw new Error("useApp outside provider");
+  return c;
+};
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [locale, setLocaleS] = useState<Locale>("fr");
+  const [user, setUser] = useState<User | null>(null);
+  const [usage, setUsage] = useState<Usage>({ day: today(), used: 0, chat: 0 });
+  const [favs, setFavs] = useState<Team[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([]);
+  const [modal, openModal] = useState<Modal>(null);
+  const [status, setStatus] = useState<Ctx["status"]>(null);
+
+  useEffect(() => {
+    const l = store.get<string>("lang", (navigator.language || "fr").slice(0, 2));
+    setLocaleS(isLocale(l) ? l : "fr");
+    const u = store.get<User | null>("user", null);
+    setUser(u);
+    if (u) {
+      const us = store.get<Usage>(`usage_${u.email}`, { day: today(), used: 0, chat: 0 });
+      setUsage(us.day === today() ? us : { day: today(), used: 0, chat: 0 });
+      setFavs(store.get(`fav_${u.email}`, []));
+      setHistory(store.get(`hist_${u.email}`, []));
+    }
+    setReady(true);
+    fetch("/api/status").then((r) => r.json()).then(setStatus, () => setStatus(null));
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  const t = useCallback((k: string, v?: Record<string, string | number>) => translate(locale, k, v), [locale]);
+  const toast = useCallback((msg: string) => {
+    const id = Date.now() + Math.random();
+    setToasts((x) => [...x, { id, msg }]);
+    setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), 3800);
+  }, []);
+
+  const value = useMemo<Ctx>(() => {
+    const plan: PlanId = user?.plan ?? "free";
+    const saveUser = (u: User | null) => {
+      setUser(u);
+      store.set("user", u);
+    };
+    return {
+      ready,
+      locale,
+      setLocale(l) {
+        setLocaleS(l);
+        store.set("lang", l);
+      },
+      t,
+      user,
+      login(email, name) {
+        const all = store.get<Record<string, User>>("users", {});
+        const u = all[email] ?? { email, name: name || email.split("@")[0], plan: "free" as PlanId, since: new Date().toISOString() };
+        all[email] = u;
+        store.set("users", all);
+        saveUser(u);
+        const us = store.get<Usage>(`usage_${email}`, { day: today(), used: 0, chat: 0 });
+        setUsage(us.day === today() ? us : { day: today(), used: 0, chat: 0 });
+        setFavs(store.get(`fav_${email}`, []));
+        setHistory(store.get(`hist_${email}`, []));
+      },
+      logout() {
+        saveUser(null);
+        setFavs([]);
+        setHistory([]);
+      },
+      updateUser(p) {
+        if (!user) return;
+        const u = { ...user, ...p };
+        const all = store.get<Record<string, User>>("users", {});
+        if (p.email && p.email !== user.email) delete all[user.email];
+        all[u.email] = u;
+        store.set("users", all);
+        saveUser(u);
+      },
+      plan,
+      usage,
+      canFull() {
+        const P = PLANS[plan];
+        return !!user && P.full && usage.used < P.daily;
+      },
+      bump(f) {
+        if (!user) return;
+        const u = { ...usage, day: today(), [f]: usage[f] + 1 };
+        setUsage(u);
+        store.set(`usage_${user.email}`, u);
+      },
+      favs,
+      isFav: (id) => favs.some((f) => f.id === id),
+      toggleFav(team) {
+        if (!user) {
+          openModal({ kind: "auth", mode: "signup" });
+          return;
+        }
+        const on = favs.some((f) => f.id === team.id);
+        const next = on ? favs.filter((f) => f.id !== team.id) : [...favs, team];
+        setFavs(next);
+        store.set(`fav_${user.email}`, next);
+        toast(t(on ? "favRemoved" : "favAdded", { t: team.name }));
+      },
+      history,
+      pushHistory(h) {
+        if (!user) return;
+        const next = [h, ...history.filter((x) => !(x.prediction.home.id === h.prediction.home.id && x.prediction.away.id === h.prediction.away.id))].slice(0, 60);
+        setHistory(next);
+        store.set(`hist_${user.email}`, next);
+      },
+      clearHistory() {
+        if (!user) return;
+        setHistory([]);
+        store.set(`hist_${user.email}`, []);
+      },
+      toast,
+      modal,
+      openModal,
+      status,
+    };
+  }, [ready, locale, t, user, usage, favs, history, toast, modal, status]);
+
+  return (
+    <C.Provider value={value}>
+      {children}
+      <div className="toast-wrap" aria-live="polite">
+        {toasts.map((x) => (
+          <div key={x.id} className="toast">
+            {x.msg}
+          </div>
+        ))}
+      </div>
+    </C.Provider>
+  );
+}
