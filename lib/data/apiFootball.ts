@@ -12,6 +12,7 @@
 // Error payloads are never cached: API-Football answers HTTP 200 with an `errors`
 // object when a limit is hit.
 import type { Competition, Fixture, PlayerStat, Team } from "../types";
+import type { PlayerSeason, TeamSeason } from "../props.ts";
 
 const API = "https://v3.football.api-sports.io";
 
@@ -281,5 +282,79 @@ export function createApiFootball(cache: CacheFn) {
     }
   }
 
-  return { paid, competitions, competition, compData, teamFixtures, team, searchTeams, scorers };
+  /** Season player statistics of a club (up to 3 pages of 20 players, cached a day). */
+  async function squad(teamNum: number, now = new Date()): Promise<PlayerSeason[] | null> {
+    if (!(await paid())) return null;
+    const y = now.getUTCFullYear();
+    // European seasons start in summer, calendar-year leagues in winter: try both.
+    const seasons = now.getUTCMonth() >= 6 ? [y, y - 1] : [y - 1, y];
+    for (const season of seasons) {
+      const list = await once(`af-squad-${teamNum}-${season}`, DAY, async () => {
+        const out: PlayerSeason[] = [];
+        for (let page = 1; page <= 3; page++) {
+          const j = await get(`/players?team=${teamNum}&season=${season}&page=${page}`);
+          for (const r of (j.response ?? []) as Json[]) {
+            // A player's statistics are split per competition; add them up for this club.
+            const rows = ((r.statistics ?? []) as Json[]).filter((x) => x.team?.id === teamNum);
+            const sum = (f: (x: Json) => number | null | undefined) => rows.reduce((acc, x) => acc + (Number(f(x)) || 0), 0);
+            const apps = sum((x) => x.games?.appearences);
+            if (!apps) continue;
+            out.push({
+              name: r.player?.name ?? "?",
+              photo: r.player?.photo ?? null,
+              position: rows[0]?.games?.position ?? null,
+              apps,
+              minutes: sum((x) => x.games?.minutes),
+              goals: sum((x) => x.goals?.total),
+              assists: sum((x) => x.goals?.assists),
+              shotsOn: sum((x) => x.shots?.on),
+              yellow: sum((x) => x.cards?.yellow),
+              red: sum((x) => x.cards?.red) + sum((x) => x.cards?.yellowred),
+            });
+          }
+          if ((j.paging?.total ?? 1) <= page) break;
+        }
+        return out;
+      });
+      if (list.length) return list;
+    }
+    return null;
+  }
+
+  /** Corners won and conceded per match over a club's last 5 finished matches. */
+  async function corners(teamNum: number): Promise<{ for: number; against: number } | null> {
+    if (!(await paid())) return null;
+    const past = (await once(`af-team-fx-${teamNum}-last=40`, ttl, async () => (await get(`/fixtures?team=${teamNum}&last=40`)).response ?? [])) as Json[];
+    const done = past
+      .filter((m) => PLAYED.has(m.fixture?.status?.short ?? ""))
+      .sort((a, b) => (a.fixture.date < b.fixture.date ? 1 : -1))
+      .slice(0, 5);
+    let won = 0;
+    let conceded = 0;
+    let n = 0;
+    for (const m of done) {
+      // A finished match's statistics never change: cache them for 30 days.
+      const stats = (await once(`af-fx-stats-${m.fixture.id}`, 30 * DAY, async () => (await get(`/fixtures/statistics?fixture=${m.fixture.id}`)).response ?? [])) as Json[];
+      const cornersOf = (row: Json | undefined) => Number(row?.statistics?.find((x: Json) => x.type === "Corner Kicks")?.value);
+      const mine = stats.find((x) => x.team?.id === teamNum);
+      const theirs = stats.find((x) => x.team?.id !== teamNum);
+      const a = cornersOf(mine);
+      const b = cornersOf(theirs);
+      if (Number.isFinite(a) && Number.isFinite(b)) {
+        won += a;
+        conceded += b;
+        n++;
+      }
+    }
+    return n >= 3 ? { for: won / n, against: conceded / n } : null;
+  }
+
+  /** Everything the player and team prop markets need for one club. */
+  async function teamSeason(teamNum: number): Promise<TeamSeason | null> {
+    const [players, c] = await Promise.all([squad(teamNum), corners(teamNum).catch(() => null)]);
+    if (!players) return null;
+    return { matches: Math.max(...players.map((p) => p.apps)), players, corners: c };
+  }
+
+  return { paid, competitions, competition, compData, teamFixtures, team, searchTeams, scorers, teamSeason };
 }

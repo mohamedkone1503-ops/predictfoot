@@ -6,6 +6,7 @@ import { Icon } from "./icons";
 import { ModalFrame } from "./Modals";
 import { ChatSheet } from "./ChatSheet";
 import { MoreMarkets } from "./Markets";
+import { PlayerMarkets } from "./PlayerMarkets";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { factorsOf, strengthsOf } from "@/lib/insights";
 import { pct } from "@/lib/i18n";
@@ -154,6 +155,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
           <p className="faint" style={{ fontSize: 12, margin: 0 }}>—</p>
         )}
       </section>
+      <PlayerMarkets P={P} active={full} />
       <section className="card">
         <h2 className="sec-title">🧩 {t("strengths")}</h2>
         <div className="grid2">

@@ -80,6 +80,20 @@ export function createCombinedProvider(cache: CacheFn): DataProvider {
     return out.filter((x): x is { teams: Team[]; fixtures: Fixture[] } => x !== null);
   }
 
+  /** The API-Football id of a club, finding a football-data club by name. */
+  async function afNumber(teamId: string): Promise<number | null> {
+    if (teamId.startsWith("at")) return Number(teamId.slice(2)) || null;
+    const t = await fd.getTeam(teamId);
+    if (!t) return null;
+    const keys = new Set([clubKey(t.name), clubKey(t.altName ?? "")].filter(Boolean));
+    for (const q of [t.name, t.altName].filter((x): x is string => Boolean(x))) {
+      const found = await af.searchTeams(q).catch(() => [] as Team[]);
+      const hit = found.find((x) => keys.has(clubKey(x.name)) && (!t.country || !x.country || x.country === t.country));
+      if (hit) return Number(hit.id.slice(2));
+    }
+    return null;
+  }
+
   return {
     id: "football-data+api-football",
     async listCompetitions() {
@@ -132,6 +146,10 @@ export function createCombinedProvider(cache: CacheFn): DataProvider {
       const [main, extra] = await Promise.all([fd.getTeamFixtures(teamId), popular().catch(() => [])]);
       const mine = extra.flatMap((c) => c.fixtures).filter((f) => f.homeId === teamId || f.awayId === teamId);
       return [...main, ...mine].sort((a, b) => (a.date < b.date ? -1 : 1));
+    },
+    async getTeamSeason(teamId) {
+      const num = await afNumber(teamId);
+      return num ? af.teamSeason(num) : null;
     },
     async getScorers(compId) {
       if (!isAf(compId)) return fd.getScorers(compId);
