@@ -1,12 +1,14 @@
 "use client";
-// Client state: locale, local account (until Supabase auth is wired), plan, quotas,
-// favourites, analysis history, toasts and modals. Persisted in localStorage with try/catch.
+// Client state: locale, account, plan, quotas, favourites, analysis history, toasts and modals.
+// With Supabase configured, the account, plan and quotas come from the server (/api/me);
+// otherwise a local demo account is kept in the browser. Persisted in localStorage with try/catch.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { translate, type Locale, isLocale } from "@/lib/i18n";
 import { PLANS, type PlanId } from "@/lib/plans";
 import type { Prediction } from "@/lib/engine";
 import type { Analysis } from "@/lib/narrative";
 import type { Competition, Team } from "@/lib/types";
+import { browserClient } from "@/lib/supabase/browser";
 
 export interface User {
   email: string;
@@ -49,6 +51,12 @@ interface Ctx {
   setLocale(l: Locale): void;
   t(k: string, v?: Record<string, string | number>): string;
   user: User | null;
+  /** Real accounts (Supabase) are on. */
+  accounts: boolean;
+  /** Reload the account, plan and usage from the server. */
+  refresh(): Promise<void>;
+  /** Usage as counted by the server after an analysis or a chat message. */
+  syncUsage(u: Usage): void;
   login(email: string, name?: string): void;
   logout(): void;
   updateUser(p: Partial<User>): void;
@@ -85,9 +93,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [modal, openModal] = useState<Modal>(null);
   const [status, setStatus] = useState<Ctx["status"]>(null);
 
+  const sb = useMemo(() => (typeof window === "undefined" ? null : browserClient()), []);
+  const accounts = sb !== null;
+
+  const loadLocal = useCallback((email: string) => {
+    setFavs(store.get(`fav_${email}`, []));
+    setHistory(store.get(`hist_${email}`, []));
+  }, []);
+  const refresh = useCallback(async () => {
+    if (!sb) return;
+    const j = await fetch("/api/me", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    const u = j?.user as (User & { usage: Usage }) | null | undefined;
+    if (u) {
+      setUser({ email: u.email, name: u.name, plan: u.plan, since: u.since });
+      setUsage(u.usage);
+      loadLocal(u.email);
+    } else {
+      setUser(null);
+      setFavs([]);
+      setHistory([]);
+    }
+  }, [sb, loadLocal]);
+
+  useEffect(() => {
+    if (!sb) return;
+    refresh().finally(() => setReady(true));
+    const { data } = sb.auth.onAuthStateChange((event: string) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [sb, refresh]);
+
   useEffect(() => {
     const l = store.get<string>("lang", (navigator.language || "fr").slice(0, 2));
     setLocaleS(isLocale(l) ? l : "fr");
+    if (sb) {
+      fetch("/api/status").then((r) => r.json()).then(setStatus, () => setStatus(null));
+      return;
+    }
     const u = store.get<User | null>("user", null);
     setUser(u);
     if (u) {
@@ -125,6 +168,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       t,
       user,
+      accounts,
+      refresh,
+      syncUsage: (u) => setUsage(u),
       login(email, name) {
         const all = store.get<Record<string, User>>("users", {});
         const u = all[email] ?? { email, name: name || email.split("@")[0], plan: "free" as PlanId, since: new Date().toISOString() };
@@ -137,12 +183,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setHistory(store.get(`hist_${email}`, []));
       },
       logout() {
+        if (sb) {
+          sb.auth.signOut().finally(() => refresh());
+          return;
+        }
         saveUser(null);
         setFavs([]);
         setHistory([]);
       },
       updateUser(p) {
         if (!user) return;
+        if (sb) {
+          // Only the name can be changed by the user; the plan comes from payments.
+          if (p.name) fetch("/api/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: p.name }) }).then(() => refresh());
+          return;
+        }
         const u = { ...user, ...p };
         const all = store.get<Record<string, User>>("users", {});
         if (p.email && p.email !== user.email) delete all[user.email];
@@ -154,10 +209,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       usage,
       canFull() {
         const P = PLANS[plan];
+        // With real accounts the server decides and answers with "full".
         return !!user && P.full && usage.used < P.daily;
       },
       bump(f) {
-        if (!user) return;
+        if (!user || sb) return; // real accounts: counted by the server
         const u = { ...usage, day: today(), [f]: usage[f] + 1 };
         setUsage(u);
         store.set(`usage_${user.email}`, u);
@@ -192,7 +248,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openModal,
       status,
     };
-  }, [ready, locale, t, user, usage, favs, history, toast, modal, status]);
+  }, [ready, locale, t, user, usage, favs, history, toast, modal, status, sb, accounts, refresh]);
 
   return (
     <C.Provider value={value}>

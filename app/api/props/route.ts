@@ -1,6 +1,7 @@
 import { provider } from "@/lib/data";
 import { bad, guard, json } from "@/lib/http";
 import { matchProps } from "@/lib/props";
+import { currentAccount, matchKey } from "@/lib/account";
 
 // Player and team prop markets (scorers, assists, shots on target, cards, corners).
 // Needs a data source with player statistics (API-Football on a paid plan);
@@ -13,6 +14,8 @@ export async function GET(req: Request) {
   const la = Number(u.get("la"));
   if (!home || !away || !(lh >= 0 && lh < 10) || !(la >= 0 && la < 10)) return bad("home, away, lh et la requis");
   return guard(async () => {
+    const acc = await currentAccount();
+    if (acc === null || (acc && !acc.unlocked.includes(matchKey(home, away)))) return bad("Analyse complète requise", 403);
     const p = provider();
     if (!p.getTeamSeason) return json({ props: null });
     const [h, a] = await Promise.all([p.getTeamSeason(home).catch(() => null), p.getTeamSeason(away).catch(() => null)]);

@@ -2,6 +2,9 @@ import { analysisFor, aiEnabled } from "@/lib/ai";
 import { provider } from "@/lib/data";
 import { bad, compLabel, guard, json, localeOf } from "@/lib/http";
 import { predictFor } from "@/lib/service";
+import { currentAccount, matchKey } from "@/lib/account";
+import { decoyAnalysis } from "@/lib/decoy";
+import { translate } from "@/lib/i18n";
 
 export const maxDuration = 120;
 
@@ -15,6 +18,11 @@ export async function POST(req: Request) {
     const P = await predictFor(team1Id, team2Id);
     if (!P) return bad("Équipe introuvable", 404);
     const comp = P.fixture ? await provider().getCompetition(P.fixture.compId) : null;
-    return json({ analysis: await analysisFor(P, locale, compLabel(comp, locale)) });
+    const acc = await currentAccount();
+    if (acc === null) return bad("Connecte-toi pour lancer une analyse.", 401);
+    const analysis = await analysisFor(P, locale, compLabel(comp, locale));
+    // Free part only (summary and first scenario) unless this match was unlocked today.
+    const full = acc === undefined || acc.unlocked.includes(matchKey(P.home.id, P.away.id));
+    return json({ analysis: full ? analysis : decoyAnalysis(analysis, translate(locale, "fakeScen"), translate(locale, "fakeScenD")) });
   });
 }

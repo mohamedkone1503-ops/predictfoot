@@ -71,7 +71,13 @@ export function ChatSheet({ P, onClose }: { P: Prediction; onClose(): void }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ team1Id: P.home.id, team2Id: P.away.id, locale, history, message: q }),
       });
+      if (res.status === 403) {
+        put("⏰ " + t("chat_limit"));
+        if (app.accounts) app.refresh();
+        return;
+      }
       if (!res.ok || !res.body) throw new Error(String(res.status));
+      if (app.accounts) app.syncUsage({ ...usage, chat: usage.chat + 1 });
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let acc = "";

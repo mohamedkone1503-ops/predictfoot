@@ -56,6 +56,28 @@ function compMatches(code: string): Promise<Json[]> {
   return p;
 }
 
+/** French names of clubs whose usual French name differs from the official one. */
+const FRENCH_NAMES: Record<string, string> = {
+  "FC Barcelona": "FC Barcelone",
+  "FC Bayern München": "Bayern Munich",
+  "FC Internazionale Milano": "Inter Milan",
+  "SSC Napoli": "SSC Naples",
+  "Sevilla FC": "Séville FC",
+  "Valencia CF": "Valence CF",
+  "Club Atlético de Madrid": "Atlético de Madrid",
+  "Sport Lisboa e Benfica": "Benfica Lisbonne",
+  "Futebol Clube do Porto": "FC Porto",
+  "AS Roma": "AS Rome",
+  "SS Lazio": "Lazio Rome",
+  "1. FC Köln": "FC Cologne",
+  "PSV": "PSV Eindhoven",
+};
+
+/** Full club name as the French public knows it, never a nickname or abbreviation: "FC Barcelona" → "FC Barcelone". */
+export function fullName(name: string): string {
+  return FRENCH_NAMES[name] ?? name;
+}
+
 async function compTeams(code: string): Promise<Team[]> {
   const c = COMPS.find((x) => x.id === code);
   const out = new Map<string, Team>();
@@ -65,7 +87,7 @@ async function compTeams(code: string): Promise<Team[]> {
       if (out.has(id) || !t.name) continue;
       out.set(id, {
         id,
-        name: t.shortName && t.shortName.length > 3 ? t.shortName : t.name,
+        name: fullName(t.name),
         shortName: t.tla ?? undefined,
         country: c?.type === "league" ? c.country : "",
         compId: c?.type === "league" ? code : null,
@@ -126,7 +148,7 @@ export const footballDataProvider: DataProvider = {
     const qq = norm(q.trim());
     if (!qq) return [];
     return (await allTeams())
-      .filter((t) => norm(t.name).includes(qq) || norm(t.shortName ?? "") === qq)
+      .filter((t) => norm(t.name).includes(qq) || norm(t.altName ?? "").includes(qq) || norm(t.shortName ?? "") === qq)
       .sort((a, b) => (norm(a.name).startsWith(qq) ? 0 : 1) - (norm(b.name).startsWith(qq) ? 0 : 1))
       .slice(0, 10);
   },
