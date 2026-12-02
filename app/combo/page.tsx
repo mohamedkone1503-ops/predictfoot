@@ -7,7 +7,7 @@ import { TeamField } from "@/components/TeamField";
 import { Icon } from "@/components/icons";
 import { PLANS } from "@/lib/plans";
 import { LEG_KEYS, type LegKey } from "@/lib/combos";
-import { MAX_LEGS } from "@/lib/comboCheck";
+import { MAX_LEGS, valueOf } from "@/lib/comboCheck";
 import type { Team } from "@/lib/types";
 
 type Leg = { home: Team; away: Team; key?: LegKey; scorer?: string };
@@ -20,6 +20,8 @@ interface Result {
   weakest: { match: string; label: string; p: number } | null;
   swap: { match: string; from: string; to: string | null; toKey: LegKey | null; p: number } | null;
   verdict: { text: string; source: "claude" | "template" };
+  shorter: { dropped: { match: string; label: string; p: number }[]; p: number; legs: number } | null;
+  keep: number;
 }
 
 const TIER_COLOR: Record<Tier, string> = { reasonable: "#34d399", moderate: "#38bdf8", risky: "#fbbf24", very_risky: "#f87171" };
@@ -40,6 +42,8 @@ const DECOY: Result = {
   weakest: { match: "b", label: "Les deux équipes marquent", p: 0.55 },
   swap: { match: "b", from: "Les deux équipes marquent", to: "Plus de 1,5 but", toKey: "o15", p: 0.47 },
   verdict: { text: "●●●●● ●●● ●●●●●● ●● ●●●●● ●●●● ●●●●●●●●● ●●● ●●●●● ●● ●●●● ●●●●●●●● ●●●●● ●●● ●●●●●● ●●●●.", source: "template" },
+  shorter: null,
+  keep: 0.86,
 };
 
 export default function ComboPage() {
@@ -103,6 +107,15 @@ export default function ComboPage() {
     const i = legs.findIndex((l) => mkey(l.home, l.away) === s.match && label(l) === s.from);
     if (i < 0) return;
     const next = s.toKey ? legs.map((l, j) => (j === i ? { home: l.home, away: l.away, key: s.toKey! } : l)) : legs.filter((_, j) => j !== i);
+    setLegs(next);
+    analyze(next);
+  };
+
+  const applyShorter = () => {
+    if (!res?.shorter) return;
+    const drop = res.shorter.dropped;
+    const next = legs.filter((l) => !drop.some((d) => d.match === mkey(l.home, l.away) && d.label === label(l)));
+    if (next.length === legs.length) return;
     setLegs(next);
     analyze(next);
   };
@@ -194,7 +207,7 @@ export default function ComboPage() {
 
           {res && (
             <div id="cc-result">
-              <Verdict r={res} t={t} onApply={applySwap} />
+              <Verdict r={res} t={t} onApply={applySwap} onShorten={applyShorter} />
             </div>
           )}
         </>
@@ -204,7 +217,8 @@ export default function ComboPage() {
   );
 }
 
-function Verdict({ r, t, onApply }: { r: Result; t: (k: string, v?: Record<string, string | number>) => string; onApply?: () => void }) {
+function Verdict({ r, t, onApply, onShorten }: { r: Result; t: (k: string, v?: Record<string, string | number>) => string; onApply?: () => void; onShorten?: () => void }) {
+  const [odds, setOdds] = useState("");
   const color = TIER_COLOR[r.tier];
   const pc = Math.round(r.p * 100);
   return (
@@ -269,6 +283,52 @@ function Verdict({ r, t, onApply }: { r: Result; t: (k: string, v?: Record<strin
           {onApply && <button className="btn primary" onClick={onApply}>{t("cc_apply")}</button>}
         </div>
       )}
+
+      <Truth r={r} t={t} odds={odds} setOdds={setOdds} onShorten={onShorten} />
     </section>
+  );
+}
+
+/** "La vérité du combiné": what the bookmaker's margin costs, the value of the user's price, and a shorter version. */
+function Truth({ r, t, odds, setOdds, onShorten }: { r: Result; t: (k: string, v?: Record<string, string | number>) => string; odds: string; setOdds(v: string): void; onShorten?: () => void }) {
+  const n = r.legs.length;
+  const keep = Math.round(r.keep * 100);
+  const o = Number(odds.replace(",", "."));
+  const v = o > 1 ? valueOf(r.p, o) : null;
+  return (
+    <div className="cc-truth">
+      <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+        <span className="cc-ai-dot" style={{ background: "linear-gradient(90deg,#f59e0b,#f87171)" }}>€</span>
+        <b>{t("ct_title")}</b>
+      </div>
+      <p className="muted" style={{ fontSize: 13.5, margin: "0 0 8px" }}>{t("ct_margin", { n, k: keep, lost: 100 - keep })}</p>
+      <div className="ct-bar" aria-hidden="true">
+        <i style={{ width: `${keep}%` }} />
+        <em style={{ width: `${100 - keep}%` }} />
+      </div>
+      <div className="ct-legend faint"><span>{t("ct_back", { k: keep })}</span><span>{t("ct_lost", { lost: 100 - keep })}</span></div>
+
+      <label className="ct-odds">
+        <span>{t("ct_oddsLabel")}</span>
+        <input inputMode="decimal" placeholder={r.fair ? r.fair.toFixed(2) : "5.00"} value={odds} onChange={(e) => setOdds(e.target.value.slice(0, 8))} />
+      </label>
+      {v !== null && (
+        <p className={`ct-value ${v >= 0 ? "good" : "bad"}`}>
+          {v >= 0 ? t("ct_valueGood", { g: (v * 100).toFixed(0) }) : t("ct_valueBad", { g: (-v * 100).toFixed(0) })}
+          {r.fair ? ` ${t("ct_fairCmp", { f: r.fair.toFixed(2) })}` : ""}
+        </p>
+      )}
+
+      {r.shorter && (
+        <div className="cc-swap" style={{ borderColor: "rgba(56,189,248,.5)", background: "rgba(56,189,248,.06)" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <small className="faint">{t("ct_shorter", { n: r.shorter.legs })}</small>
+            <div style={{ fontSize: 13.5 }}>{t("ct_without")} {r.shorter.dropped.map((d) => `« ${d.label} »`).join(", ")}</div>
+          </div>
+          <span className="num cc-up">{fmtP(r.p)} % → <b>{fmtP(r.shorter.p)} %</b></span>
+          {onShorten && <button className="btn" onClick={onShorten}>{t("cc_apply")}</button>}
+        </div>
+      )}
+    </div>
   );
 }
