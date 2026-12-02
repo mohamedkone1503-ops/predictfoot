@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import "../scan.css";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { scanT } from "@/components/scan/strings";
 import { useApp } from "@/components/App";
 import { Crest } from "@/components/Crest";
 import { CountUp } from "@/components/CountUp";
@@ -60,6 +63,7 @@ export default function ComboPage() {
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const st = useMemo(() => scanT(locale), [locale]);
 
   // Scorers of the chosen match, when the data plan has player stats.
   useEffect(() => {
@@ -131,6 +135,17 @@ export default function ComboPage() {
         <h1>{t("cc_title")}</h1>
         <p>{t("cc_sub")}</p>
       </header>
+
+      <Link href="/combo/scan" className="card sc-entry">
+        <span className="sc-ico" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+        </span>
+        <div>
+          <b>{st("entryTitle")}</b>
+          <small>{st("entryText")}</small>
+        </div>
+        <span className="btn primary sm">📷 {st("entryCta")}</span>
+      </Link>
 
       {!paid ? (
         <div className="lock-wrap">

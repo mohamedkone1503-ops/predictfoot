@@ -18,6 +18,11 @@ import { weeklyAccuracy } from "./accuracy";
 import type { Competition, Fixture, Team } from "./types";
 
 export async function predictFor(team1Id: string, team2Id: string): Promise<Prediction | null> {
+  return (await loadMatch(team1Id, team2Id))?.P ?? null;
+}
+
+/** The prediction plus the fixtures it was built from (for market statistics). */
+export async function loadMatch(team1Id: string, team2Id: string): Promise<{ P: Prediction; homeFixtures: Fixture[]; awayFixtures: Fixture[] } | null> {
   const p = provider();
   const [t1, t2] = await Promise.all([p.getTeam(team1Id), p.getTeam(team2Id)]);
   if (!t1 || !t2 || t1.id === t2.id) return null;
@@ -31,7 +36,8 @@ export async function predictFor(team1Id: string, team2Id: string): Promise<Pred
   const [home, away, hf, af] = homeIsT1 ? [t1, t2, f1, f2] : [t2, t1, f2, f1];
   const compId = fixture?.compId ?? (home.compId && home.compId === away.compId ? home.compId : null);
   const compFixtures = compId ? await p.getFixtures(compId) : null;
-  return predictMatch({ home, away, fixture, homeFixtures: hf, awayFixtures: af, compFixtures });
+  const P = predictMatch({ home, away, fixture, homeFixtures: hf, awayFixtures: af, compFixtures });
+  return { P, homeFixtures: hf, awayFixtures: af };
 }
 
 export interface WeekPick {
