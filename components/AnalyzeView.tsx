@@ -91,9 +91,10 @@ export function AnalyzeView() {
       }
       if (!res.ok) throw new Error(j.error ?? "Erreur");
       // Real accounts: the server says whether this analysis is unlocked and counts it.
-      const full = typeof j.full === "boolean" ? j.full : app.canFull();
+      const done = Boolean(j.prediction?.finished); // finished match: never counted
+      const full = typeof j.full === "boolean" ? j.full : done ? app.canFull(true) : app.canFull();
       if (j.usage) app.syncUsage(j.usage);
-      else if (full) app.bump("used");
+      else if (full && !done) app.bump("used");
       const item: HistoryItem = { prediction: j.prediction, analysis: j.analysis, comp: j.comp, full };
       const aiPending = Boolean(j.ai); // like Visifoot: free users also get the AI summary and scenario #1
       setCur({ ...item, aiPending, archived: false });

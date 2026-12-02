@@ -524,7 +524,17 @@
   "rf_code": "Ton code",
   "rf_count": "Amis inscrits avec ton lien",
   "lite": "Mode léger",
-  "install": "Installer l'app"
+  "install": "Installer l'app",
+  "ft_intro": "Notre pronostic d'avant-match, calculé uniquement avec les matchs joués avant :",
+  "ft_result": "Résultat",
+  "ft_score": "Score le plus probable",
+  "ft_btts": "Les deux équipes marquent",
+  "ft_over": "Plus/moins de 2,5 buts",
+  "ft_win": "Victoire",
+  "ft_draw": "Match nul",
+  "ft_total": "{n} sur {m} pronostics justes",
+  "ft_yes": "Oui",
+  "ft_no": "Non"
  },
  "en": {
   "tag": "AI match analysis",
@@ -1051,7 +1061,17 @@
   "rf_code": "Your code",
   "rf_count": "Friends who signed up with your link",
   "lite": "Light mode",
-  "install": "Install the app"
+  "install": "Install the app",
+  "ft_intro": "Our pre-match prediction, built only from games played before:",
+  "ft_result": "Result",
+  "ft_score": "Most likely score",
+  "ft_btts": "Both teams score",
+  "ft_over": "Over/under 2.5 goals",
+  "ft_win": "Win",
+  "ft_draw": "Draw",
+  "ft_total": "{n} of {m} calls right",
+  "ft_yes": "Yes",
+  "ft_no": "No"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -1578,6 +1598,16 @@
   "rf_code": "Tu código",
   "rf_count": "Amigos registrados con tu enlace",
   "lite": "Modo ligero",
-  "install": "Instalar la app"
+  "install": "Instalar la app",
+  "ft_intro": "Nuestro pronóstico previo, calculado solo con los partidos jugados antes:",
+  "ft_result": "Resultado",
+  "ft_score": "Marcador más probable",
+  "ft_btts": "Ambos marcan",
+  "ft_over": "Más/menos de 2,5 goles",
+  "ft_win": "Victoria",
+  "ft_draw": "Empate",
+  "ft_total": "{n} de {m} pronósticos acertados",
+  "ft_yes": "Sí",
+  "ft_no": "No"
  }
 }
