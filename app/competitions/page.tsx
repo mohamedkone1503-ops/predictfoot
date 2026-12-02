@@ -11,14 +11,18 @@ export default function Competitions() {
   const { t, locale } = useApp();
   const [list, setList] = useState<Competition[] | null>(null);
   const [q, setQ] = useState("");
+  const [all, setAll] = useState(false);
   useEffect(() => {
     fetch("/api/competitions/active").then((r) => r.json()).then((j) => setList(j.competitions ?? []), () => setList([]));
   }, []);
   const n = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const f = (list ?? []).filter((c) => n(compLabel(locale, c) + " " + c.country).includes(n(q)));
   const group = (type: Competition["type"], label: string) => {
-    const items = f.filter((c) => c.type === type);
-    if (!items.length) return null;
+    const every = f.filter((c) => c.type === type);
+    if (!every.length) return null;
+    // With 1,000+ competitions, show the first ones until the visitor searches or asks for all.
+    const cap = q || all ? every.length : 30;
+    const items = every.slice(0, cap);
     return (
       <>
         <div className="label" style={{ margin: "18px 0 4px" }}>{label}</div>
@@ -29,6 +33,11 @@ export default function Competitions() {
             <span className="chev">›</span>
           </Link>
         ))}
+        {every.length > cap && (
+          <button className="linkbtn" style={{ margin: "10px 0", fontSize: 13 }} onClick={() => setAll(true)}>
+            {t("showAll", { n: every.length })}
+          </button>
+        )}
       </>
     );
   };
