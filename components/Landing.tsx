@@ -216,7 +216,7 @@ const INSIGHTS: { tag: string; icon: string; text: string }[] = [
   { tag: "Comparaison", icon: "⚖️", text: "Attaque, défense, forme, face-à-face : les deux équipes comparées sur une seule barre." },
 ];
 
-const MORE: { kicker: string; title: string; text: string; bullets: string[]; img: string }[] = [
+const MORE: { kicker: string; title: string; text: string; bullets: string[]; img: string; href?: string }[] = [
   {
     kicker: "Plus de marchés",
     title: "Tous les paris, pas seulement le 1N2.",
@@ -237,6 +237,14 @@ const MORE: { kicker: string; title: string; text: string; bullets: string[]; im
     text: "Chaque matin, le modèle parcourt tous les matchs du jour et garde les paris les plus probables pour construire des combinés de 2, 3 ou 4 matchs.",
     bullets: ["Plusieurs championnats mélangés", "Probabilité affichée pour chaque sélection", "Mis à jour tous les jours"],
     img: "combines-du-jour",
+  },
+  {
+    kicker: "Scanner IA · nouveau",
+    title: "Photographie ton coupon, l'IA fait le reste.",
+    text: "Prends en photo ou importe la capture de ton ticket : l'IA le lit tout seul, retrouve chaque match, analyse chaque sélection et te rend un verdict clair, avec des alternatives plus solides.",
+    bullets: ["Lecture automatique de la photo ou de la capture", "Chaque sélection analysée, la plus fragile repérée", "Verdict de l'IA et alternatives plus sûres"],
+    img: "scanner-ia",
+    href: "/combo/scan",
   },
   {
     kicker: "Analyse mon combiné",
@@ -526,6 +534,11 @@ export function Landing() {
                   <li key={b}>{b}</li>
                 ))}
               </ul>
+              {m.href && (
+                <Link className="btn primary lp-row-cta" href={m.href}>
+                  Essayer le Scanner IA
+                </Link>
+              )}
             </div>
             <div className="lp-row-phone" data-reveal>
               <span className="lp-glow" aria-hidden="true" />
