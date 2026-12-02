@@ -1,4 +1,5 @@
 // Provider-neutral data model shared by the API routes, the engine and the UI.
+import type { TeamSeason } from "./props.ts";
 export type CompType = "league" | "cup";
 
 export interface Team {
@@ -69,4 +70,6 @@ export interface DataProvider {
   searchTeams(q: string): Promise<Team[]>;
   getTeamFixtures(teamId: string): Promise<Fixture[]>;
   getScorers(compId: string): Promise<PlayerStat[] | null>;
+  /** Season player stats and corners for prop markets; only on a source that has them. */
+  getTeamSeason?(teamId: string): Promise<TeamSeason | null>;
 }
