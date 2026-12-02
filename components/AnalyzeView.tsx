@@ -1,0 +1,227 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useApp, type HistoryItem } from "./App";
+import { Crest } from "./Crest";
+import { TeamField } from "./TeamField";
+import { Result } from "./Result";
+import { compLabel, fmtDate, fmtTime } from "./format";
+import { pct } from "@/lib/i18n";
+import type { Competition, Fixture, Team } from "@/lib/types";
+
+type Pick = { fixture: Fixture; home: Team; away: Team; comp: Competition; pr: [number, number, number] };
+type Current = HistoryItem & { aiPending: boolean; archived: boolean };
+
+export function AnalyzeView() {
+  const app = useApp();
+  const { t, locale, user } = app;
+  const params = useSearchParams();
+  const router = useRouter();
+  const [A, setA] = useState<Team | null>(null);
+  const [B, setB] = useState<Team | null>(null);
+  const [err, setErr] = useState("");
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [cur, setCur] = useState<Current | null>(null);
+  const [week, setWeek] = useState<Pick[] | null>(null);
+  const [upcoming, setUpcoming] = useState<{ fixtures: Fixture[]; teams: Team[] } | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // Reopen an analysis from the history page.
+  useEffect(() => {
+    const h = params.get("h");
+    if (!h || !app.ready) return;
+    const item = app.history.find((x) => x.prediction.id === h);
+    if (item) {
+      setA(item.prediction.home);
+      setB(item.prediction.away);
+      setCur({ ...item, aiPending: false, archived: true });
+    }
+    router.replace("/");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, app.ready]);
+
+  // Prefill from links such as /?a=<teamId>&b=<teamId> (competition pages).
+  useEffect(() => {
+    const a = params.get("a");
+    const b = params.get("b");
+    if (!a && !b) return;
+    const load = (id: string | null) => (id ? fetch(`/api/teams/${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null)).then((j) => j?.team ?? null) : Promise.resolve(null));
+    Promise.all([load(a), load(b)]).then(([ta, tb]) => {
+      if (ta) setA(ta);
+      if (tb) setB(tb);
+      setCur(null);
+    });
+    router.replace("/");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
+
+  useEffect(() => {
+    fetch("/api/fixtures/week").then((r) => r.json()).then((j) => setWeek(j.picks ?? []), () => setWeek([]));
+  }, []);
+  useEffect(() => {
+    setUpcoming(null);
+    if (!A) return;
+    fetch(`/api/fixtures/search?teamId=${encodeURIComponent(A.id)}`).then((r) => r.json()).then(setUpcoming, () => setUpcoming({ fixtures: [], teams: [] }));
+  }, [A]);
+
+  const run = async (h = A, a = B) => {
+    setErr("");
+    if (!h || !a) return setErr(t("pickBoth"));
+    if (h.id === a.id) return setErr(t("sameTeam"));
+    if (!user) return app.openModal({ kind: "auth", mode: "signup" });
+    setRunning(true);
+    setCur(null);
+    setProgress(4);
+    const iv = setInterval(() => setProgress((p) => Math.min(92, p + 6 + Math.floor(Math.random() * 6))), 300);
+    const minWait = new Promise((r) => setTimeout(r, 1600));
+    try {
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ team1Id: h.id, team2Id: a.id, locale }),
+      });
+      const j = await res.json();
+      await minWait;
+      if (!res.ok) throw new Error(j.error ?? "Erreur");
+      const full = app.canFull();
+      if (full) app.bump("used");
+      const item: HistoryItem = { prediction: j.prediction, analysis: j.analysis, comp: j.comp, full };
+      const aiPending = Boolean(j.ai); // like Visifoot: free users also get the AI summary and scenario #1
+      setCur({ ...item, aiPending, archived: false });
+      app.pushHistory(item);
+      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      if (aiPending) {
+        fetch("/api/analysis", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ team1Id: h.id, team2Id: a.id, locale }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((x) => {
+            setCur((c) => (c && c.prediction.id === item.prediction.id ? { ...c, analysis: x?.analysis ?? c.analysis, aiPending: false } : c));
+            if (x?.analysis) app.pushHistory({ ...item, analysis: x.analysis });
+          })
+          .catch(() => setCur((c) => (c ? { ...c, aiPending: false } : c)));
+      }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Erreur");
+    } finally {
+      clearInterval(iv);
+      setRunning(false);
+      setProgress(100);
+    }
+  };
+
+  const steps = ["st1", "st2", "st3", "st4", "st5"];
+  const C = 2 * Math.PI * 42;
+  const byId = Object.fromEntries((upcoming?.teams ?? []).map((x) => [x.id, x]));
+
+  return (
+    <div className="col">
+      <header className="page-head">
+        <h1>{t("an_title")}</h1>
+        <p>{t("an_sub")}</p>
+        <div className="sub">{t("an_ai")}</div>
+      </header>
+      <section className="card picker">
+        <div className="label" style={{ marginBottom: 10 }}>{t("toAnalyze")}</div>
+        <div className="crest-big">{A && <Crest team={A} size={44} />}</div>
+        <TeamField id="teamA" placeholder={t("searchA")} value={A} onPick={(x) => { setA(x); setCur(null); }} />
+        <div className="vs">VS</div>
+        <div className="crest-big">{B && <Crest team={B} size={44} />}</div>
+        <TeamField id="teamB" placeholder={t("searchB")} value={B} onPick={(x) => { setB(x); setCur(null); }} />
+        {app.favs.length > 0 && (
+          <div className="chipsel" aria-label={t("favs")}>
+            <span className="label" style={{ alignSelf: "center" }}>⭐ {t("favs")}</span>
+            {app.favs.map((f) => (
+              <button key={f.id} onClick={() => (!A ? setA(f) : setB(f))}>
+                <Crest team={f} size={18} />
+                {f.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {err && <div className="err">{err}</div>}
+        <button className="btn primary block" style={{ marginTop: 14 }} disabled={running} onClick={() => run()}>
+          {running ? `${t("inProgress")}… ${progress}%` : t("analyze")}
+        </button>
+        {!user && app.ready && (
+          <div className="auth-cta">
+            <p>{t("unlockCta")}</p>
+            <div className="grid2">
+              <button className="btn" onClick={() => app.openModal({ kind: "auth", mode: "login" })}>{t("login")}</button>
+              <button className="btn primary" onClick={() => app.openModal({ kind: "auth", mode: "signup" })}>{t("signup")}</button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <div ref={resultRef}>
+        {running ? (
+          <section className="card progress-card" style={{ marginTop: 14 }}>
+            <div className="ring">
+              <svg width="96" height="96">
+                <circle cx="48" cy="48" r="42" stroke="rgba(148,178,255,.15)" strokeWidth="7" fill="none" />
+                <circle cx="48" cy="48" r="42" stroke="url(#gr)" strokeWidth="7" fill="none" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progress / 100)} />
+                <defs>
+                  <linearGradient id="gr"><stop offset="0" stopColor="#3b82f6" /><stop offset="1" stopColor="#38bdf8" /></linearGradient>
+                </defs>
+              </svg>
+              <b className="num">{progress}%</b>
+            </div>
+            <b>{t("inProgress")}…</b>
+            <p className="muted" style={{ margin: "6px 0 12px" }}>{t(steps[Math.min(4, Math.floor(progress / 20))])}</p>
+            <div className="bar"><i style={{ width: `${progress}%` }} /></div>
+          </section>
+        ) : cur ? (
+          <Result
+            P={cur.prediction}
+            analysis={cur.analysis}
+            aiPending={cur.aiPending}
+            comp={cur.comp}
+            full={cur.full}
+            archived={cur.archived}
+            onRerun={() => run(cur.prediction.home, cur.prediction.away)}
+          />
+        ) : A ? (
+          <section className="card" style={{ marginTop: 14 }}>
+            <h2 className="sec-title">{t("upcoming")}</h2>
+            {!upcoming ? (
+              <p className="muted">…</p>
+            ) : upcoming.fixtures.length ? (
+              <div className="fx-list">
+                {upcoming.fixtures.map((f) => {
+                  const H = byId[f.homeId];
+                  const W = byId[f.awayId];
+                  if (!H || !W) return null;
+                  return (
+                    <button key={f.id} className="fx" onClick={() => { setA(H); setB(W); }}>
+                      <span className="d num">{fmtDate(locale, f.date)}<br />{fmtTime(locale, f.date)}</span>
+                      <span className="h"><span className={H.id === A.id ? "me" : ""}>{H.name}</span><Crest team={H} size={22} /></span>
+                      <span className="x num">VS</span>
+                      <span className="a"><Crest team={W} size={22} /><span className={W.id === A.id ? "me" : ""}>{W.name}</span></span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="muted">{t("noUpcoming")}</p>
+            )}
+          </section>
+        ) : week && week.length ? (
+          <section className="card" style={{ marginTop: 14 }}>
+            <h2 className="sec-title">🗓️ {t("weekPicks")}<small>{t("weekNote")}</small></h2>
+            {week.map(({ fixture: f, home: H, away: W, comp, pr: [h, d, a] }) => (
+              <button key={f.id} className="wk" onClick={() => { setA(H); setB(W); }}>
+                <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /></div>
+                <div className="mini1x2"><i style={{ width: `${h * 100}%` }} /><i style={{ width: `${d * 100}%` }} /><i style={{ width: `${a * 100}%` }} /></div>
+                <div className="meta num"><span>{compLabel(locale, comp)} · {fmtDate(locale, f.date)} {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
+              </button>
+            ))}
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}

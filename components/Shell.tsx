@@ -1,0 +1,144 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { useApp } from "./App";
+import { Icon, Logo } from "./icons";
+import { Modals } from "./Modals";
+import { PLANS } from "@/lib/plans";
+import type { Locale } from "@/lib/i18n";
+
+export function Shell({ children }: { children: ReactNode }) {
+  const app = useApp();
+  const { t, user, plan, usage } = app;
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    setOpen(false);
+    app.openModal(null);
+    window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path]);
+  const lim = PLANS[plan].daily;
+  const full = !!user && lim !== Infinity && usage.used >= lim;
+  const nav: [string, keyof typeof Icon, string][] = [
+    ["/", "chart", t("matches")],
+    ["/competitions", "cup", t("competitions")],
+    ["/history", "hist", t("history")],
+    ["/track", "check", t("track")],
+    ["/pricing", "card", t("pricing")],
+  ];
+  const on = (r: string) => (r === "/" ? path === "/" : path.startsWith(r));
+  const brand = (
+    <>
+      <Logo />
+      <div>
+        <b>
+          Predict<span>Foot</span>
+        </b>
+        <small>{t("tag")}</small>
+      </div>
+    </>
+  );
+  return (
+    <>
+      <div className="topbar">
+        <Link href="/" className="row" style={{ textDecoration: "none", color: "inherit" }}>
+          <Logo />
+          <b style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>
+            Predict<span style={{ color: "var(--accent-2)" }}>Foot</span>
+          </b>
+        </Link>
+        <button className="icon-btn" aria-label="Menu" onClick={() => setOpen(true)}>
+          {Icon.menu()}
+        </button>
+      </div>
+      <div className={`scrim ${open ? "open" : ""}`} onClick={() => setOpen(false)} />
+      <div className="shell">
+        <aside className={`side ${open ? "open" : ""}`}>
+          <div className="brand">{brand}</div>
+          <div className="nav-label">{t("navSection")}</div>
+          <nav className="nav">
+            {nav.map(([r, i, l]) => (
+              <Link key={r} href={r} className={on(r) ? "on" : ""}>
+                {Icon[i]()}
+                <span>{l}</span>
+                {r === "/pricing" && (plan === "free" || plan === "starter") && <span className="pill">Pro</span>}
+              </Link>
+            ))}
+          </nav>
+          <div className="side-foot">
+            {user ? (
+              <>
+                <div className={`quota ${full ? "full" : ""}`}>
+                  <div className="t">
+                    {Icon.chart()}
+                    {t("dailyAnalyses")}
+                  </div>
+                  <div className="v num">{lim === Infinity ? t("unlimited") : `${Math.min(usage.used, lim)} / ${lim}`}</div>
+                  {lim !== Infinity && (
+                    <div className="bar">
+                      <i style={{ width: `${lim ? Math.min(100, (usage.used / lim) * 100) : 100}%` }} />
+                    </div>
+                  )}
+                  {(full || lim === 0) && <div className="hint">{t("limitReached")}</div>}
+                </div>
+                <Link href="/account" className="side-btn" style={{ textDecoration: "none" }}>
+                  {Icon.user()}
+                  <span className="who">
+                    <b>{user.name}</b>
+                    <small>{t(plan)}</small>
+                  </span>
+                </Link>
+                <button className="side-btn" onClick={() => { app.logout(); app.toast("👋"); }}>
+                  {Icon.out()}
+                  <span>{t("logout")}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="side-btn" onClick={() => app.openModal({ kind: "auth", mode: "login" })}>
+                  {Icon.user()}
+                  <span>{t("login")}</span>
+                </button>
+                <button className="side-btn" onClick={() => app.openModal({ kind: "auth", mode: "signup" })}>
+                  {Icon.user()}
+                  <span>{t("signup")}</span>
+                </button>
+              </>
+            )}
+            <Link className="side-btn" href="/account#support" style={{ textDecoration: "none" }}>
+              {Icon.mail()}
+              <span>{t("support")}</span>
+            </Link>
+            <label className="side-btn">
+              {Icon.globe()}
+              <select aria-label={t("lang")} value={app.locale} onChange={(e) => app.setLocale(e.target.value as Locale)}>
+                <option value="fr">🇫🇷 Français</option>
+                <option value="en">🇬🇧 English</option>
+                <option value="es">🇪🇸 Español</option>
+              </select>
+            </label>
+          </div>
+        </aside>
+        <main className="main">{children}</main>
+      </div>
+      <Modals />
+    </>
+  );
+}
+
+export function NeedLogin() {
+  const { t, openModal } = useApp();
+  return (
+    <div className="col">
+      <div className="card empty">
+        <p>{t("needLogin")}</p>
+        <div className="row" style={{ justifyContent: "center", marginTop: 12 }}>
+          <button className="btn" onClick={() => openModal({ kind: "auth", mode: "login" })}>{t("login")}</button>
+          <button className="btn primary" onClick={() => openModal({ kind: "auth", mode: "signup" })}>{t("signup")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

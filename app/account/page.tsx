@@ -1,0 +1,89 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useApp } from "@/components/App";
+import { ModalFrame } from "@/components/Modals";
+import { NeedLogin } from "@/components/Shell";
+import { fmtDate } from "@/components/format";
+
+const SUPPORT = "support@predictfoot.app";
+
+export default function Account() {
+  const app = useApp();
+  const { t, locale, user, plan } = app;
+  const [editing, setEditing] = useState(false);
+  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<null | "retain" | "confirm">(null);
+  if (!app.ready) return null;
+  if (!user) return <NeedLogin />;
+  const copy = () => {
+    const done = () => app.toast(t("copied"));
+    try {
+      navigator.clipboard.writeText(SUPPORT).then(done, done);
+    } catch {
+      done();
+    }
+  };
+  return (
+    <div className="col">
+      <header className="page-head"><h1>{t("a_title")}</h1><p>{t("a_sub")}</p></header>
+      <section className="card">
+        <h2 className="sec-title">👤 {t("a_info")}</h2>
+        <div className="kv">
+          <span className="muted">{t("a_email")}</span>
+          {editing ? (
+            <form className="row" onSubmit={(e) => { e.preventDefault(); if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { app.updateUser({ email: email.trim().toLowerCase() }); setEditing(false); app.toast(t("emailUpdated")); } }}>
+              <input className="field" style={{ padding: 8, borderRadius: 8, background: "#050a17", border: "1px solid var(--line-2)" }} value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
+              <button className="btn sm primary">{t("saveBtn")}</button>
+            </form>
+          ) : (
+            <span>{user.email} <button className="linkbtn" onClick={() => { setEmail(user.email); setEditing(true); }}>{t("edit")}</button></span>
+          )}
+        </div>
+        <div className="kv"><span className="muted">{t("a_since")}</span><span>{fmtDate(locale, user.since, { day: "numeric", month: "long", year: "numeric" })}</span></div>
+      </section>
+      <section className="card">
+        <h2 className="sec-title">💳 {t("a_sub2")}</h2>
+        <div className="kv"><span className="muted">{t("a_plan")}</span><b>{t(plan)}</b></div>
+        <div className="kv"><span className="muted">{t("a_status")}</span><span>{plan === "free" ? t("a_none") : `✅ ${t("active")}${user.discount ? " · -50 %" : ""}`}</span></div>
+        <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}>
+          {plan === "free" ? <Link className="btn primary" href="/pricing">{t("a_see")}</Link> : (
+            <>
+              {plan !== "lifetime" && <button className="btn gold" onClick={() => app.openModal({ kind: "plans" })}>{t("a_goLife")}</button>}
+              {plan !== "lifetime" && <button className="btn" onClick={() => setStep(user.discount ? "confirm" : "retain")}>{t("a_cancelSub")}</button>}
+            </>
+          )}
+        </div>
+      </section>
+      <section className="card">
+        <h2 className="sec-title">🔐 {t("a_security")}</h2>
+        <p className="muted" style={{ margin: 0 }}>{t("localAcc")}</p>
+      </section>
+      <section className="card" id="support">
+        <h2 className="sec-title">✉️ {t("a_supportTitle")}</h2>
+        <p className="muted">{t("a_supportText")}</p>
+        <div className="row"><b>{SUPPORT}</b><button className="btn sm" onClick={copy}>{t("copy")}</button></div>
+      </section>
+      {step === "retain" && (
+        <ModalFrame onClose={() => setStep(null)}>
+          <h2>🎁 {t("r_title")}</h2>
+          <p className="muted" style={{ textAlign: "center" }}>{t("r_text")}</p>
+          <div className="stack" style={{ marginTop: 16 }}>
+            <button className="btn primary block" onClick={() => { app.updateUser({ discount: true }); setStep(null); app.toast(t("r_thanks")); }}>{t("r_take")}</button>
+            <button className="btn block" onClick={() => setStep("confirm")}>{t("r_no")}</button>
+          </div>
+        </ModalFrame>
+      )}
+      {step === "confirm" && (
+        <ModalFrame onClose={() => setStep(null)}>
+          <h2>{t("r_sure")}</h2>
+          <p className="muted" style={{ textAlign: "center" }}>{t("r_lose")}</p>
+          <div className="grid2" style={{ marginTop: 16 }}>
+            <button className="btn" onClick={() => setStep(null)}>{t("r_back")}</button>
+            <button className="btn" style={{ borderColor: "var(--loss)", color: "var(--loss)" }} onClick={() => { app.updateUser({ plan: "free", discount: false }); setStep(null); app.toast(t("r_done")); }}>{t("r_do")}</button>
+          </div>
+        </ModalFrame>
+      )}
+    </div>
+  );
+}
