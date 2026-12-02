@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
+import { Confetti } from "./Confetti";
 import { compLabel, fmtTime } from "./format";
 import { LOCALE_TAG, pct } from "@/lib/i18n";
 import { PLANS } from "@/lib/plans";
@@ -56,8 +57,9 @@ export function DayCombos({ onPick }: { onPick: (homeId: string, awayId: string)
   if (!data) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">…</p></section>;
   if (!data.length) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">{t("dc_none")}</p></section>;
   return (
-    <section className="card" style={{ marginTop: 14 }}>
+    <section className="card" style={{ marginTop: 14, position: "relative" }}>
       {title}
+      {data[0] && data[0].p > 0.75 && <Confetti id={`combo-${day}`} />}
       <div className="col" style={{ gap: 10 }}>
         {data.map((c, i) => (
           <div className="subcard" key={c.size}>

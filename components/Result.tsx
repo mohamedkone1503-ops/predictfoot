@@ -103,7 +103,10 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
         <div className="probs">
           {([["homeWin", P.pH, H.name], ["draw", P.pD, ""], ["homeWin", P.pA, A.name]] as const).map(([k, v, name], i) => (
             <div key={i} className={`prob ${v === top ? "top" : ""}`}>
-              <b className="num"><CountUp to={pct(v)} />%</b>
+              <span className="gauge" style={{ ["--p" as string]: pct(v) }}>
+                <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" className="g-bg" /><circle cx="32" cy="32" r="27" className="g-fg" pathLength={100} /></svg>
+                <b className="num"><CountUp to={pct(v)} />%</b>
+              </span>
               <small>{t(k, { team: name })}</small>
             </div>
           ))}
@@ -229,6 +232,12 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
             {onRerun && <button className="btn sm" onClick={onRerun}>{t("rerun")}</button>}
           </div>
         )}
+        <div className={`vs-hero fav-${full ? (P.pH >= P.pA ? "h" : "a") : null}`} key={H.id + A.id} aria-hidden="true">
+          <span className="spot" />
+          <span className="vs-side h"><Crest team={H} size={72} /><b>{H.name}</b></span>
+          <span className="vs"><i>VS</i></span>
+          <span className="vs-side a"><Crest team={A} size={72} /><b>{A.name}</b></span>
+        </div>
         <section className="card">
           <div className="match-head">
             <Crest team={H} size={40} />

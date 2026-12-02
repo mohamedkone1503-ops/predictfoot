@@ -13,6 +13,31 @@ export function Shell({ children }: { children: ReactNode }) {
   const { t, user, plan, usage } = app;
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  // 3D tilt with a holographic sheen on cards that follow the pointer (mouse only).
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const SEL = ".prob,.wk,.comp-item,.subcard,.plans>*,.tilt";
+    let last: HTMLElement | null = null;
+    const reset = (el: HTMLElement | null) => { if (el) { el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); el.classList.remove("tilting"); } };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const el = (e.target as Element | null)?.closest?.(SEL) as HTMLElement | null;
+      if (el !== last) { reset(last); last = el; }
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      el.classList.add("tilting");
+      el.style.setProperty("--rx", `${(0.5 - y) * 8}deg`);
+      el.style.setProperty("--ry", `${(x - 0.5) * 10}deg`);
+      el.style.setProperty("--mx", `${x * 100}%`);
+      el.style.setProperty("--my", `${y * 100}%`);
+    };
+    const leave = () => { reset(last); last = null; };
+    document.addEventListener("pointermove", move, { passive: true });
+    document.addEventListener("pointerleave", leave);
+    return () => { document.removeEventListener("pointermove", move); document.removeEventListener("pointerleave", leave); };
+  }, []);
+
   useEffect(() => {
     setOpen(false);
     app.openModal(null);
