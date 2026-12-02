@@ -62,7 +62,7 @@ interface Ctx {
   updateUser(p: Partial<User>): void;
   plan: PlanId;
   usage: Usage;
-  canFull(): boolean;
+  canFull(ignoreQuota?: boolean): boolean;
   bump(f: "used" | "chat"): void;
   favs: Team[];
   isFav(id: string): boolean;
@@ -207,10 +207,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       plan,
       usage,
-      canFull() {
+      canFull(ignoreQuota?: boolean) {
         const P = PLANS[plan];
         // With real accounts the server decides and answers with "full".
-        return !!user && P.full && usage.used < P.daily;
+        return !!user && P.full && (ignoreQuota || usage.used < P.daily);
       },
       bump(f) {
         if (!user || sb) return; // real accounts: counted by the server

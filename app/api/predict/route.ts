@@ -4,6 +4,7 @@ import { templateAnalysis } from "@/lib/narrative";
 import { predictFor } from "@/lib/service";
 import { aiEnabled } from "@/lib/ai";
 import { consumeAnalysis, currentAccount, matchKey } from "@/lib/account";
+import { PLANS } from "@/lib/plans";
 import { decoyAnalysis, decoyOf } from "@/lib/decoy";
 import { translate } from "@/lib/i18n";
 
@@ -25,7 +26,11 @@ export async function POST(req: Request) {
     if (acc === null) return bad("Connecte-toi pour lancer une analyse.", 401);
     // Real accounts: the server decides. Without a plan, or once today's allowance is used,
     // the premium part is replaced by placeholders before it leaves the server.
-    const use = await consumeAnalysis(acc, matchKey(P.home.id, P.away.id));
+    // A finished match is a look back, not a tip: subscribers see it in full without using
+    // today's allowance.
+    const use = P.finished
+      ? { ok: PLANS[acc.plan].full, used: acc.usage.used, chat: acc.usage.chat }
+      : await consumeAnalysis(acc, matchKey(P.home.id, P.away.id));
     const full = use.ok;
     return json({
       prediction: full ? P : decoyOf(P),

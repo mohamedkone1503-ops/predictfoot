@@ -271,6 +271,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
               <b className="num" style={{ fontFamily: "var(--font-display)", fontSize: 30 }}>{P.finished.hs} - {P.finished.as}</b>
               <Crest team={A} size={34} />
             </div>
+            <PostMatch P={P} />
           </section>
         )}
         <section className="card">
@@ -348,3 +349,33 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
   );
 }
 
+
+/** A finished match: our pre-match call (built only from earlier games) set against the result. */
+function PostMatch({ P }: { P: Prediction }) {
+  const { t } = useApp();
+  const F = P.finished!;
+  const side = (h: number, a: number) => (h > a ? "1" : h < a ? "2" : "N");
+  const real = side(F.hs, F.as);
+  const pick = P.pH >= P.pD && P.pH >= P.pA ? "1" : P.pA >= P.pD ? "2" : "N";
+  const label = (k: string) => (k === "1" ? `${t("ft_win")} ${P.home.name}` : k === "2" ? `${t("ft_win")} ${P.away.name}` : t("ft_draw"));
+  const goals = F.hs + F.as;
+  const rows: [string, string, boolean][] = [
+    [t("ft_result"), `${label(pick)} (${Math.round(Math.max(P.pH, P.pD, P.pA) * 100)}%)`, pick === real],
+    [t("ft_score"), P.scores[0].s.replace("-", " - "), P.scores[0].s === `${F.hs}-${F.as}`],
+    [t("ft_btts"), P.btts >= 0.5 ? t("ft_yes") : t("ft_no"), (P.btts >= 0.5) === (F.hs > 0 && F.as > 0)],
+    [t("ft_over"), P.over["2.5"] >= 0.5 ? "+2.5" : "-2.5", (P.over["2.5"] >= 0.5) === goals > 2.5],
+  ];
+  const hits = rows.filter((r) => r[2]).length;
+  return (
+    <div style={{ marginTop: 12 }}>
+      <p className="muted" style={{ fontSize: 13, textAlign: "center", margin: "0 0 10px" }}>{t("ft_intro")}</p>
+      {rows.map(([k, v, ok]) => (
+        <div key={k} className="row" style={{ justifyContent: "space-between", padding: "7px 0", borderTop: "1px solid var(--line)" }}>
+          <span className="muted" style={{ fontSize: 13 }}>{k}</span>
+          <span><b>{v}</b> {ok ? "✅" : "❌"}</span>
+        </div>
+      ))}
+      <p style={{ textAlign: "center", margin: "10px 0 0", fontWeight: 700 }}>{t("ft_total").replace("{n}", String(hits)).replace("{m}", String(rows.length))}</p>
+    </div>
+  );
+}
