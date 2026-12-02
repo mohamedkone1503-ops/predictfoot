@@ -403,7 +403,20 @@
   "au_badCode": "Code incorrect ou expiré.",
   "au_error": "Une erreur est survenue. Réessaie.",
   "paySoon": "Le paiement en ligne arrive très bientôt.",
-  "au_secure": "Ton compte est protégé par ton mot de passe ou ton compte Google. Pour changer de mot de passe, déconnecte-toi puis utilise « Mot de passe oublié »."
+  "au_secure": "Ton compte est protégé par ton mot de passe ou ton compte Google. Pour changer de mot de passe, déconnecte-toi puis utilise « Mot de passe oublié ».",
+  "r_32": "Seizièmes",
+  "r_64": "32es de finale",
+  "r_128": "64es de finale",
+  "r_k": "Tour {n}",
+  "bk_tbd": "À déterminer",
+  "bk_reach": "Chances d'atteindre chaque tour",
+  "bk_cup": "Vainqueur",
+  "bk_lock": "Les probabilités du tableau sont réservées aux abonnés Premium.",
+  "bk_none": "Le tableau apparaîtra quand la phase à élimination directe se précisera.",
+  "bk_note": "Les tours pas encore tirés sont une projection : les vainqueurs de deux rencontres voisines se retrouvent. Le pourcentage à côté d'un club est sa chance de passer ce tour.",
+  "bk_likely": "probable à {p} %",
+  "bk_agg": "cumul",
+  "bk_loading": "Calcul du tableau…"
  },
  "en": {
   "tag": "AI match analysis",
@@ -809,7 +822,20 @@
   "au_badCode": "Wrong or expired code.",
   "au_error": "Something went wrong. Try again.",
   "paySoon": "Online payment is coming very soon.",
-  "au_secure": "Your account is protected by your password or your Google account. To change your password, sign out and use “Forgot your password?”."
+  "au_secure": "Your account is protected by your password or your Google account. To change your password, sign out and use “Forgot your password?”.",
+  "r_32": "Round of 32",
+  "r_64": "Round of 64",
+  "r_128": "Round of 128",
+  "r_k": "Round {n}",
+  "bk_tbd": "To be decided",
+  "bk_reach": "Chance of reaching each round",
+  "bk_cup": "Winner",
+  "bk_lock": "Bracket probabilities are for Premium subscribers.",
+  "bk_none": "The bracket will appear once the knockout stage takes shape.",
+  "bk_note": "Rounds not drawn yet are a projection: the winners of two neighbouring ties meet. The percentage next to a club is its chance of going through that round.",
+  "bk_likely": "{p}% likely",
+  "bk_agg": "agg.",
+  "bk_loading": "Computing the bracket…"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -1215,6 +1241,19 @@
   "au_badCode": "Código incorrecto o caducado.",
   "au_error": "Ocurrió un error. Inténtalo de nuevo.",
   "paySoon": "El pago en línea llegará muy pronto.",
-  "au_secure": "Tu cuenta está protegida por tu contraseña o tu cuenta de Google. Para cambiar la contraseña, cierra sesión y usa «¿Olvidaste la contraseña?»."
+  "au_secure": "Tu cuenta está protegida por tu contraseña o tu cuenta de Google. Para cambiar la contraseña, cierra sesión y usa «¿Olvidaste la contraseña?».",
+  "r_32": "Dieciseisavos",
+  "r_64": "Treintaidosavos",
+  "r_128": "Ronda de 128",
+  "r_k": "Ronda {n}",
+  "bk_tbd": "Por decidir",
+  "bk_reach": "Probabilidad de alcanzar cada ronda",
+  "bk_cup": "Campeón",
+  "bk_lock": "Las probabilidades del cuadro son para suscriptores Premium.",
+  "bk_none": "El cuadro aparecerá cuando se defina la fase eliminatoria.",
+  "bk_note": "Las rondas aún no sorteadas son una proyección: se cruzan los ganadores de dos eliminatorias vecinas. El porcentaje junto a un club es su probabilidad de superar esa ronda.",
+  "bk_likely": "probable al {p} %",
+  "bk_agg": "global",
+  "bk_loading": "Calculando el cuadro…"
  }
 }

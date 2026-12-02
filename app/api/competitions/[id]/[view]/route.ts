@@ -1,6 +1,6 @@
 import { provider } from "@/lib/data";
 import { bad, guard, json } from "@/lib/http";
-import { competitionData, competitionProjection } from "@/lib/service";
+import { competitionBracket, competitionData, competitionProjection } from "@/lib/service";
 import { currentAccount, isPremium } from "@/lib/account";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string; view: string }> }) {
@@ -10,6 +10,16 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string; vi
       if (!isPremium(await currentAccount())) return bad("Réservé aux abonnés Pro et Lifetime", 403);
       const p = await competitionProjection(id);
       return p ? json(p) : bad("Compétition inconnue", 404);
+    }
+    if (view === "bracket") {
+      const b = await competitionBracket(id);
+      if (!b) return bad("Pas de tableau pour cette compétition", 404);
+      // Everyone sees the bracket; only Pro and Lifetime get its probabilities.
+      if (b.bracket && !isPremium(await currentAccount())) {
+        const hide = <T extends { win: number }>(x: T) => ({ ...x, win: 0 });
+        b.bracket = { ...b.bracket, teams: [], rounds: b.bracket.rounds.map((r) => ({ ...r, slots: r.slots.map((sl) => ({ ...sl, a: hide(sl.a), b: hide(sl.b) })) })) };
+      }
+      return json(b);
     }
     const d = await competitionData(id);
     if (!d) return bad("Compétition inconnue", 404);
