@@ -28,7 +28,7 @@ export function BracketView({ data, byId, premium, onUnlock }: { data: BracketDa
     return (
       <div style={{ opacity: lost ? 0.5 : 1 }} title={sure ? undefined : t("bk_likely", { p: pct(s.p) })}>
         {tm ? <Crest team={tm} size={16} /> : null}
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: won ? 700 : 400, fontStyle: sure ? "normal" : "italic" }}>
+        <span style={{ overflowWrap: "anywhere", lineHeight: 1.25, fontWeight: won ? 700 : 400, fontStyle: sure ? "normal" : "italic" }}>
           {tm?.name ?? s.team}
         </span>
         {played && <b className="num" style={{ marginLeft: "auto" }}>{goals}</b>}
@@ -57,7 +57,7 @@ export function BracketView({ data, byId, premium, onUnlock }: { data: BracketDa
                     {side(s.b, s)}
                     {s.legs.length > 1 && (
                       <div className="faint num" style={{ fontSize: 10.5, justifyContent: "center" }}>
-                        {s.legs.map((l) => (l.hs !== null ? `${byId[l.homeId]?.shortName ?? (byId[l.homeId]?.name ?? "").slice(0, 3).toUpperCase()} ${l.hs}-${l.as}` : "—")).join(" · ")}
+                        {s.legs.map((l) => (l.hs !== null ? `${byId[l.homeId]?.name ?? ""} ${l.hs}-${l.as}` : "—")).join(" · ")}
                       </div>
                     )}
                   </div>

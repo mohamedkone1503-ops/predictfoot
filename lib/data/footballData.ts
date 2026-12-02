@@ -56,6 +56,37 @@ function compMatches(code: string): Promise<Json[]> {
   return p;
 }
 
+/** Official names that read badly once shortened by rule. */
+const COMMON_NAMES: Record<string, string> = {
+  "Club Atlético de Madrid": "Atlético Madrid",
+  "FC Internazionale Milano": "Inter Milan",
+  "Sport Lisboa e Benfica": "Benfica",
+  "Sporting Clube de Portugal": "Sporting CP",
+  "Futebol Clube do Porto": "FC Porto",
+  "FC Porto": "FC Porto",
+  "Real Sociedad de Fútbol": "Real Sociedad",
+  "Real Betis Balompié": "Real Betis",
+  "Rayo Vallecano de Madrid": "Rayo Vallecano",
+  "RCD Espanyol de Barcelona": "Espanyol",
+  "RC Celta de Vigo": "Celta Vigo",
+  "Real Club Celta de Vigo": "Celta Vigo",
+  "RCD Mallorca": "Mallorca",
+  "Deportivo Alavés": "Alavés",
+  "Bayer 04 Leverkusen": "Bayer Leverkusen",
+  "Borussia Mönchengladbach": "Mönchengladbach",
+  "PSV": "PSV Eindhoven",
+};
+
+/** Full club name, not the nickname: "FC Barcelona" → "Barcelona", "Manchester United FC" → "Manchester United". */
+export function fullName(name: string): string {
+  if (COMMON_NAMES[name]) return COMMON_NAMES[name];
+  const out = name
+    .replace(/^(?:FC|AFC|CF)\s+/, "")
+    .replace(/\s+(?:FC|AFC|CF)$/, "")
+    .trim();
+  return out || name;
+}
+
 async function compTeams(code: string): Promise<Team[]> {
   const c = COMPS.find((x) => x.id === code);
   const out = new Map<string, Team>();
@@ -65,7 +96,7 @@ async function compTeams(code: string): Promise<Team[]> {
       if (out.has(id) || !t.name) continue;
       out.set(id, {
         id,
-        name: t.shortName && t.shortName.length > 3 ? t.shortName : t.name,
+        name: fullName(t.name),
         shortName: t.tla ?? undefined,
         country: c?.type === "league" ? c.country : "",
         compId: c?.type === "league" ? code : null,
@@ -126,7 +157,7 @@ export const footballDataProvider: DataProvider = {
     const qq = norm(q.trim());
     if (!qq) return [];
     return (await allTeams())
-      .filter((t) => norm(t.name).includes(qq) || norm(t.shortName ?? "") === qq)
+      .filter((t) => norm(t.name).includes(qq) || norm(t.altName ?? "").includes(qq) || norm(t.shortName ?? "") === qq)
       .sort((a, b) => (norm(a.name).startsWith(qq) ? 0 : 1) - (norm(b.name).startsWith(qq) ? 0 : 1))
       .slice(0, 10);
   },

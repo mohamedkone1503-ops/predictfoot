@@ -16,7 +16,7 @@ test("maps football-data.org v4 payloads to the neutral model", async () => {
     return Response.json({ teams: [], matches: [] });
   }) as typeof fetch;
   const teams = await p.getTeams("FL1");
-  assert.deepEqual(teams.map((t) => [t.id, t.name, t.compId]), [["fd524", "Paris Saint-Germain FC", "FL1"], ["fd516", "Marseille", "FL1"]]);
+  assert.deepEqual(teams.map((t) => [t.id, t.name, t.compId]), [["fd524", "Paris Saint-Germain", "FL1"], ["fd516", "Olympique de Marseille", "FL1"]]);
   const fx = await p.getFixtures("FL1");
   assert.equal(fx[0].hs, 2);
   assert.equal(fx[1].hs, null);
