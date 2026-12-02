@@ -34,7 +34,7 @@ export default function CompetitionPage() {
   useEffect(() => {
     fetch(`/api/competitions/${id}/standings`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((j) => { setComp(j.comp); setTeams(j.teams); setTable(j.table); })
+      .then((j) => { setComp(j.comp); setTeams(j.teams); setTable(j.table); if (j.comp?.knockout) setTab("fixtures"); })
       .catch(() => setError("Compétition introuvable."));
   }, [id]);
   useEffect(() => {
@@ -62,13 +62,14 @@ export default function CompetitionPage() {
   };
   const goAnalyze = (h: Team, a: Team) => router.push(`/?a=${h.id}&b=${a.id}`);
 
-  const tabs: [Tab, string, number?][] = [
+  // A pure knockout cup has no table and no season to project.
+  const tabs = ([
     ["analysis", t("t_analysis")],
     ["table", t("t_table"), table.length],
     ["fixtures", t("t_fixtures")],
     ["players", t("t_players")],
     ["teams", t("t_teams"), teams.length],
-  ];
+  ] as [Tab, string, number?][]).filter(([k]) => !comp.knockout || (k !== "analysis" && k !== "table"));
 
   return (
     <div className="col wide">

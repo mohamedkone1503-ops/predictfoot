@@ -9,6 +9,7 @@ export interface Team {
   compId: string | null; // domestic league, when known
   crestUrl?: string | null; // real provider only; demo uses generated crests
   rating?: number; // demo provider only: 50-95 strength prior
+  altName?: string; // full official name, used to match teams across data sources
 }
 
 export interface Competition {
@@ -20,6 +21,7 @@ export interface Competition {
   short: string;
   type: CompType;
   zones?: { ucl: number; uel: number; rel: number };
+  knockout?: boolean; // pure knockout cup: no table or season projection
   emblemUrl?: string | null;
 }
 
@@ -56,7 +58,7 @@ export interface PlayerStat {
 }
 
 export interface DataProvider {
-  readonly id: "demo" | "football-data";
+  readonly id: "demo" | "football-data" | "football-data+api-football";
   listCompetitions(): Promise<Competition[]>;
   getCompetition(id: string): Promise<Competition | null>;
   getTeams(compId: string): Promise<Team[]>;

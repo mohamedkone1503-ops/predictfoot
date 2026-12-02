@@ -70,6 +70,7 @@ async function compTeams(code: string): Promise<Team[]> {
         country: c?.type === "league" ? c.country : "",
         compId: c?.type === "league" ? code : null,
         crestUrl: t.crest ?? null,
+        altName: t.name,
       });
     }
   }
@@ -93,7 +94,7 @@ async function compFixtures(code: string): Promise<Fixture[]> {
   });
 }
 
-async function allTeams(): Promise<Team[]> {
+export async function allTeams(): Promise<Team[]> {
   const out = new Map<string, Team>();
   // Leagues first so a club keeps its domestic league as compId.
   for (const c of [...COMPS].sort((a, b) => (a.type === "league" ? -1 : 1) - (b.type === "league" ? -1 : 1))) {

@@ -108,8 +108,10 @@ export async function trackRecord() {
   const perComp: { comp: Competition; summary: ReturnType<typeof summarize> }[] = [];
   const all: ReturnType<typeof backtest> = [];
   const teamsById: Record<string, Team> = {};
-  for (const comp of comps) {
-    const [teams, fx] = await Promise.all([p.getTeams(comp.id), p.getFixtures(comp.id)]);
+  const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  for (const [i, comp] of comps.entries()) {
+    if (!loaded[i]) continue; // one unavailable competition must not hide the others
+    const [teams, fx] = loaded[i];
     for (const t of teams) teamsById[t.id] = t;
     const rows = backtest(teams, fx);
     all.push(...rows);
