@@ -99,3 +99,4 @@ $$;
 
 revoke all on function public.consume_usage(uuid, text, integer, text) from public, anon, authenticated;
 grant execute on function public.consume_usage(uuid, text, integer, text) to service_role;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
