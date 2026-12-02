@@ -21,14 +21,14 @@ type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 async function get(path: string, revalidate: number): Promise<Json> {
   const key = process.env.FOOTBALL_DATA_API_KEY;
   if (!key) throw new Error("FOOTBALL_DATA_API_KEY is not set");
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(API + path, {
       headers: { "X-Auth-Token": key },
       next: { revalidate },
     } as RequestInit);
     if (res.status === 429) {
       const wait = Number(res.headers.get("X-RequestCounter-Reset") ?? "10");
-      await new Promise((r) => setTimeout(r, Math.min(wait, 30) * 1000));
+      await new Promise((r) => setTimeout(r, Math.min(wait, 20) * 1000));
       continue;
     }
     if (!res.ok) throw new Error(`football-data ${path}: HTTP ${res.status}`);
@@ -39,37 +39,58 @@ async function get(path: string, revalidate: number): Promise<Json> {
 
 const tid = (id: number | string) => `fd${id}`;
 
+type TeamRef = { id: number; name?: string; shortName?: string; tla?: string; crest?: string };
+
+// One request per competition: teams and fixtures both come from /matches, so a cold
+// cache costs 8 requests in total and stays under the free 10 requests/minute limit.
+// In-process memo so concurrent callers (teams + fixtures) share one in-flight request.
+const memo = new Map<string, { at: number; p: Promise<Json[]> }>();
+function compMatches(code: string): Promise<Json[]> {
+  const hit = memo.get(code);
+  if (hit && Date.now() - hit.at < 60_000) return hit.p;
+  const p = get(`/competitions/${code}/matches`, 600).then((j) =>
+    (j.matches ?? []).filter((m: Json) => m.homeTeam?.id && m.awayTeam?.id),
+  );
+  p.catch(() => memo.delete(code));
+  memo.set(code, { at: Date.now(), p });
+  return p;
+}
+
 async function compTeams(code: string): Promise<Team[]> {
   const c = COMPS.find((x) => x.id === code);
-  const j = await get(`/competitions/${code}/teams`, 86400);
-  return (j.teams ?? []).map((t: Json) => ({
-    id: tid(t.id),
-    name: t.shortName && t.shortName.length > 3 ? t.shortName : t.name,
-    shortName: t.tla ?? undefined,
-    country: t.area?.name ?? c?.country ?? "",
-    compId: c?.type === "league" ? code : null,
-    crestUrl: t.crest ?? null,
-  }));
+  const out = new Map<string, Team>();
+  for (const m of await compMatches(code)) {
+    for (const t of [m.homeTeam, m.awayTeam] as TeamRef[]) {
+      const id = tid(t.id);
+      if (out.has(id) || !t.name) continue;
+      out.set(id, {
+        id,
+        name: t.shortName && t.shortName.length > 3 ? t.shortName : t.name,
+        shortName: t.tla ?? undefined,
+        country: c?.type === "league" ? c.country : "",
+        compId: c?.type === "league" ? code : null,
+        crestUrl: t.crest ?? null,
+      });
+    }
+  }
+  return [...out.values()];
 }
 
 async function compFixtures(code: string): Promise<Fixture[]> {
-  const j = await get(`/competitions/${code}/matches`, 600);
-  return (j.matches ?? [])
-    .filter((m: Json) => m.homeTeam?.id && m.awayTeam?.id)
-    .map((m: Json) => {
-      const done = m.status === "FINISHED" || m.status === "AWARDED";
-      return {
-        id: `fm${m.id}`,
-        compId: code,
-        round: m.matchday ?? null,
-        stage: m.stage ?? null,
-        date: m.utcDate,
-        homeId: tid(m.homeTeam.id),
-        awayId: tid(m.awayTeam.id),
-        hs: done ? m.score?.fullTime?.home ?? null : null,
-        as: done ? m.score?.fullTime?.away ?? null : null,
-      } satisfies Fixture;
-    });
+  return (await compMatches(code)).map((m: Json) => {
+    const done = m.status === "FINISHED" || m.status === "AWARDED";
+    return {
+      id: `fm${m.id}`,
+      compId: code,
+      round: m.matchday ?? null,
+      stage: m.stage ?? null,
+      date: m.utcDate,
+      homeId: tid(m.homeTeam.id),
+      awayId: tid(m.awayTeam.id),
+      hs: done ? m.score?.fullTime?.home ?? null : null,
+      as: done ? m.score?.fullTime?.away ?? null : null,
+    } satisfies Fixture;
+  });
 }
 
 async function allTeams(): Promise<Team[]> {
