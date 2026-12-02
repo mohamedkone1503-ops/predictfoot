@@ -511,7 +511,17 @@
   "bl_st_void": "Remboursé",
   "bl_err": "Action impossible pour le moment.",
   "bl_loadErr": "Impossible de charger ton carnet pour le moment.",
-  "bl_note": "Ton carnet est privé : toi seul le vois. Jouer comporte des risques ; ne mise que ce que tu peux te permettre de perdre. Besoin d'aide : joueurs-info-service.fr (09 74 75 13 13)."
+  "bl_note": "Ton carnet est privé : toi seul le vois. Jouer comporte des risques ; ne mise que ce que tu peux te permettre de perdre. Besoin d'aide : joueurs-info-service.fr (09 74 75 13 13).",
+  "sh_wa": "Partager sur WhatsApp",
+  "sh_copy": "Copier le lien",
+  "sh_text": "Mon combiné de {n} paris analysé par l'IA PredictFoot : {p} % de chances que tout passe. Analyse le tien 👇",
+  "rf_title": "Parrainage",
+  "rf_text": "Partage ton lien : chaque ami qui crée son compte avec est compté ici.",
+  "rf_msg": "Je prépare mes paris foot avec PredictFoot : probabilités de chaque match, combinés analysés par l'IA. Essaie gratuitement :",
+  "rf_code": "Ton code",
+  "rf_count": "Amis inscrits avec ton lien",
+  "lite": "Mode léger",
+  "install": "Installer l'app"
  },
  "en": {
   "tag": "AI match analysis",
@@ -1025,7 +1035,17 @@
   "bl_st_void": "Void",
   "bl_err": "Can't do that right now.",
   "bl_loadErr": "Can't load your bet log right now.",
-  "bl_note": "Your log is private: only you see it. Gambling has risks; only stake what you can afford to lose. Need help? begambleaware.org"
+  "bl_note": "Your log is private: only you see it. Gambling has risks; only stake what you can afford to lose. Need help? begambleaware.org",
+  "sh_wa": "Share on WhatsApp",
+  "sh_copy": "Copy link",
+  "sh_text": "My {n}-leg combo checked by PredictFoot's AI: {p}% chance that it all comes in. Check yours 👇",
+  "rf_title": "Invite friends",
+  "rf_text": "Share your link: every friend who signs up with it is counted here.",
+  "rf_msg": "I prepare my football bets with PredictFoot: chances for every match, combos checked by AI. Try it free:",
+  "rf_code": "Your code",
+  "rf_count": "Friends who signed up with your link",
+  "lite": "Light mode",
+  "install": "Install the app"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -1539,6 +1559,16 @@
   "bl_st_void": "Anulada",
   "bl_err": "No se puede hacer ahora.",
   "bl_loadErr": "No se puede cargar tu diario ahora.",
-  "bl_note": "Tu diario es privado: solo tú lo ves. El juego tiene riesgos; apuesta solo lo que puedas permitirte perder. ¿Necesitas ayuda? jugarbien.es"
+  "bl_note": "Tu diario es privado: solo tú lo ves. El juego tiene riesgos; apuesta solo lo que puedas permitirte perder. ¿Necesitas ayuda? jugarbien.es",
+  "sh_wa": "Compartir en WhatsApp",
+  "sh_copy": "Copiar enlace",
+  "sh_text": "Mi combinada de {n} selecciones analizada por la IA de PredictFoot: {p} % de probabilidad de que salga todo. Analiza la tuya 👇",
+  "rf_title": "Invita a tus amigos",
+  "rf_text": "Comparte tu enlace: cada amigo que se registre con él se cuenta aquí.",
+  "rf_msg": "Preparo mis apuestas de fútbol con PredictFoot: probabilidades de cada partido y combinadas analizadas por IA. Pruébalo gratis:",
+  "rf_code": "Tu código",
+  "rf_count": "Amigos registrados con tu enlace",
+  "lite": "Modo ligero",
+  "install": "Instalar la app"
  }
 }

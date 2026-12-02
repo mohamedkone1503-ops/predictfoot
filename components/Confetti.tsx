@@ -7,7 +7,7 @@ const COLORS = ["#3b82f6", "#38bdf8", "#f5c451", "#eaf0ff", "#6366f1"];
 export function Confetti({ id, count = 70 }: { id: string; count?: number }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("lite")) return;
     const key = `pf_confetti_${id}`;
     try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* storage blocked: still celebrate */ }
     setShow(true);

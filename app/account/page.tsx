@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { refCode } from "@/lib/share";
 import { useApp } from "@/components/App";
 import { ModalFrame } from "@/components/Modals";
 import { NeedLogin } from "@/components/Shell";
@@ -55,6 +56,7 @@ export default function Account() {
           )}
         </div>
       </section>
+      <Referral />
       <section className="card">
         <h2 className="sec-title">🔐 {t("a_security")}</h2>
         <p className="muted" style={{ margin: 0 }}>{app.accounts ? t("au_secure") : t("localAcc")}</p>
@@ -85,5 +87,38 @@ export default function Account() {
         </ModalFrame>
       )}
     </div>
+  );
+}
+
+/** Referral link: share it on WhatsApp; the count of sign-ups is real (accounts only). */
+function Referral() {
+  const app = useApp();
+  const { t, user } = app;
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!app.accounts) return;
+    fetch("/api/referrals").then((r) => r.json()).then((j) => setCount(typeof j.count === "number" ? j.count : null), () => {});
+  }, [app.accounts]);
+  if (!user) return null;
+  const code = refCode(user.email);
+  const link = typeof location !== "undefined" ? `${location.origin}/?ref=${code}` : `/?ref=${code}`;
+  const copy = () => {
+    const done = () => app.toast(t("copied"));
+    try { navigator.clipboard.writeText(link).then(done, done); } catch { done(); }
+  };
+  return (
+    <section className="card ref-card">
+      <h2 className="sec-title">🤝 {t("rf_title")}</h2>
+      <p className="muted" style={{ margin: "0 0 10px", fontSize: 13.5 }}>{t("rf_text")}</p>
+      <div className="ref-link"><code>{link}</code></div>
+      <div className="share-row">
+        <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`${t("rf_msg")}\n${link}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <button className="btn" onClick={copy}>🔗 {t("sh_copy")}</button>
+      </div>
+      <div className="kv" style={{ marginTop: 10 }}>
+        <span className="muted">{t("rf_code")}</span><b className="num">{code}</b>
+      </div>
+      {count !== null && <div className="kv"><span className="muted">{t("rf_count")}</span><b className="num">{count}</b></div>}
+    </section>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
+import { ShareButton } from "./ShareButton";
 import { Confetti } from "./Confetti";
 import { compLabel, fmtTime } from "./format";
 import { LOCALE_TAG, pct } from "@/lib/i18n";
@@ -79,6 +80,18 @@ export function DayCombos({ onPick }: { onPick: (homeId: string, awayId: string)
                 </button>
               );
             })}
+            <ShareButton
+              compact
+              combo={{
+                k: "day",
+                p: Math.round(c.p * 1000) / 10,
+                fair: c.fair,
+                legs: c.legs.map((l) => {
+                  const m = c.matches[l.matchId];
+                  return { l: t(`cb_${l.key}`, { h: m.home.name, a: m.away.name }), m: `${m.home.name} – ${m.away.name}`, p: Math.round(l.p * 100) };
+                }),
+              }}
+            />
           </div>
         ))}
       </div>

@@ -4,6 +4,7 @@ import { useApp } from "@/components/App";
 import { Crest } from "@/components/Crest";
 import { CountUp } from "@/components/CountUp";
 import { TeamField } from "@/components/TeamField";
+import { ShareButton } from "@/components/ShareButton";
 import { Icon } from "@/components/icons";
 import { PLANS } from "@/lib/plans";
 import { LEG_KEYS, type LegKey } from "@/lib/combos";
@@ -13,6 +14,7 @@ import type { Team } from "@/lib/types";
 type Leg = { home: Team; away: Team; key?: LegKey; scorer?: string };
 type Tier = "reasonable" | "moderate" | "risky" | "very_risky";
 interface Result {
+  matches?: { id: string; home: Team; away: Team }[];
   p: number;
   fair: number | null;
   tier: Tier;
@@ -285,6 +287,20 @@ function Verdict({ r, t, onApply, onShorten }: { r: Result; t: (k: string, v?: R
       )}
 
       <Truth r={r} t={t} odds={odds} setOdds={setOdds} onShorten={onShorten} />
+      {onApply && (
+        <ShareButton
+          combo={{
+            k: "user",
+            p: Math.round(r.p * 1000) / 10,
+            tier: r.tier,
+            fair: r.fair ?? undefined,
+            legs: r.legs.map((l) => {
+              const m = r.matches?.find((x) => x.id === l.match);
+              return { l: l.label, m: m ? `${m.home.name} – ${m.away.name}` : "", p: Math.round(l.p * 100) };
+            }),
+          }}
+        />
+      )}
     </section>
   );
 }

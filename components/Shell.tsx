@@ -22,7 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
     let last: HTMLElement | null = null;
     const reset = (el: HTMLElement | null) => { if (el) { el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); el.classList.remove("tilting"); } };
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || document.documentElement.classList.contains("lite")) return;
       const el = (e.target as Element | null)?.closest?.(SEL) as HTMLElement | null;
       if (el !== last) { reset(last); last = el; }
       if (!el) return;
@@ -38,6 +38,31 @@ export function Shell({ children }: { children: ReactNode }) {
     document.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("pointerleave", leave);
     return () => { document.removeEventListener("pointermove", move); document.removeEventListener("pointerleave", leave); };
+  }, []);
+
+  // Installable app: the service worker (production only) and the browser's install prompt.
+  const [install, setInstall] = useState<(Event & { prompt(): Promise<void> }) | null>(null);
+  const [lite, setLite] = useState(false);
+  useEffect(() => {
+    setLite(document.documentElement.classList.contains("lite"));
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    const onPrompt = (e: Event) => { e.preventDefault(); setInstall(e as Event & { prompt(): Promise<void> }); };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+  const toggleLite = () => {
+    const on = !lite;
+    setLite(on);
+    document.documentElement.classList.toggle("lite", on);
+    try { localStorage.setItem("pf_lite", on ? "1" : "0"); } catch { /* ignore */ }
+  };
+
+  // Referral: remember who invited this visitor (first link wins), for the sign-up.
+  useEffect(() => {
+    try {
+      const ref = new URLSearchParams(location.search).get("ref")?.toUpperCase();
+      if (ref && /^[A-Z0-9]{6}$/.test(ref) && !localStorage.getItem("pf_ref")) localStorage.setItem("pf_ref", ref);
+    } catch { /* ignore */ }
   }, []);
 
   useEffect(() => {
@@ -141,6 +166,17 @@ export function Shell({ children }: { children: ReactNode }) {
               {Icon.mail()}
               <span>{t("support")}</span>
             </Link>
+            <button className="side-btn" onClick={toggleLite} aria-pressed={lite}>
+              {Icon.leaf()}
+              <span>{t("lite")}</span>
+              <span className={`switch ${lite ? "on" : ""}`} aria-hidden="true"><i /></span>
+            </button>
+            {install && (
+              <button className="side-btn" onClick={() => { install.prompt().finally(() => setInstall(null)); }}>
+                {Icon.phone()}
+                <span>{t("install")}</span>
+              </button>
+            )}
             <label className="side-btn">
               {Icon.globe()}
               <select aria-label={t("lang")} value={app.locale} onChange={(e) => app.setLocale(e.target.value as Locale)}>

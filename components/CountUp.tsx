@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 export function CountUp({ to, ms = 900 }: { to: number; ms?: number }) {
   const [v, setV] = useState(to);
   useEffect(() => {
-    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setV(to); return; }
+    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("lite")) { setV(to); return; }
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
