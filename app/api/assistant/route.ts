@@ -2,6 +2,7 @@ import { aiEnabled, type ChatTurn } from "@/lib/ai";
 import { assistantStream } from "@/lib/assistant";
 import { bad, localeOf } from "@/lib/http";
 import { consumeChat, currentAccount } from "@/lib/account";
+import { track } from "@/lib/activity";
 
 export const maxDuration = 120;
 
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
   if (acc) {
     const use = await consumeChat(acc);
     if (!use.ok) return bad(acc.plan === "pro" ? "limit_reached" : "upgrade_required", 403);
+    track("chat");
   }
   return new Response(assistantStream(localeOf(body?.locale), clean, message.trim()), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },

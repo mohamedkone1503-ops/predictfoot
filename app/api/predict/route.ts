@@ -6,6 +6,7 @@ import { aiEnabled } from "@/lib/ai";
 import { consumeAnalysis, currentAccount, matchKey } from "@/lib/account";
 import { decoyAnalysis, decoyOf } from "@/lib/decoy";
 import { translate } from "@/lib/i18n";
+import { track } from "@/lib/activity";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -27,6 +28,8 @@ export async function POST(req: Request) {
     // the premium part is replaced by placeholders before it leaves the server.
     const use = await consumeAnalysis(acc, matchKey(P.home.id, P.away.id));
     const full = use.ok;
+    track("analysis");
+    if (full) track("full");
     return json({
       prediction: full ? P : decoyOf(P),
       comp,
