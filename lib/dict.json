@@ -371,7 +371,19 @@
   "cb_hCS": "{h} n'encaisse pas de but",
   "cb_aCS": "{a} n'encaisse pas de but",
   "cb_h2plus": "{h} gagne par 2 buts ou plus",
-  "cb_a2plus": "{a} gagne par 2 buts ou plus"
+  "cb_a2plus": "{a} gagne par 2 buts ou plus",
+  "fakeScen": "Scénario réservé aux abonnés",
+  "fakeScenD": "Débloque l'analyse complète pour découvrir ce scénario, sa probabilité et les paris qui vont avec.",
+  "u_hitsY": "🎯 Notre IA a vu juste sur {n} matchs hier",
+  "u_hitsW": "🎯 Notre IA a vu juste sur {n} matchs ces 7 derniers jours",
+  "dc_title": "Combinés du jour",
+  "dc_sub": "les plus sûrs",
+  "dc_size": "Combiné {n} matchs",
+  "dc_note": "Un pari prudent par match, choisi parmi les plus probables du jour. Les matchs étant indépendants, les chances se multiplient. Une cote de bookmaker supérieure à la cote juste offre de la valeur. Pariez de façon responsable.",
+  "dc_none": "Pas assez de matchs aujourd'hui pour composer un combiné.",
+  "dc_lockTitle": "Les combinés du jour sont réservés aux abonnés",
+  "dc_lockText": "Chaque jour, nos combinés les plus sûrs sur 2, 3 et 4 matchs, avec leur probabilité et leur cote juste.",
+  "dc_fakeLeg": "Sélection réservée aux abonnés"
  },
  "en": {
   "tag": "AI match analysis",
@@ -745,7 +757,19 @@
   "cb_hCS": "{h} clean sheet",
   "cb_aCS": "{a} clean sheet",
   "cb_h2plus": "{h} wins by 2+",
-  "cb_a2plus": "{a} wins by 2+"
+  "cb_a2plus": "{a} wins by 2+",
+  "fakeScen": "Scenario for subscribers",
+  "fakeScenD": "Unlock the full analysis to see this scenario, its probability and the bets that go with it.",
+  "u_hitsY": "🎯 Our AI called {n} matches right yesterday",
+  "u_hitsW": "🎯 Our AI called {n} matches right in the last 7 days",
+  "dc_title": "Combos of the day",
+  "dc_sub": "the safest",
+  "dc_size": "{n}-match combo",
+  "dc_note": "One cautious bet per match, picked among the likeliest of the day. Matches are independent, so the chances multiply. A bookmaker price above the fair odds offers value. Bet responsibly.",
+  "dc_none": "Not enough matches today to build a combo.",
+  "dc_lockTitle": "Combos of the day are for subscribers",
+  "dc_lockText": "Every day, our safest combos over 2, 3 and 4 matches, with their probability and fair odds.",
+  "dc_fakeLeg": "Pick for subscribers"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -1119,6 +1143,18 @@
   "cb_hCS": "{h} portería a cero",
   "cb_aCS": "{a} portería a cero",
   "cb_h2plus": "{h} gana por 2 o más",
-  "cb_a2plus": "{a} gana por 2 o más"
+  "cb_a2plus": "{a} gana por 2 o más",
+  "fakeScen": "Escenario para suscriptores",
+  "fakeScenD": "Desbloquea el análisis completo para ver este escenario, su probabilidad y las apuestas que lo acompañan.",
+  "u_hitsY": "🎯 Nuestra IA acertó {n} partidos ayer",
+  "u_hitsW": "🎯 Nuestra IA acertó {n} partidos en los últimos 7 días",
+  "dc_title": "Combinadas del día",
+  "dc_sub": "las más seguras",
+  "dc_size": "Combinada de {n} partidos",
+  "dc_note": "Una apuesta prudente por partido, elegida entre las más probables del día. Los partidos son independientes, así que las probabilidades se multiplican. Una cuota de casa de apuestas superior a la cuota justa ofrece valor. Apuesta con responsabilidad.",
+  "dc_none": "No hay suficientes partidos hoy para armar una combinada.",
+  "dc_lockTitle": "Las combinadas del día son para suscriptores",
+  "dc_lockText": "Cada día, nuestras combinadas más seguras de 2, 3 y 4 partidos, con su probabilidad y cuota justa.",
+  "dc_fakeLeg": "Selección para suscriptores"
  }
 }
