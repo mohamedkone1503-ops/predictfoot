@@ -53,6 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </button>
       </div>
       <div className={`scrim ${open ? "open" : ""}`} onClick={() => setOpen(false)} />
+      <div className="ambient" aria-hidden="true"><i /><i /><i /><b /></div>
       <div className="shell">
         <aside className={`side ${open ? "open" : ""}`}>
           <div className="brand">{brand}</div>

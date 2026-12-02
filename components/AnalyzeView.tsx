@@ -131,6 +131,19 @@ export function AnalyzeView() {
         <p>{t("an_sub")}</p>
         <div className="sub">{t("an_ai")}</div>
       </header>
+      {week && week.length > 0 && (
+        <div className="ticker" aria-hidden="true">
+          <div className="ticker-track">
+            {[...week, ...week].map(({ fixture: f, home: H, away: W, pr: [h, d, a] }, i) => (
+              <button key={f.id + "-" + i} tabIndex={-1} className="tick" onClick={() => { setA(H); setB(W); }}>
+                <span className="live-dot" />
+                <Crest team={H} size={16} />{H.name}<span className="vsx">vs</span>{W.name}<Crest team={W} size={16} />
+                <b className="num">1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <section className="card picker">
         <div className="label" style={{ marginBottom: 10 }}>{t("toAnalyze")}</div>
         <div className="crest-big">{A && <Crest team={A} size={44} />}</div>

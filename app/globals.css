@@ -338,3 +338,70 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .bracket .fav{border-radius:8px;background:rgba(56,189,248,.08);box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
 img.crest{object-fit:contain}
 small .crest,.meta .crest{display:inline-block;vertical-align:-3px}
+
+/* ---- "Living" layer: ambient, continuous motion ---- */
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(12vw,8vh) scale(1.15)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-10vw,12vh) scale(.9)}}
+@keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(6vw,-10vh)}}
+@keyframes stars{from{background-position:0 0,0 0}to{background-position:0 -600px,0 -300px}}
+@keyframes textflow{to{background-position:200% center}}
+@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+@keyframes logoglow{0%,100%{filter:drop-shadow(0 0 0 rgba(56,189,248,0))}50%{filter:drop-shadow(0 0 12px rgba(56,189,248,.7))}}
+@keyframes borderflow{to{--ang:360deg}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes revealIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ambient i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.30}
+.ambient i:nth-child(1){left:-12vmax;top:-14vmax;background:radial-gradient(circle,#3b82f6,transparent 65%);animation:drift1 18s ease-in-out infinite}
+.ambient i:nth-child(2){right:-14vmax;top:20vh;background:radial-gradient(circle,#38bdf8,transparent 65%);animation:drift2 22s ease-in-out infinite}
+.ambient i:nth-child(3){left:30vw;bottom:-20vmax;background:radial-gradient(circle,#6366f1,transparent 65%);opacity:.22;animation:drift3 26s ease-in-out infinite}
+.ambient b{position:absolute;inset:-600px 0 0;background-image:radial-gradient(1.5px 1.5px at 20% 30%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 70% 80%,rgba(148,178,255,.6),transparent);background-size:240px 300px,180px 150px;opacity:.35;animation:stars 60s linear infinite}
+.shell{position:relative;z-index:1}
+
+/* Titles with a flowing gradient */
+.page-head h1{background:linear-gradient(90deg,#eaf0ff,#38bdf8,#3b82f6,#eaf0ff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:textflow 6s linear infinite}
+
+/* Logo breathes */
+.brand svg,.brand img,.topbar .brand svg{animation:logoglow 3s ease-in-out infinite}
+
+/* Primary buttons: a sheen passes every few seconds */
+.btn.primary{position:relative;overflow:hidden}
+.btn.primary::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-120%) skewX(-20deg);animation:shine 4s ease-in-out infinite}
+
+/* Active nav item glows */
+.nav a.on{box-shadow:0 0 0 0 rgba(56,189,248,.0);animation:pulse 2.4s ease-in-out infinite}
+
+/* Cards: rotating light border on hover, gentle lift */
+.card{position:relative;transition:transform .25s ease,box-shadow .25s ease}
+.card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--ang),transparent 0 70%,rgba(56,189,248,.9) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none;animation:borderflow 3s linear infinite}
+.card:hover::before{opacity:1}
+.card:hover{box-shadow:0 18px 40px -24px rgba(56,189,248,.45)}
+
+/* Crests float a little */
+.crest-big .crest,.match-head .crest{animation:float 3.5s ease-in-out infinite}
+.fx:hover .crest,.wk:hover .crest,.comp-item:hover .crest{transform:scale(1.12) rotate(-4deg);transition:transform .2s}
+
+/* Lists come in one after another */
+.comp-item,.wk,.fx{animation:revealIn .5s cubic-bezier(.2,.7,.2,1) both}
+.comp-item:nth-child(2),.wk:nth-of-type(2),.fx:nth-child(2){animation-delay:.05s}
+.comp-item:nth-child(3),.wk:nth-of-type(3),.fx:nth-child(3){animation-delay:.1s}
+.comp-item:nth-child(4),.wk:nth-of-type(4),.fx:nth-child(4){animation-delay:.15s}
+.comp-item:nth-child(5),.wk:nth-of-type(5),.fx:nth-child(5){animation-delay:.2s}
+.comp-item:nth-child(n+6),.wk:nth-of-type(n+6),.fx:nth-child(n+6){animation-delay:.25s}
+
+/* Cards reveal as you scroll (browsers that support scroll-driven animations) */
+@supports (animation-timeline:view()){
+  .main .card{animation:revealIn linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+}
+
+/* Live ticker of this week's matches */
+.ticker{position:relative;overflow:hidden;margin:-6px 0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(14,23,48,.6);-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ticker-track{display:flex;width:max-content;animation:marquee 40s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.tick{display:flex;align-items:center;gap:7px;padding:9px 18px;white-space:nowrap;background:none;border:0;border-right:1px solid var(--line);color:var(--fg);font-size:13px}
+.tick .vsx{color:var(--faint);font-size:11px}
+.tick b{color:var(--accent-2);font-weight:600;font-size:12px;margin-left:6px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--win);box-shadow:0 0 8px var(--win);animation:blink 1.4s ease-in-out infinite}
