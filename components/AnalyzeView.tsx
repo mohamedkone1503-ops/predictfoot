@@ -84,9 +84,15 @@ export function AnalyzeView() {
       });
       const j = await res.json();
       await minWait;
+      if (res.status === 401) {
+        app.openModal({ kind: "auth", mode: "login" });
+        return;
+      }
       if (!res.ok) throw new Error(j.error ?? "Erreur");
-      const full = app.canFull();
-      if (full) app.bump("used");
+      // Real accounts: the server says whether this analysis is unlocked and counts it.
+      const full = typeof j.full === "boolean" ? j.full : app.canFull();
+      if (j.usage) app.syncUsage(j.usage);
+      else if (full) app.bump("used");
       const item: HistoryItem = { prediction: j.prediction, analysis: j.analysis, comp: j.comp, full };
       const aiPending = Boolean(j.ai); // like Visifoot: free users also get the AI summary and scenario #1
       setCur({ ...item, aiPending, archived: false });

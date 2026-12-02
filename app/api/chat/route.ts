@@ -2,6 +2,7 @@ import { aiEnabled, chatStream, type ChatTurn } from "@/lib/ai";
 import { provider } from "@/lib/data";
 import { bad, compLabel, localeOf } from "@/lib/http";
 import { predictFor } from "@/lib/service";
+import { consumeChat, currentAccount } from "@/lib/account";
 
 export const maxDuration = 60;
 
@@ -20,6 +21,12 @@ export async function POST(req: Request) {
   while (history.length && history[0].role !== "user") history.shift();
   if (history.length && history[history.length - 1].role === "user") history.pop();
   const locale = localeOf(body?.locale);
+  const acc = await currentAccount();
+  if (acc === null) return bad("Connecte-toi pour discuter avec l'IA.", 401);
+  if (acc) {
+    const use = await consumeChat(acc);
+    if (!use.ok) return bad(acc.plan === "pro" ? "limit_reached" : "upgrade_required", 403);
+  }
   const P = await predictFor(team1Id, team2Id).catch(() => null);
   if (!P) return bad("Équipe introuvable", 404);
   const comp = P.fixture ? await provider().getCompetition(P.fixture.compId) : null;

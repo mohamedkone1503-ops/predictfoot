@@ -37,7 +37,7 @@ export default function Account() {
               <button className="btn sm primary">{t("saveBtn")}</button>
             </form>
           ) : (
-            <span>{user.email} <button className="linkbtn" onClick={() => { setEmail(user.email); setEditing(true); }}>{t("edit")}</button></span>
+            <span>{user.email} {!app.accounts && <button className="linkbtn" onClick={() => { setEmail(user.email); setEditing(true); }}>{t("edit")}</button>}</span>
           )}
         </div>
         <div className="kv"><span className="muted">{t("a_since")}</span><span>{fmtDate(locale, user.since, { day: "numeric", month: "long", year: "numeric" })}</span></div>
@@ -50,14 +50,14 @@ export default function Account() {
           {plan === "free" ? <Link className="btn primary" href="/pricing">{t("a_see")}</Link> : (
             <>
               {plan !== "lifetime" && <button className="btn gold" onClick={() => app.openModal({ kind: "plans" })}>{t("a_goLife")}</button>}
-              {plan !== "lifetime" && <button className="btn" onClick={() => setStep(user.discount ? "confirm" : "retain")}>{t("a_cancelSub")}</button>}
+              {plan !== "lifetime" && !app.accounts && <button className="btn" onClick={() => setStep(user.discount ? "confirm" : "retain")}>{t("a_cancelSub")}</button>}
             </>
           )}
         </div>
       </section>
       <section className="card">
         <h2 className="sec-title">🔐 {t("a_security")}</h2>
-        <p className="muted" style={{ margin: 0 }}>{t("localAcc")}</p>
+        <p className="muted" style={{ margin: 0 }}>{app.accounts ? t("au_secure") : t("localAcc")}</p>
       </section>
       <section className="card" id="support">
         <h2 className="sec-title">✉️ {t("a_supportTitle")}</h2>

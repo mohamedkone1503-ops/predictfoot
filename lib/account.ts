@@ -1,0 +1,65 @@
+// Who is calling and what their plan allows, checked on the server for every paid feature.
+import { PLANS, type PlanId } from "./plans";
+import { accountsEnabled } from "./supabase/env";
+import { adminClient, userClient } from "./supabase/server";
+
+export interface Account {
+  id: string;
+  email: string;
+  name: string;
+  plan: PlanId;
+  since: string;
+  usage: { day: string; used: number; chat: number };
+  unlocked: string[];
+}
+
+const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+
+/** The signed-in account, or null. Undefined when real accounts are off (demo mode). */
+export async function currentAccount(): Promise<Account | null | undefined> {
+  if (!accountsEnabled()) return undefined;
+  const sb = await userClient();
+  const { data } = await sb.auth.getUser();
+  const u = data.user;
+  if (!u) return null;
+  const { data: p } = await adminClient().from("profiles").select("*").eq("id", u.id).maybeSingle();
+  const today = parisToday();
+  const fresh = p && p.usage_day === today;
+  return {
+    id: u.id,
+    email: u.email ?? p?.email ?? "",
+    name: p?.name ?? (u.email ?? "").split("@")[0],
+    plan: (p?.plan as PlanId) ?? "free",
+    since: p?.created_at ?? u.created_at,
+    usage: { day: today, used: fresh ? p.used : 0, chat: fresh ? p.chat : 0 },
+    unlocked: fresh ? p.unlocked ?? [] : [],
+  };
+}
+
+const limit = (n: number) => (Number.isFinite(n) ? n : 1_000_000);
+
+/** Match key, the same whichever team was picked first. */
+export const matchKey = (a: string, b: string) => [a, b].sort().join("|");
+
+/** Use one full analysis of today's allowance (free when this match was already unlocked today). */
+export async function consumeAnalysis(acc: Account, key: string) {
+  if (!PLANS[acc.plan].full) return { ok: false, used: acc.usage.used, chat: acc.usage.chat };
+  const { data, error } = await adminClient().rpc("consume_usage", { p_user: acc.id, p_kind: "used", p_max: limit(PLANS[acc.plan].daily), p_key: key });
+  if (error) throw error;
+  const row = (Array.isArray(data) ? data[0] : data) as { ok: boolean; used: number; chat: number } | undefined;
+  return row ?? { ok: false, used: acc.usage.used, chat: acc.usage.chat };
+}
+
+/** Use one AI chat message of today's allowance. */
+export async function consumeChat(acc: Account) {
+  const max = PLANS[acc.plan].chat;
+  if (!max) return { ok: false, used: acc.usage.used, chat: acc.usage.chat };
+  const { data, error } = await adminClient().rpc("consume_usage", { p_user: acc.id, p_kind: "chat", p_max: limit(max) });
+  if (error) throw error;
+  const row = (Array.isArray(data) ? data[0] : data) as { ok: boolean; used: number; chat: number } | undefined;
+  return row ?? { ok: false, used: acc.usage.used, chat: acc.usage.chat };
+}
+
+/** Paid plans see the full analysis of the matches they unlocked; Pro and Lifetime also see projections. */
+export const isPaid = (acc: Account | null | undefined) => acc === undefined || (acc !== null && PLANS[acc.plan].full);
+export const isPremium = (acc: Account | null | undefined) => acc === undefined || (acc !== null && PLANS[acc.plan].full && acc.plan !== "starter");

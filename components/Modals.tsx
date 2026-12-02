@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "./App";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { browserClient } from "@/lib/supabase/browser";
 
 export function ModalFrame({ children, wide, onClose }: { children: ReactNode; wide?: boolean; onClose(): void }) {
   const { t } = useApp();
@@ -20,7 +21,7 @@ export function ModalFrame({ children, wide, onClose }: { children: ReactNode; w
   );
 }
 
-function Auth({ mode: initial }: { mode: "login" | "signup" }) {
+function LocalAuth({ mode: initial }: { mode: "login" | "signup" }) {
   const app = useApp();
   const { t } = app;
   const [mode, setMode] = useState(initial);
@@ -64,6 +65,123 @@ function Auth({ mode: initial }: { mode: "login" | "signup" }) {
   );
 }
 
+/** Real accounts (Supabase): email + password with a verification code, Google, or a sign-in code. */
+function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
+  const app = useApp();
+  const { t } = app;
+  const sb = browserClient()!;
+  const [mode, setMode] = useState<"login" | "signup" | "otp">(initial);
+  const [step, setStep] = useState<"form" | "code">("form");
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const close = () => app.openModal(null);
+  const redirect = () => `${window.location.origin}/auth/callback`;
+  const mail = email.trim().toLowerCase();
+  const fail = (m?: string) => setErr(m && /invalid login/i.test(m) ? t("au_badLogin") : m && /already registered/i.test(m) ? t("au_exists") : m || t("au_error"));
+
+  const done = async () => {
+    await app.refresh();
+    app.toast(t("welcome", { n: name.trim() || mail.split("@")[0] }));
+    close();
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr("");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return setErr(t("e_req"));
+    setBusy(true);
+    try {
+      if (step === "code") {
+        const { error } = await sb.auth.verifyOtp({ email: mail, token: code.trim(), type: mode === "signup" ? "signup" : "email" });
+        if (error) return fail(t("au_badCode"));
+        return await done();
+      }
+      if (mode === "signup") {
+        if (password.length < 8) return setErr(t("au_pwd8"));
+        const { data, error } = await sb.auth.signUp({ email: mail, password, options: { data: { name: name.trim() }, emailRedirectTo: redirect() } });
+        if (error) return fail(error.message);
+        if (data.session) return await done(); // email confirmation turned off
+        setStep("code");
+      } else if (mode === "login") {
+        const { error } = await sb.auth.signInWithPassword({ email: mail, password });
+        if (error) return fail(error.message);
+        await done();
+      } else {
+        const { error } = await sb.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false, emailRedirectTo: redirect() } });
+        if (error) return fail(error.message);
+        setStep("code");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const google = async () => {
+    setErr("");
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirect() } });
+    if (error) fail(error.message);
+  };
+
+  const title = step === "code" ? t("au_checkMail") : mode === "signup" ? t("auth_create") : mode === "login" ? t("auth_login") : t("au_otpTitle");
+  return (
+    <ModalFrame onClose={close}>
+      <h2>{title}</h2>
+      <p className="muted" style={{ textAlign: "center", margin: "6px 0 0" }}>
+        {step === "code" ? t("au_codeSent", { e: mail }) : mode === "signup" ? t("auth_createSub") : mode === "login" ? t("auth_loginSub") : t("au_otpSub")}
+      </p>
+      {step === "form" && mode !== "otp" && (
+        <>
+          <button className="btn block" style={{ marginTop: 14 }} onClick={google} type="button">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            {t("au_google")}
+          </button>
+          <div className="faint" style={{ textAlign: "center", fontSize: 12, margin: "12px 0 0" }}>{t("au_or")}</div>
+        </>
+      )}
+      <form onSubmit={submit}>
+        {step === "form" ? (
+          <>
+            {mode === "signup" && (
+              <div className="field"><input placeholder={t("name")} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
+            )}
+            <div className="field"><input type="email" placeholder={t("email")} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></div>
+            {mode !== "otp" && (
+              <div className="field">
+                <input type="password" placeholder={t("au_pwd")} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} required minLength={mode === "signup" ? 8 : 1} />
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="field">
+            <input inputMode="numeric" autoComplete="one-time-code" placeholder={t("au_code")} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))} required style={{ textAlign: "center", letterSpacing: "0.3em", fontSize: 18 }} />
+          </div>
+        )}
+        {err && <div className="err">{err}</div>}
+        <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy}>
+          {busy ? "…" : step === "code" ? t("au_verify") : mode === "signup" ? t("doSignup") : mode === "login" ? t("doLogin") : t("au_sendCode")}
+        </button>
+      </form>
+      {step === "code" && <p className="faint" style={{ fontSize: 12, textAlign: "center", marginTop: 10 }}>{t("au_orLink")}</p>}
+      {step === "form" && (
+        <p style={{ textAlign: "center", marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+          <button className="linkbtn" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setErr(""); }}>{mode === "signup" ? t("haveAcc") : t("noAcc")}</button>
+          {mode === "login" && <button className="linkbtn" onClick={() => { setMode("otp"); setErr(""); }}>{t("au_forgot")}</button>}
+          {mode === "otp" && <button className="linkbtn" onClick={() => { setMode("login"); setErr(""); }}>{t("au_backPwd")}</button>}
+        </p>
+      )}
+    </ModalFrame>
+  );
+}
+
+function Auth({ mode }: { mode: "login" | "signup" }) {
+  const app = useApp();
+  return app.accounts ? <RealAuth mode={mode} /> : <LocalAuth mode={mode} />;
+}
+
 export function PlanCards() {
   const app = useApp();
   const { t, plan } = app;
@@ -81,7 +199,7 @@ export function PlanCards() {
       <button
         className={`btn block ${btn}`}
         disabled={plan === k}
-        onClick={() => (app.user ? setConfirm(k) : app.openModal({ kind: "auth", mode: "signup" }))}
+        onClick={() => (!app.user ? app.openModal({ kind: "auth", mode: "signup" }) : app.accounts ? app.toast(t("paySoon")) : setConfirm(k))}
       >
         {plan === k ? t("current") : t("choose", { plan: t(k) })}
       </button>
