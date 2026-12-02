@@ -577,3 +577,19 @@ body:has(.chat-fab) .ai-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .lite *{backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}
 .lite .ai-fab{animation:none!important}
 a.btn{text-decoration:none}
+
+/* Mobile drawer: the shell must not form its own stacking context, otherwise the
+   scrim (outside the shell) covers the drawer, swallows every tap and darkens it. */
+@media (max-width:900px){
+  .shell{z-index:auto}
+  .side{background:linear-gradient(180deg,#1d3366 0%,#162a55 50%,#12234a 100%);border-right:1px solid rgba(148,178,255,.3);box-shadow:16px 0 48px rgba(2,6,20,.45)}
+  .side .brand,.side .side-foot,.side .quota{border-color:rgba(148,178,255,.22)}
+  .side .brand small,.side .nav-label{color:#a9bbe3}
+  .side .nav a,.side .side-btn,.side select{color:#d6e1fb}
+  .side .nav a:hover,.side .side-btn:hover{background:rgba(96,165,250,.18);color:#fff}
+  .side .nav a.on{background:rgba(59,130,246,.32);border-color:rgba(125,180,255,.6);color:#fff}
+  .side select option{background:#162a55}
+  .scrim.open{background:rgba(4,10,28,.4);backdrop-filter:blur(2px)}
+}
+.ac-portal{position:fixed;z-index:90;height:0}
+.ac li.none{cursor:default;color:var(--muted);font-size:13px}.ac li.none:hover{background:none}
