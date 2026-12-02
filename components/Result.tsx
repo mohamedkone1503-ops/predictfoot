@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "./App";
 import { Crest } from "./Crest";
 import { Icon } from "./icons";
@@ -11,7 +11,7 @@ import { PlayerMarkets } from "./PlayerMarkets";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { factorsOf, strengthsOf } from "@/lib/insights";
 import { pct } from "@/lib/i18n";
-import type { Form, Prediction } from "@/lib/engine";
+import { scoreMatrix, type Form, type Prediction } from "@/lib/engine";
 import type { Analysis } from "@/lib/narrative";
 import type { Competition } from "@/lib/types";
 
@@ -45,6 +45,10 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
   const { t, locale } = app;
   const [global, setGlobal] = useState(true);
   const [fomo, setFomo] = useState(false);
+  const [hits, setHits] = useState<{ period: "yesterday" | "week"; hits: number; total: number } | null>(null);
+  useEffect(() => {
+    if (fomo && !hits) fetch("/api/track").then((r) => (r.ok ? r.json() : null)).then((j) => j && setHits(j), () => {});
+  }, [fomo, hits]);
   const [chat, setChat] = useState(false);
   const H = P.home;
   const A = P.away;
@@ -87,7 +91,10 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
     }
   };
 
-  const premium = (
+  // Rendered twice: with the real numbers for subscribers, with a decoy behind the blur.
+  const renderPremium = (P: Prediction, N: Analysis) => {
+    const top = Math.max(P.pH, P.pD, P.pA);
+    return (
     <>
       <section className="card">
         <h2 className="sec-title">📈 {t("exact")}</h2>
@@ -208,7 +215,8 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
         </details>
       </section>
     </>
-  );
+    );
+  };
 
   return (
     <>
@@ -284,10 +292,11 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
           <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>{t("confNote")}</p>
         </section>
         {full ? (
-          premium
+          renderPremium(P, N)
         ) : (
           <div className="lock-wrap">
-            <div className="blurred" aria-hidden="true" inert>{premium}</div>
+            {/* Like Visifoot: the blur hides placeholder content, never the real analysis. */}
+            <div className="blurred" aria-hidden="true" inert>{renderPremium(decoyOf(P), decoyAnalysis(N, t("fakeScen"), t("fakeScenD")))}</div>
             <div className="lock-over">
               <div className="lock-box">
                 <div style={{ color: "var(--accent-2)" }}>{Icon.lock()}</div>
@@ -305,7 +314,11 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
       {chat && <ChatSheet P={P} onClose={() => setChat(false)} />}
       {fomo && (
         <ModalFrame onClose={() => setFomo(false)}>
-          <p style={{ textAlign: "center", margin: "0 0 8px" }}><span className="demo-badge">📊 {t("u_record", { n: app.history.length })}</span></p>
+          {hits && hits.hits > 0 && (
+            <p style={{ textAlign: "center", margin: "0 0 8px" }}>
+              <span className="demo-badge">{t(hits.period === "yesterday" ? "u_hitsY" : "u_hitsW", { n: hits.hits, total: hits.total })}</span>
+            </p>
+          )}
           <h2>{t("u_see")}</h2>
           <ul className="unlock-list">
             <li className="label">{t("u_whatUnlock")}</li>
@@ -322,4 +335,23 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
       )}
     </>
   );
+}
+
+/** Placeholder numbers shown under the blur, so the real ones never reach a free user's screen. */
+export function decoyOf(P: Prediction): Prediction {
+  const lh = 1.7;
+  const la = 0.9;
+  return {
+    ...P,
+    ...scoreMatrix(lh, la),
+    lh,
+    la,
+    cmp: { att: 0.64, def: 0.41, form: 0.58, h2h: 0.5, overall: 0.61 },
+    h2h: [],
+    why: { ...P.why, h: { ...P.why.h, att: 1.2, def: 0.9, form: 1 }, a: { ...P.why.a, att: 0.9, def: 1.1, form: 1 } },
+  };
+}
+
+export function decoyAnalysis(N: Analysis, title: string, detail: string): Analysis {
+  return { ...N, alternatives: [1, 2, 3].map(() => ({ title, detail })), combos: undefined };
 }

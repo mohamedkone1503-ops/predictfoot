@@ -122,3 +122,51 @@ export function legLabelEn(key: LegKey, home: string, away: string): string {
   };
   return L[key];
 }
+
+/* ---------- combos of the day: one safe leg per match, across several matches ---------- */
+
+/** Legs a cautious bettor would take; the safest one of each match is kept. */
+const SAFE_LEGS: LegKey[] = ["1", "2", "1X", "X2", "o15", "u35", "hScores", "aScores"];
+
+export interface DayMatch {
+  id: string;
+  lh: number;
+  la: number;
+}
+
+export interface DayLeg {
+  matchId: string;
+  key: LegKey;
+  p: number;
+}
+
+export interface DayCombo {
+  size: number;
+  legs: DayLeg[];
+  p: number; // matches are independent, so the chances multiply
+  fair: number;
+}
+
+/** The safest leg of a match: the likeliest of the cautious bets, short of a near-certainty. */
+export function safestLeg(m: DayMatch): DayLeg | null {
+  const g = grid(m.lh, m.la);
+  // A clean win beats a double chance of about the same likelihood: it pays more.
+  const score = (l: DayLeg) => l.p + (l.key === "1" || l.key === "2" ? 0.03 : 0);
+  const legs = SAFE_LEGS.map((key) => ({ matchId: m.id, key, p: prob(g, [key]) })).filter((l) => l.p >= 0.6 && l.p <= 0.92);
+  return legs.sort((a, b) => score(b) - score(a))[0] ?? null;
+}
+
+/** The safest combos of 2, 3 and 4 matches among the matches of the day. */
+export function dayCombos(matches: DayMatch[], sizes = [2, 3, 4]): DayCombo[] {
+  const legs = matches
+    .map(safestLeg)
+    .filter((l): l is DayLeg => l !== null)
+    .sort((a, b) => b.p - a.p);
+  return sizes
+    .filter((n) => legs.length >= n)
+    .map((n) => {
+      const pick = legs.slice(0, n);
+      const p = pick.reduce((s, l) => s * l.p, 1);
+      return { size: n, legs: pick, p, fair: 1 / p };
+    });
+}

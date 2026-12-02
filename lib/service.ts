@@ -9,10 +9,11 @@ import {
   simulateSeason,
   standings,
   strength,
-  summarize,
   type Prediction,
 } from "./engine";
 import { buildBracket, stageOf } from "./bracket";
+import { dayCombos, type DayCombo } from "./combos";
+import { hitsWindow } from "./hits";
 import type { Competition, Fixture, Team } from "./types";
 
 export async function predictFor(team1Id: string, team2Id: string): Promise<Prediction | null> {
@@ -115,25 +116,65 @@ export async function competitionBracket(id: string) {
   return { comp: d.comp, teams: d.teams, bracket: buildBracket({ fixtures: d.fixtures, order, strengthOf, base, seed: id }) };
 }
 
-export async function trackRecord() {
+/**
+ * Real hit counts for the unlock window: how many matches the model called right
+ * yesterday, or over the last 7 days when yesterday had few matches. Never invented.
+ */
+export async function recentHits(now = Date.now()) {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
-  const perComp: { comp: Competition; summary: ReturnType<typeof summarize> }[] = [];
-  const all: ReturnType<typeof backtest> = [];
-  const teamsById: Record<string, Team> = {};
   const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  const rows = loaded.flatMap((x) => (x ? backtest(x[0], x[1]) : []));
+  return hitsWindow(rows, now);
+}
+
+
+export interface DayComboOut extends DayCombo {
+  matches: Record<string, { fixture: Fixture; home: Team; away: Team; comp: Competition }>;
+}
+
+/**
+ * Safest combos of the day: one cautious bet per match, across today's matches in the
+ * main competitions (Paris time). When today has fewer than 4 matches left, the next
+ * day that has enough, within a week.
+ */
+export async function dailyCombos(now = Date.now()): Promise<{ combos: DayComboOut[]; day: string | null }> {
+  const p = provider();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  const parisDay = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
+  const byDay = new Map<string, { fixture: Fixture; home: Team; away: Team; comp: Competition; lh: number; la: number }[]>();
   for (const [i, comp] of comps.entries()) {
-    if (!loaded[i]) continue; // one unavailable competition must not hide the others
-    const [teams, fx] = loaded[i];
-    for (const t of teams) teamsById[t.id] = t;
-    const rows = backtest(teams, fx);
-    all.push(...rows);
-    if (rows.length) perComp.push({ comp, summary: summarize(rows) });
+    if (!loaded[i]) continue;
+    const [fx, teams] = loaded[i];
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    const base = leagueBase(fx);
+    for (const f of fx) {
+      const t = Date.parse(f.date);
+      if (isPlayed(f) || t < now || t > now + 7 * 864e5) continue;
+      const home = byId[f.homeId];
+      const away = byId[f.awayId];
+      if (!home || !away) continue;
+      const eh = strength(home, fx, base);
+      const ea = strength(away, fx, base);
+      const day = parisDay(t);
+      const list = byDay.get(day) ?? [];
+      list.push({ fixture: f, home, away, comp, lh: base.mh * eh.att * ea.def, la: base.ma * ea.att * eh.def });
+      byDay.set(day, list);
+    }
   }
-  const last = [...all].sort((a, b) => (a.fixture.date < b.fixture.date ? 1 : -1)).slice(0, 20);
-  return {
-    summary: summarize(all),
-    perComp,
-    last: last.map((r) => ({ ...r, home: teamsById[r.fixture.homeId], away: teamsById[r.fixture.awayId] })),
-  };
+  const day = [...byDay.keys()].sort().find((d) => byDay.get(d)!.length >= 4) ?? null;
+  if (!day) return { combos: [], day: null };
+  const pool = byDay.get(day)!;
+  const byId = Object.fromEntries(pool.map((m) => [m.fixture.id, m]));
+  const combos = dayCombos(pool.map((m) => ({ id: m.fixture.id, lh: m.lh, la: m.la }))).map((c) => ({
+    ...c,
+    matches: Object.fromEntries(
+      c.legs.map((l) => {
+        const { fixture, home, away, comp } = byId[l.matchId];
+        return [l.matchId, { fixture, home, away, comp }];
+      }),
+    ),
+  }));
+  return { combos, day };
 }

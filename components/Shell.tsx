@@ -25,7 +25,6 @@ export function Shell({ children }: { children: ReactNode }) {
     ["/", "chart", t("matches")],
     ["/competitions", "cup", t("competitions")],
     ["/history", "hist", t("history")],
-    ["/track", "check", t("track")],
     ["/pricing", "card", t("pricing")],
   ];
   const on = (r: string) => (r === "/" ? path === "/" : path.startsWith(r));

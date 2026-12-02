@@ -5,6 +5,7 @@ import { useApp, type HistoryItem } from "./App";
 import { Crest } from "./Crest";
 import { TeamField } from "./TeamField";
 import { Result } from "./Result";
+import { DayCombos } from "./DayCombos";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { pct } from "@/lib/i18n";
 import type { Competition, Fixture, Team } from "@/lib/types";
@@ -209,7 +210,10 @@ export function AnalyzeView() {
               <p className="muted">{t("noUpcoming")}</p>
             )}
           </section>
-        ) : week && week.length ? (
+        ) : (
+          <>
+          <DayCombos onPick={(h, a) => router.push(`/?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
+          {week && week.length ? (
           <section className="card" style={{ marginTop: 14 }}>
             <h2 className="sec-title">🗓️ {t("weekPicks")}<small>{t("weekNote")}</small></h2>
             {week.map(({ fixture: f, home: H, away: W, comp, pr: [h, d, a] }) => (
@@ -220,7 +224,9 @@ export function AnalyzeView() {
               </button>
             ))}
           </section>
-        ) : null}
+          ) : null}
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { guard, json } from "@/lib/http";
-import { trackRecord } from "@/lib/service";
+import { recentHits } from "@/lib/service";
 
+/** Real counts for the unlock window ("our AI called N matches right yesterday"). */
 export async function GET() {
-  return guard(async () => json(await trackRecord()));
+  return guard(async () => json(await recentHits()));
 }
