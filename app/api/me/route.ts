@@ -1,4 +1,5 @@
 import { currentAccount } from "@/lib/account";
+import { isAdmin } from "@/lib/admin";
 import { bad, guard, json } from "@/lib/http";
 import { adminClient } from "@/lib/supabase/server";
 
@@ -9,7 +10,7 @@ export async function GET() {
     if (acc === undefined) return json({ accounts: false, user: null });
     if (!acc) return json({ accounts: true, user: null });
     const { id: _id, unlocked: _u, ...user } = acc;
-    return json({ accounts: true, user });
+    return json({ accounts: true, user: (await isAdmin(acc)) ? { ...user, admin: true } : user });
   });
 }
 

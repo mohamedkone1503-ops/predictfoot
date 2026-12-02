@@ -16,6 +16,7 @@ export interface User {
   plan: PlanId;
   since: string;
   discount?: boolean;
+  admin?: boolean;
 }
 export interface HistoryItem {
   prediction: Prediction;
@@ -105,7 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const j = await fetch("/api/me", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     const u = j?.user as (User & { usage: Usage }) | null | undefined;
     if (u) {
-      setUser({ email: u.email, name: u.name, plan: u.plan, since: u.since });
+      setUser({ email: u.email, name: u.name, plan: u.plan, since: u.since, admin: u.admin === true });
       setUsage(u.usage);
       loadLocal(u.email);
     } else {

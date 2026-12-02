@@ -154,6 +154,12 @@ export function Shell({ children }: { children: ReactNode }) {
                     <small>{t(plan)}</small>
                   </span>
                 </Link>
+                {user.admin && (
+                  <Link href="/admin" className="side-btn" style={{ textDecoration: "none" }}>
+                    {Icon.chart()}
+                    <span>Espace admin</span>
+                  </Link>
+                )}
                 <button className="side-btn" onClick={() => { app.logout(); app.toast("👋"); }}>
                   {Icon.out()}
                   <span>{t("logout")}</span>

@@ -2,6 +2,7 @@ import { bad, guard, json, localeOf } from "@/lib/http";
 import { currentAccount, isPaid } from "@/lib/account";
 import { checkLegs, MAX_LEGS, type LegInput } from "@/lib/comboService";
 import { comboVerdict } from "@/lib/assistant";
+import { track } from "@/lib/activity";
 
 export const maxDuration = 60;
 
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
     try {
       const { result, byId } = await checkLegs(legs, locale);
       const verdict = await comboVerdict(result, byId, locale);
+      track("combo");
       return json({ ...result, fair: Number.isFinite(result.fair) ? result.fair : null, verdict });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
