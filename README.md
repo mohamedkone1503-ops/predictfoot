@@ -18,6 +18,7 @@ Analyse IA de matchs de football : probabilités 1N2, score probable, buts atten
   - backtest *walk-forward* : chaque match est prédit avec les seuls matchs joués avant lui.
 - **Données** (`lib/data`) :
   - `football-data.org` si `FOOTBALL_DATA_API_KEY` est défini ;
+  - en plus, API-Football (coupes nationales, Ligue Europa, Ligue Conférence, Saudi Pro League, MLS) si `API_FOOTBALL_KEY` est aussi défini ;
   - sinon, des données de démonstration déterministes.
 - **IA** (`lib/ai.ts`) : Claude rédige le résumé, le scénario et les scénarios alternatifs (sortie structurée), et répond dans le chat du match (en streaming).
   - Claude n'utilise que les chiffres calculés par notre modèle.
