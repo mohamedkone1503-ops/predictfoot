@@ -220,6 +220,12 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .field{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .field input{padding:12px 14px;border-radius:10px;background:#050a17;border:1px solid var(--line-2);outline:none}
 .field input:focus{border-color:var(--accent-2)}
+.pwd-wrap{position:relative;display:flex}
+.pwd-wrap input{flex:1;min-width:0;padding-right:52px}
+.pwd-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:8px;background:transparent;border:0;color:var(--muted);cursor:pointer}
+.pwd-toggle:hover{color:var(--accent-2)}
+.pwd-toggle:focus-visible{outline:2px solid var(--accent-2);outline-offset:-2px;color:var(--accent-2)}
+.pwd-toggle[aria-pressed="true"]{color:var(--accent-2)}
 .err{color:var(--loss);font-size:12.5px;margin-top:8px}
 .ok{color:var(--win);font-size:12.5px;margin-top:8px}
 .google{background:#fff;color:#1f2937;border:0}
