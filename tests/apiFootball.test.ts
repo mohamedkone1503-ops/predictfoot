@@ -72,3 +72,27 @@ test("a club in both sources keeps one identity", async () => {
   assert.equal(found[0]?.id, "at1063");
   assert.ok((await p.listCompetitions()).some((c) => c.id === "af253"));
 });
+
+test("a season the plan cannot read is hidden, not retried", async () => {
+  process.env.FOOTBALL_DATA_API_KEY = "test-fd";
+  process.env.API_FOOTBALL_KEY = "test-af";
+  let afCalls = 0;
+  globalThis.fetch = (async (url: string) => {
+    if (url.startsWith("https://api.football-data.org")) return Response.json({ matches: [] });
+    afCalls++;
+    if (url.includes("league=307")) return Response.json({ errors: { plan: "Free plans do not have access to this season, try from 2022 to 2024." }, response: [] });
+    return Response.json({ errors: [], response: [] });
+  }) as typeof fetch;
+  const store = new Map<string, unknown>();
+  const memCache = async <T,>(k: string, _t: number, fn: () => Promise<T>) => {
+    if (!store.has(k)) store.set(k, await fn());
+    return store.get(k) as T;
+  };
+  const p = createCombinedProvider(memCache);
+  const ids = (await p.listCompetitions()).map((c) => c.id);
+  assert.ok(!ids.includes("af307"), "blocked competition hidden");
+  assert.ok(ids.includes("af253"));
+  const before = afCalls;
+  await p.listCompetitions();
+  assert.equal(afCalls, before, "refusal is cached");
+});

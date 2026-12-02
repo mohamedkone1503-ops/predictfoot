@@ -40,7 +40,12 @@ export interface AfTeam {
 export interface AfCompData {
   teams: AfTeam[];
   fixtures: Fixture[]; // team ids are `at<id>`
+  /** The plan cannot read this season (free plan: older seasons only). */
+  blocked?: boolean;
 }
+
+/** An answer that will not change by retrying, unlike a daily or per-minute limit. */
+export class PlanError extends Error {}
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 /** Caches the result of `fn` under `key`; thrown errors must not be cached. */
@@ -59,7 +64,10 @@ export function createApiFootball(cache: CacheFn) {
     if (!res.ok) throw new Error(`api-football ${path}: HTTP ${res.status}`);
     const j = (await res.json()) as Json;
     const errs = j.errors && (Array.isArray(j.errors) ? j.errors : Object.values(j.errors));
-    if (errs && errs.length) throw new Error(`api-football ${path}: ${errs.join("; ")}`);
+    if (errs && errs.length) {
+      const msg = `api-football ${path}: ${errs.join("; ")}`;
+      throw /plan/i.test(msg) && !/request/i.test(msg) ? new PlanError(msg) : new Error(msg);
+    }
     return j;
   }
 
@@ -73,8 +81,15 @@ export function createApiFootball(cache: CacheFn) {
     if (!comp) return Promise.resolve({ teams: [], fixtures: [] });
     const league = compId.slice(2);
     const season = seasonFor(compId);
-    const p = cache(`af-fixtures-${league}-${season}`, ttl, async () => {
-      const j = await get(`/fixtures?league=${league}&season=${season}`);
+    const p = cache(`af-fixtures-${league}-${season}`, ttl, async (): Promise<AfCompData> => {
+      let j: Json;
+      try {
+        j = await get(`/fixtures?league=${league}&season=${season}`);
+      } catch (e) {
+        // Cache a plan refusal so the site stops spending its daily requests on it.
+        if (e instanceof PlanError) return { teams: [], fixtures: [], blocked: true };
+        throw e;
+      }
       const teams = new Map<string, AfTeam>();
       const fixtures: Fixture[] = [];
       for (const m of (j.response ?? []) as Json[]) {

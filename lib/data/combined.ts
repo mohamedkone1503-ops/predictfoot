@@ -78,8 +78,9 @@ export function createCombinedProvider(cache: CacheFn): DataProvider {
     id: "football-data+api-football",
     async listCompetitions() {
       const main = await fd.listCompetitions();
-      // Cups first, then leagues, as the competitions page groups them by type anyway.
-      return [...main, ...AF_COMPS] as Competition[];
+      // Only list API-Football competitions the current plan can actually read.
+      const ok = await Promise.all(AF_COMPS.map((c) => af.compData(c.id).then((d) => !d.blocked, () => true)));
+      return [...main, ...AF_COMPS.filter((_, i) => ok[i])] as Competition[];
     },
     async getCompetition(id) {
       return isAf(id) ? AF_COMPS.find((c) => c.id === id) ?? null : fd.getCompetition(id);
