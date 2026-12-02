@@ -341,7 +341,7 @@ export function Landing() {
             Une IA entraînée et calibrée sur des milliers de matchs réels pour te donner les analyses les plus fiables possibles : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
           </p>
           <div className="lp-search" data-reveal>
-            <TeamField id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
+            <TeamField floating id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
           </div>
           <p className="lp-proof" data-reveal>
             {acc && acc.safe.pct != null && acc.matches > 0 ? (
