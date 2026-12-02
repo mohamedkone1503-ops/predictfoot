@@ -7,6 +7,7 @@ import { TeamField } from "@/components/TeamField";
 import { Icon } from "@/components/icons";
 import { PLANS } from "@/lib/plans";
 import { LEG_KEYS, type LegKey } from "@/lib/combos";
+import { MAX_LEGS } from "@/lib/comboCheck";
 import type { Team } from "@/lib/types";
 
 type Leg = { home: Team; away: Team; key?: LegKey; scorer?: string };
@@ -23,7 +24,8 @@ interface Result {
 
 const TIER_COLOR: Record<Tier, string> = { reasonable: "#34d399", moderate: "#38bdf8", risky: "#fbbf24", very_risky: "#f87171" };
 const mkey = (a: Team, b: Team) => [a.id, b.id].sort().join("|");
-const fmtP = (p: number) => (p < 0.1 ? (p * 100).toFixed(1) : String(Math.round(p * 100)));
+// Long combos can fall well under 1 %: keep a readable figure.
+const fmtP = (p: number) => (p < 0.001 ? "< 0,1" : p < 0.1 ? (p * 100).toFixed(1) : String(Math.round(p * 100)));
 
 /** A believable example shown blurred to free users; never real numbers. */
 const DECOY: Result = {
@@ -67,7 +69,7 @@ export default function ComboPage() {
   const label = (l: Leg) => (l.scorer ? t("cc_scorer", { n: l.scorer }) : t(`cb_${l.key}`, { h: l.home.name, a: l.away.name }));
 
   const add = () => {
-    if (!home || !away || home.id === away.id || legs.length >= 8) return;
+    if (!home || !away || home.id === away.id || legs.length >= MAX_LEGS) return;
     const leg: Leg = pick.startsWith("s:") ? { home, away, scorer: pick.slice(2) } : { home, away, key: pick.slice(2) as LegKey };
     if (legs.some((l) => mkey(l.home, l.away) === mkey(home, away) && l.key === leg.key && l.scorer === leg.scorer)) return;
     setLegs([...legs, leg]);
@@ -159,7 +161,7 @@ export default function ComboPage() {
                   )}
                 </select>
               </label>
-              <button className="btn" disabled={!home || !away || sameTeam || legs.length >= 8} onClick={add}>＋ {t("cc_add")}</button>
+              <button className="btn" disabled={!home || !away || sameTeam || legs.length >= MAX_LEGS} onClick={add}>＋ {t("cc_add")}</button>
             </div>
           </section>
 

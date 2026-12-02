@@ -8,6 +8,9 @@
 
 import { jointChance, type LegKey } from "./combos.ts";
 
+/** Most legs a user can put in one combo. */
+export const MAX_LEGS = 12;
+
 export type CheckLeg = { kind: "market"; key: LegKey } | { kind: "scorer"; name: string; p: number };
 
 export interface CheckMatch {

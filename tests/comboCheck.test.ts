@@ -35,3 +35,12 @@ test("comboCheck: scorer legs multiply in", () => {
   const p = matchChance({ lh: 1.5, la: 1, legs });
   assert.ok(Math.abs(p - jointChance(1.5, 1, ["1"]) * 0.4) < 1e-12);
 });
+
+test("comboCheck: a 12-leg combo across 12 matches stays consistent", () => {
+  const ms = Array.from({ length: 12 }, (_, i) => ({ id: `m${i}`, lh: 1.3 + i * 0.05, la: 1.1, legs: [{ kind: "market" as const, key: "1X" as const }] }));
+  const r = checkCombo(ms);
+  const want = ms.reduce((p, m) => p * jointChance(m.lh, m.la, ["1X"]), 1);
+  assert.ok(Math.abs(r.p - want) < 1e-12);
+  assert.equal(r.legs.length, 12);
+  assert.ok(r.swap && r.swap.p > r.p);
+});

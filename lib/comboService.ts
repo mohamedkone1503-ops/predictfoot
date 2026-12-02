@@ -10,7 +10,7 @@ import { predictFor } from "./service";
 import { matchKey } from "./account";
 import type { Team } from "./types";
 
-export const MAX_LEGS = 8;
+export { MAX_LEGS } from "./comboCheck";
 
 export interface LegInput {
   team1Id: string;

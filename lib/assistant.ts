@@ -224,7 +224,7 @@ export function templateVerdict(r: LabelledCheck, locale: Locale) {
   return s;
 }
 
-const pctStr = (p: number) => (p < 0.1 ? (p * 100).toFixed(1) : String(Math.round(p * 100)));
+const pctStr = (p: number) => (p < 0.001 ? "< 0.1" : p < 0.1 ? (p * 100).toFixed(1) : String(Math.round(p * 100)));
 
 /** Claude explains the rating from our numbers; the template answers when AI is off or fails. */
 export async function comboVerdict(r: LabelledCheck, byId: Map<string, CheckedMatch>, locale: Locale): Promise<{ text: string; source: "claude" | "template" }> {
