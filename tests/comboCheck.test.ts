@@ -44,3 +44,14 @@ test("comboCheck: a 12-leg combo across 12 matches stays consistent", () => {
   assert.equal(r.legs.length, 12);
   assert.ok(r.swap && r.swap.p > r.p);
 });
+
+test("comboCheck: shorter version drops the weakest legs until reasonable", () => {
+  const ms = ["a", "b", "c", "d", "e"].map((id, i) => ({ id, lh: 1.2 + i * 0.2, la: 1.2, legs: [{ kind: "market" as const, key: "1" as const }] }));
+  const r = checkCombo(ms);
+  assert.ok(r.shorter);
+  assert.ok(r.shorter.p > r.p);
+  assert.ok(r.shorter.legs >= 2 && r.shorter.legs < 5);
+  // The weakest match (lowest home strength) goes first.
+  assert.equal(r.shorter.dropped[0].match, "a");
+  assert.equal(checkCombo(ms.slice(0, 2)).shorter, null);
+});

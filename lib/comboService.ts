@@ -1,7 +1,7 @@
 // Server side of "Analyse mon combiné" and of the assistant's tools: loads each match,
 // scores the user's legs with our model and returns labelled results.
 import { provider } from "./data";
-import { checkCombo, type CheckLeg, type CheckMatch, type CheckResult } from "./comboCheck";
+import { checkCombo, marginKeep, type CheckLeg, type CheckMatch, type CheckResult } from "./comboCheck";
 import { LEG_KEYS, type LegKey } from "./combos";
 import type { Prediction } from "./engine";
 import { translate, type Locale } from "./i18n";
@@ -41,11 +41,14 @@ export interface CheckedMatch {
   P: Prediction;
 }
 
-export interface LabelledCheck extends Omit<CheckResult, "legs" | "weakest" | "swap"> {
+export interface LabelledCheck extends Omit<CheckResult, "legs" | "weakest" | "swap" | "shorter"> {
   matches: Omit<CheckedMatch, "P">[];
   legs: { match: string; label: string; p: number; leg: CheckLeg }[];
   weakest: { match: string; label: string; p: number } | null;
   swap: { match: string; from: string; to: string | null; toKey: LegKey | null; p: number } | null;
+  shorter: { dropped: { match: string; label: string; p: number }[]; p: number; legs: number } | null;
+  /** Share of the stake given back on average at typical bookmaker odds (margins multiply). */
+  keep: number;
 }
 
 export function legLabel(leg: CheckLeg, P: Prediction, locale: Locale) {
@@ -108,6 +111,8 @@ export async function checkLegs(inputs: LegInput[], locale: Locale): Promise<{ r
             p: r.swap.p,
           }
         : null,
+      shorter: r.shorter ? { dropped: r.shorter.dropped.map((d) => ({ match: d.match, label: lab(d.match, d.leg), p: d.p })), p: r.shorter.p, legs: r.shorter.legs } : null,
+      keep: marginKeep(r.legs.length),
     },
   };
 }

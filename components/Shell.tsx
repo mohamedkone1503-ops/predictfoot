@@ -52,6 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const nav: [string, keyof typeof Icon, string][] = [
     ["/", "chart", t("matches")],
     ["/combo", "combo", t("nav_combo")],
+    ["/carnet", "book", t("nav_betlog")],
     ["/competitions", "cup", t("competitions")],
     ["/history", "hist", t("history")],
     ["/pricing", "card", t("pricing")],

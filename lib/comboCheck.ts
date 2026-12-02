@@ -35,6 +35,21 @@ export interface Swap {
   p: number; // combo chance after the change
 }
 
+/** Usual bookmaker margin per selection (about 5 %). On a combo the margins multiply. */
+export const BOOK_MARGIN = 0.05;
+
+/** Share of the stake a bettor gets back on average at typical bookmaker odds: 0.95^n. */
+export const marginKeep = (legs: number, margin = BOOK_MARGIN) => Math.pow(1 - margin, legs);
+
+/** Value of a bookmaker price: average gain per 1 staked (above 0 = the price beats our chance). */
+export const valueOf = (p: number, odds: number) => p * odds - 1;
+
+export interface Shorter {
+  dropped: LegScore[];
+  p: number;
+  legs: number;
+}
+
 export interface CheckResult {
   p: number;
   fair: number;
@@ -43,6 +58,8 @@ export interface CheckResult {
   legs: LegScore[];
   weakest: LegScore | null;
   swap: Swap | null;
+  /** The best shorter version: the weakest legs removed one by one until the combo is reasonable. */
+  shorter: Shorter | null;
 }
 
 /** A safer leg in the same spirit (double chance instead of a win, a lower goals line...). */
@@ -115,5 +132,32 @@ export function checkCombo(matches: CheckMatch[]): CheckResult {
     if (!swap && best > p + 1e-9) swap = { match: ms[i].id, from, to: null, p: best };
   }
 
-  return { p, fair: p > 0 ? 1 / p : Infinity, tier: riskTier(p), score: Math.round(p * 100), legs, weakest, swap };
+  return { p, fair: p > 0 ? 1 / p : Infinity, tier: riskTier(p), score: Math.round(p * 100), legs, weakest, swap, shorter: shorterVersion(ms, legs) };
+}
+
+/**
+ * Removes, one at a time, the leg whose removal raises the chance most, until the combo
+ * reaches 50 % or only 2 legs are left. Only offered for combos of 3 legs or more.
+ */
+function shorterVersion(ms: CheckMatch[], scores: LegScore[]): Shorter | null {
+  let cur = ms.map((m) => ({ ...m, legs: [...m.legs] }));
+  const count = () => cur.reduce((n, m) => n + m.legs.length, 0);
+  if (count() < 3) return null;
+  const dropped: LegScore[] = [];
+  let p = comboChance(cur);
+  while (count() > 2 && p < 0.5) {
+    let best = -1;
+    let at: [number, number] = [-1, -1];
+    cur.forEach((m, i) =>
+      m.legs.forEach((_, j) => {
+        const q = comboChance(cur.map((x, k) => (k === i ? { ...x, legs: x.legs.filter((__, n) => n !== j) } : x)));
+        if (q > best) { best = q; at = [i, j]; }
+      }),
+    );
+    const leg = cur[at[0]].legs[at[1]];
+    dropped.push(scores.find((s) => s.leg === leg)!);
+    cur = cur.map((x, k) => (k === at[0] ? { ...x, legs: x.legs.filter((_, n) => n !== at[1]) } : x));
+    p = best;
+  }
+  return dropped.length ? { dropped, p, legs: count() } : null;
 }

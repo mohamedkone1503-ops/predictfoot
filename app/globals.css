@@ -509,3 +509,54 @@ body:has(.chat-fab) .ai-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 /* .btn.primary is position:relative (for its sheen); the floating buttons must stay fixed. */
 .btn.chat-fab,.btn.ai-fab{position:fixed}
+
+/* ---------- "La vérité du combiné" ---------- */
+.cc-truth{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.05)}
+.ct-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px}
+.ct-bar i{background:linear-gradient(90deg,var(--accent),var(--accent-2));transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) both}
+.ct-bar em{background:repeating-linear-gradient(45deg,#f87171 0 6px,#dc2626 6px 12px)}
+.ct-legend{display:flex;justify-content:space-between;font-size:11.5px;margin-top:4px}
+.ct-odds{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+.ct-odds input{width:110px;padding:9px 10px;border-radius:10px;background:#050a17;border:1px solid var(--line-2);color:var(--fg);font-size:15px}
+.ct-value{margin:8px 0 0;font-size:13.5px;padding:8px 10px;border-radius:10px}
+.ct-value.good{background:rgba(52,211,153,.1);color:#6ee7b7}
+.ct-value.bad{background:rgba(248,113,113,.1);color:#fca5a5}
+
+/* ---------- bet log ("carnet de paris") ---------- */
+.pos{color:#6ee7b7}.neg{color:#fca5a5}
+.bl-budget .seg{margin-bottom:0}
+.bl-budget.warn{border-color:rgba(251,191,36,.55)}
+.bl-budget.over{border-color:rgba(248,113,113,.6);box-shadow:0 0 0 1px rgba(248,113,113,.2),0 18px 50px -30px #f87171}
+.bl-spent{margin:12px 0 8px;font-size:14px}
+.bl-spent b{font-family:var(--font-display);font-size:24px}
+.bl-bar{height:10px}
+.bl-bar.warn>i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.bl-bar.over>i{background:linear-gradient(90deg,#dc2626,#f87171)}
+.bl-alert{margin:10px 0 0;padding:9px 12px;border-radius:10px;font-size:13.5px}
+.bl-alert.warn{background:rgba(251,191,36,.1);color:#fde68a}
+.bl-alert.over{background:rgba(248,113,113,.12);color:#fecaca;animation:pulse 2s infinite}
+.bl-row,.bl-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.bl-row input,.bl-form input,.bl-paste textarea{padding:11px 12px;border-radius:10px;background:#050a17;border:1px solid var(--line-2);color:var(--fg);font-size:14px;min-width:0}
+.bl-row input{flex:1;max-width:220px}
+.bl-form input{flex:1 1 110px}
+.bl-form .bl-label{flex:3 1 260px}
+.bl-paste{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.bl-paste textarea{width:100%;resize:vertical;font-family:inherit}
+.bl-paste .btn{align-self:flex-start}
+.bl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.bl-stats .card{padding:14px;display:flex;flex-direction:column;gap:4px;animation:rise .4s both}
+.bl-stats .card:nth-child(2){animation-delay:.06s}.bl-stats .card:nth-child(3){animation-delay:.12s}.bl-stats .card:nth-child(4){animation-delay:.18s}
+.bl-stats b{font-family:var(--font-display);font-size:22px}
+.bl-stats small{font-size:11.5px}
+@media (max-width:720px){.bl-stats{grid-template-columns:repeat(2,1fr)}}
+.bl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bl-bet{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;border-left-width:3px}
+.bl-bet b{display:block;font-size:13.5px;overflow-wrap:anywhere}
+.bl-bet small{display:block;font-size:12px;margin-top:2px}
+.bl-bet.won{border-left-color:#34d399;background:rgba(52,211,153,.05)}
+.bl-bet.lost{border-left-color:#f87171;background:rgba(248,113,113,.04)}
+.bl-bet.void{border-left-color:#94a3b8}
+.bl-bet.pending{border-left-color:var(--accent-2)}
+.seg.sm{margin:0}.seg.sm button{padding:5px 9px;font-size:13px}
+.bl-bet.won .seg button.on{background:rgba(52,211,153,.25)}
+.bl-bet.lost .seg button.on{background:rgba(248,113,113,.25)}

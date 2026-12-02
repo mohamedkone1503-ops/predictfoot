@@ -10,6 +10,7 @@ import { predictFor, weekPicks } from "./service";
 import { checkLegs, isLegKey, MAX_LEGS, scorersFor, type CheckedMatch, type LabelledCheck, type LegInput } from "./comboService";
 import { LEG_KEYS } from "./combos";
 import { compLabel } from "./http";
+import type { ParsedCoupon } from "./betlog";
 
 type Tool = Anthropic.Beta.Messages.BetaToolUnion;
 
@@ -139,6 +140,8 @@ async function comboTool(input: { legs?: unknown }, locale: Locale) {
       legs: r.legs.map((l) => ({ leg: l.label, alone_pct: pct(l.p) })),
       weakest_leg: r.weakest?.label ?? null,
       safer_change: r.swap ? { replace: r.swap.from, with: r.swap.to ?? "remove it", new_chance_pct: +(r.swap.p * 100).toFixed(1) } : null,
+      bookmaker_margin: { per_leg_pct: 5, average_return_pct_of_stake: Math.round(r.keep * 100) },
+      best_shorter_version: r.shorter ? { remove: r.shorter.dropped.map((d) => d.label), new_chance_pct: +(r.shorter.p * 100).toFixed(1) } : null,
     };
   } catch (e) {
     return { error: e instanceof Error && e.message === "unknown_scorer" ? "player not found among this match's likely scorers" : "could not score this combo" };
@@ -221,6 +224,8 @@ export function templateVerdict(r: LabelledCheck, locale: Locale) {
   let s = translate(locale, "cc_v_main", { tier, p: pctStr(r.p), n: r.legs.length });
   if (r.weakest) s += " " + translate(locale, "cc_v_weak", { leg: r.weakest.label, p: pctStr(r.weakest.p) });
   if (r.swap) s += " " + translate(locale, r.swap.to ? "cc_v_swap" : "cc_v_drop", { from: r.swap.from, to: r.swap.to ?? "", p: pctStr(r.swap.p) });
+  if (r.legs.length >= 3) s += " " + translate(locale, "cc_v_margin", { k: Math.round(r.keep * 100) });
+  if (r.shorter) s += " " + translate(locale, "cc_v_short", { n: r.shorter.legs, p: pctStr(r.shorter.p) });
   return s;
 }
 
@@ -236,6 +241,8 @@ export async function comboVerdict(r: LabelledCheck, byId: Map<string, CheckedMa
     legs: r.legs.map((l) => ({ match: `${byId.get(l.match)!.home.name} vs ${byId.get(l.match)!.away.name}`, leg: l.label, alone_pct: pct(l.p) })),
     weakest_leg: r.weakest?.label ?? null,
     safer_change: r.swap ? { replace: r.swap.from, with: r.swap.to ?? "remove it", new_chance_pct: +(r.swap.p * 100).toFixed(1) } : null,
+    bookmaker_margin: { per_leg_pct: 5, average_return_pct_of_stake: Math.round(r.keep * 100) },
+    best_shorter_version: r.shorter ? { remove: r.shorter.dropped.map((d) => d.label), legs_left: r.shorter.legs, new_chance_pct: +(r.shorter.p * 100).toFixed(1) } : null,
     matches: [...byId.values()].map((m) => {
       const f = matchFacts(m.P, null);
       return { match: f.match, probabilities_pct: f.probabilities_pct, expected_goals: f.expected_goals, form: { home: f.form.home.last5, away: f.form.away.last5 } };
@@ -252,11 +259,11 @@ export async function comboVerdict(r: LabelledCheck, byId: Map<string, CheckedMa
         system: `You rate football combos (accumulators) for PredictFoot users. Reply in ${LANG_NAME[locale]}.
 - Use ONLY the numbers in the facts. Never invent injuries, news or statistics. These are model estimates, not certainties.
 - No stake suggestions, never call a bet sure.
-- Plain text, no markdown, no emojis, 70-120 words.`,
+- Plain text, no markdown, no emojis, 80-140 words.`,
         messages: [
           {
             role: "user",
-            content: `Explain this combo's rating to the user: start with the risk tier and the overall chance, then say which legs weigh most and why (with the match facts), then the safer change if there is one. Leg labels must stay exactly as given.
+            content: `Explain this combo's rating to the user: start with the risk tier and the overall chance, then say which legs weigh most and why (with the match facts), then the safer change if there is one. For 3 legs or more, say plainly what the bookmaker's margin costs (average_return_pct_of_stake: margins multiply with every leg), and mention best_shorter_version when there is one. Leg labels must stay exactly as given.
 
 Facts:
 ${JSON.stringify(facts)}`,
@@ -270,5 +277,50 @@ ${JSON.stringify(facts)}`,
   } catch (err) {
     console.error("[ai] combo verdict failed:", err instanceof Error ? err.message : err);
     return fallback;
+  }
+}
+
+/* ---------- bet log: reading a pasted bet slip ---------- */
+
+/** Extracts the selections, total odds and stake of a pasted bet slip. Null when AI is off or unsure. */
+export async function parseCouponAI(text: string): Promise<ParsedCoupon | null> {
+  if (!aiEnabled()) return null;
+  try {
+    const res = await anthropic().beta.messages.create(
+      {
+        model: MODEL,
+        max_tokens: 2000,
+        betas: BETAS,
+        fallbacks: "default",
+        output_config: {
+          effort: "low",
+          format: {
+            type: "json_schema",
+            schema: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                legs: { type: "array", items: { type: "string" }, description: "One short line per selection: match and bet, e.g. 'PSG - Marseille : victoire PSG (1.65)'." },
+                total_odds: { type: ["number", "null"], description: "Total odds of the slip; the product of the selection odds if no total is shown; null if unknown." },
+                stake: { type: ["number", "null"], description: "Amount staked, as a number without currency; null if not shown." },
+              },
+              required: ["legs", "total_odds", "stake"],
+            },
+          },
+        },
+        system: "You read football bet slips pasted by users (any bookmaker, any language). Extract only what is written; never guess a number that is not on the slip, except the total odds as the product of the selection odds.",
+        messages: [{ role: "user", content: `Bet slip:\n<<<\n${text}\n>>>` }],
+      },
+      { timeout: 25_000 },
+    );
+    const raw = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    const j = JSON.parse(raw) as { legs: string[]; total_odds: number | null; stake: number | null };
+    const legs = (j.legs ?? []).map((l) => String(l).slice(0, 120)).slice(0, 20);
+    if (!legs.length) return null;
+    const label = legs.length === 1 ? legs[0] : `Combiné ${legs.length} sélections : ${legs.join(" · ")}`;
+    return { label: label.slice(0, 300), legs, odds: j.total_odds && j.total_odds >= 1 ? +j.total_odds.toFixed(2) : null, stake: j.stake && j.stake > 0 ? j.stake : null };
+  } catch (err) {
+    console.error("[ai] coupon parse failed:", err instanceof Error ? err.message : err);
+    return null;
   }
 }

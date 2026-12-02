@@ -18,6 +18,7 @@ export const Icon: Record<string, (p?: { size?: number }) => ReactElement> = {
   chat: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.3A8 8 0 1 1 21 12z" /></svg>),
   spark: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></svg>),
   combo: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M4 6h10M4 12h16M4 18h12" /><circle cx="18" cy="6" r="2" /><circle cx="20" cy="18" r="2" /></svg>),
+  book: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6" /></svg>),
   menu: ({ size = 20 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M4 7h16M4 12h16M4 17h16" /></svg>),
 };
 
