@@ -80,7 +80,49 @@ function useInView<T extends HTMLElement>() {
   return [ref, seen] as const;
 }
 
-function Phone({ src, alt, className = "", style, children }: { src?: string; alt: string; className?: string; style?: CSSProperties; children?: ReactNode }) {
+type LogoSpot = { k: "t" | "c"; n: string; x: number; y: number; w: number; h: number; bg: string };
+type Logos = { spots: Record<string, LogoSpot[]>; teams: Record<string, string>; comps: Record<string, string> };
+
+/** Official crests / emblems to lay over the phone screenshots (taken in demo mode). */
+function useOfficialLogos() {
+  const [l, setL] = useState<Logos | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const spots: Record<string, LogoSpot[]> = await fetch("/landing/logos.json").then((r) => r.json());
+      const all = Object.values(spots).flat();
+      const t = [...new Set(all.filter((s) => s.k === "t").map((s) => s.n))].join("|");
+      const c = [...new Set(all.filter((s) => s.k === "c").map((s) => s.n))].join("|");
+      const j = await fetch(`/api/landing/logos?t=${encodeURIComponent(t)}&c=${encodeURIComponent(c)}`).then((r) => r.json());
+      if (live) setL({ spots, teams: j.teams ?? {}, comps: j.comps ?? {} });
+    })().catch(() => null);
+    return () => {
+      live = false;
+    };
+  }, []);
+  return l;
+}
+
+/** A screenshot with the official logos placed exactly over the generated ones. */
+function Shot({ name, alt, logos }: { name: string; alt: string; logos: Logos | null }) {
+  const spots = logos?.spots[name] ?? [];
+  return (
+    <div className="lp-shot">
+      <img src={IMG(name)} alt={alt} loading="lazy" />
+      {spots.map((s, i) => {
+        const url = s.k === "t" ? logos!.teams[s.n] : logos!.comps[s.n];
+        if (!url) return null;
+        return (
+          <span key={i} className="lp-logo" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, background: s.bg }}>
+            <img src={url} alt="" loading="lazy" />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function Phone({ shot, logos, alt, className = "", style, children }: { shot?: string; logos?: Logos | null; alt: string; className?: string; style?: CSSProperties; children?: ReactNode }) {
   return (
     <div className={`lp-phone ${className}`} style={style}>
       <div className="lp-phone-screen">
@@ -91,7 +133,7 @@ function Phone({ src, alt, className = "", style, children }: { src?: string; al
             <b />
           </span>
         </div>
-        {children ?? (src && <img src={src} alt={alt} loading="lazy" />)}
+        {children ?? (shot && <Shot name={shot} alt={alt} logos={logos ?? null} />)}
       </div>
     </div>
   );
@@ -243,6 +285,7 @@ export function Landing() {
   const p = useStageProgress(stage);
   const [comps, setComps] = useState<Competition[] | null>(null);
   const [acc, setAcc] = useState<Accuracy | null>(null);
+  const logos = useOfficialLogos();
   const club = useClubs([...FLOAT_CRESTS, { id: "s-psg", name: "Paris Saint-Germain", q: "Paris Saint-Germain" }, { id: "s-om", name: "Olympique de Marseille", q: "Marseille" }]);
   const [allInsights, setAllInsights] = useState(false);
   const [open, setOpen] = useState<number | null>(3);
@@ -343,8 +386,8 @@ export function Landing() {
           </div>
           <Phone alt="Analyse PredictFoot PSG – Marseille" className="lp-hero-phone" style={{ transform: `translateY(${(1 - rise) * 22}vh) scale(${0.92 + rise * 0.08})` }}>
             <div className="lp-scroll-shot" style={{ transform: `translateY(${-scroll * 82}%)` }}>
-              <img src={IMG("analyse")} alt="Écran d'analyse de match PredictFoot" />
-              <img src={IMG("resultat-long")} alt="Résultat d'une analyse PredictFoot" />
+              <Shot name="analyse" alt="Écran d'analyse de match PredictFoot" logos={logos} />
+              <Shot name="resultat-long" alt="Résultat d'une analyse PredictFoot" logos={logos} />
             </div>
           </Phone>
         </div>
@@ -458,7 +501,7 @@ export function Landing() {
           <ReadyPill />
         </div>
         <div className="lp-split-phone" data-reveal>
-          <Phone src={IMG("competitions")} alt="Liste des compétitions dans PredictFoot" />
+          <Phone shot="competitions" logos={logos} alt="Liste des compétitions dans PredictFoot" />
         </div>
       </section>
 
@@ -486,7 +529,7 @@ export function Landing() {
             </div>
             <div className="lp-row-phone" data-reveal>
               <span className="lp-glow" aria-hidden="true" />
-              <Phone src={IMG(m.img)} alt={m.title} className={i % 2 ? "tilt-l" : "tilt-r"} />
+              <Phone shot={m.img} logos={logos} alt={m.title} className={i % 2 ? "tilt-l" : "tilt-r"} />
             </div>
           </div>
         ))}
