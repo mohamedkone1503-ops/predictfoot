@@ -24,6 +24,21 @@ Analyse IA de matchs de football : probabilités 1N2, score probable, buts atten
   - Claude n'utilise que les chiffres calculés par notre modèle.
   - Sans `ANTHROPIC_API_KEY`, les textes viennent de modèles rédigés à l'avance.
 
+## Scanner IA (`/combo/scan`)
+
+Photo, image importée ou combiné saisi → lecture → **vérification par l'utilisateur** → analyse. Services séparés dans `lib/scan/` :
+
+| Étape | Fichier | Rôle |
+| --- | --- | --- |
+| Reconnaissance du ticket | `reader.ts`, `coupon.ts` | Claude (vision) transcrit le coupon en JSON ; rien n'est complété ni calculé, les valeurs illisibles restent `null`. |
+| Identification des matchs | `identify.ts` | Recherche des équipes et du prochain match dans football-data / API-Football ; statut `ok`, `à confirmer` ou `à corriger`. |
+| Moteur statistique | `stats.ts` + `lib/engine.ts` | Bilans réels du pari sur les 10 derniers matchs, domicile/extérieur, face-à-face ; probabilités du modèle de Poisson. |
+| Évaluation des risques | `risk.ts` | Règles fixes et documentées (seuils 65 % / 45 %, données fragiles, signaux contradictoires, combiné 50 % / 25 %). |
+| Recommandations | `recommend.ts` | Alternatives plus sûres **vérifiées sur des matchs réels**, versions prudente / équilibrée / audacieuse. |
+| Agent IA | `agent.ts` | Claude rédige le verdict à partir des seuls chiffres calculés (modèle de secours sans IA). |
+
+Probabilité du combiné : les paris d'un même match sont calculés ensemble sur la grille des scores (corrélation), les matchs différents se multiplient. Si une sélection n'est pas analysable, le chiffre affiché est un plafond et le risque devient « données insuffisantes ». Sécurité : formats JPG/PNG/WEBP vérifiés sur les octets, image réduite dans le navigateur (≤ 2000 px), 4 Mo max côté serveur, lecture mise en cache par empreinte, abonnés uniquement, une analyse du quota du jour par coupon, limite de débit par utilisateur.
+
 ## Lancer en local
 
 ```bash

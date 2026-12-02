@@ -65,6 +65,9 @@ function grid(lh: number, la: number): number[][] {
 
 export const LEG_KEYS = Object.keys(LEGS) as LegKey[];
 
+/** Whether a leg wins for a given final score (home goals, away goals). */
+export const legWins = (key: LegKey, h: number, a: number) => LEGS[key](h, a);
+
 /** Exact chance that every leg of one match comes in together, from the score grid. */
 export const jointChance = (lh: number, la: number, keys: LegKey[]) => prob(grid(lh, la), keys);
 
