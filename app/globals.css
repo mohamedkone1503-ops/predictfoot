@@ -282,3 +282,180 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .hist-item:hover{border-color:var(--accent)}
 .hist-item .t1{color:var(--accent-2);font-weight:600}
 .hist-item .t2{color:#c4b5fd;font-weight:600}
+
+/* ---- Motion: short, purposeful animations (all switched off by the reduced-motion rule above) ---- */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,.5)}50%{box-shadow:0 0 0 6px rgba(56,189,248,0)}}
+@keyframes shine{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(220%) skewX(-20deg)}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 rgba(56,189,248,0))}50%{filter:drop-shadow(0 0 10px rgba(56,189,248,.55))}}
+
+/* 6. Page changes */
+.page-in{animation:fadein .35s ease both}
+
+/* 1. Analysis in progress */
+.progress-card .ring{animation:glow 2s ease-in-out infinite}
+.ring .ball{position:absolute;left:50%;top:50%;font-size:46px;opacity:.12;animation:spin 3s linear infinite;pointer-events:none}
+.steps{list-style:none;margin:10px auto 14px;padding:0;max-width:380px;text-align:left;display:grid;gap:7px;font-size:13px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--faint);transition:color .3s}
+.steps li.done{color:var(--muted)}
+.steps li.now{color:var(--fg);font-weight:600}
+.steps .dot{width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:11px}
+.steps li.done .dot{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:0;color:var(--accent-ink);animation:pop .35s ease both}
+.steps li.now .dot{border-color:var(--accent-2);animation:pulse 1.2s ease-in-out infinite}
+.bar.live>i{transition:width .4s ease;position:relative;overflow:hidden}
+.bar.live>i::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 1.4s linear infinite}
+
+/* 2. Results arrive in a cascade, bars fill up */
+#result>*{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+#result>*:nth-child(2){animation-delay:.07s}#result>*:nth-child(3){animation-delay:.14s}#result>*:nth-child(4){animation-delay:.21s}
+#result>*:nth-child(5){animation-delay:.28s}#result>*:nth-child(n+6){animation-delay:.35s}
+.prob{animation:pop .45s ease both}.prob:nth-child(2){animation-delay:.08s}.prob:nth-child(3){animation-delay:.16s}
+.bar>i,.cmp-bar.right i,.mini1x2 i{transform-origin:left;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+.cmp-bar.left i{transform-origin:right;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+.bar.live>i{animation:none}
+
+/* 3. Hover and tap */
+.fx,.wk,.btn,.subcard,.plans>*{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,filter .18s ease}
+.fx:hover,.wk:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:0 10px 24px -14px rgba(56,189,248,.45)}
+.btn:active,.fx:active,.wk:active{transform:scale(.97)}
+.btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px -10px rgba(56,189,248,.7)}
+
+/* 4. Paywall: a light sheen over the blurred content and the unlock button */
+.lock-wrap .blurred{position:relative;overflow:hidden}
+.lock-wrap .blurred::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(148,178,255,.10),transparent);animation:shine 3.2s ease-in-out infinite;pointer-events:none}
+.lock-box{animation:rise .5s ease both}
+.lock-box .btn.primary{position:relative;overflow:hidden}
+.lock-box .btn.primary::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 2.6s ease-in-out infinite}
+
+/* 5. Cup bracket: rounds appear left to right, the likely winner glows */
+.bracket .round{animation:rise .5s ease both}
+.bracket .round:nth-child(2){animation-delay:.1s}.bracket .round:nth-child(3){animation-delay:.2s}.bracket .round:nth-child(4){animation-delay:.3s}
+.bracket .round:nth-child(5){animation-delay:.4s}.bracket .round:nth-child(n+6){animation-delay:.5s}
+.bracket .fav{border-radius:8px;background:rgba(56,189,248,.08);box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
+img.crest{object-fit:contain}
+small .crest,.meta .crest{display:inline-block;vertical-align:-3px}
+
+/* ---- "Living" layer: ambient, continuous motion ---- */
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(12vw,8vh) scale(1.15)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-10vw,12vh) scale(.9)}}
+@keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(6vw,-10vh)}}
+@keyframes stars{from{background-position:0 0,0 0}to{background-position:0 -600px,0 -300px}}
+@keyframes textflow{to{background-position:200% center}}
+@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+@keyframes logoglow{0%,100%{filter:drop-shadow(0 0 0 rgba(56,189,248,0))}50%{filter:drop-shadow(0 0 12px rgba(56,189,248,.7))}}
+@keyframes borderflow{to{--ang:360deg}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes revealIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ambient i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.30}
+.ambient i:nth-child(1){left:-12vmax;top:-14vmax;background:radial-gradient(circle,#3b82f6,transparent 65%);animation:drift1 18s ease-in-out infinite}
+.ambient i:nth-child(2){right:-14vmax;top:20vh;background:radial-gradient(circle,#38bdf8,transparent 65%);animation:drift2 22s ease-in-out infinite}
+.ambient i:nth-child(3){left:30vw;bottom:-20vmax;background:radial-gradient(circle,#6366f1,transparent 65%);opacity:.22;animation:drift3 26s ease-in-out infinite}
+.ambient b{position:absolute;inset:-600px 0 0;background-image:radial-gradient(1.5px 1.5px at 20% 30%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 70% 80%,rgba(148,178,255,.6),transparent);background-size:240px 300px,180px 150px;opacity:.35;animation:stars 60s linear infinite}
+.shell{position:relative;z-index:1}
+
+/* Titles with a flowing gradient */
+.page-head h1{background:linear-gradient(90deg,#eaf0ff,#38bdf8,#3b82f6,#eaf0ff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:textflow 6s linear infinite}
+
+/* Logo breathes */
+.brand svg,.brand img,.topbar .brand svg{animation:logoglow 3s ease-in-out infinite}
+
+/* Primary buttons: a sheen passes every few seconds */
+.btn.primary{position:relative;overflow:hidden}
+.btn.primary::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-120%) skewX(-20deg);animation:shine 4s ease-in-out infinite}
+
+/* Active nav item glows */
+.nav a.on{box-shadow:0 0 0 0 rgba(56,189,248,.0);animation:pulse 2.4s ease-in-out infinite}
+
+/* Cards: rotating light border on hover, gentle lift */
+.card{position:relative;transition:transform .25s ease,box-shadow .25s ease}
+.card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--ang),transparent 0 70%,rgba(56,189,248,.9) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none;animation:borderflow 3s linear infinite}
+.card:hover::before{opacity:1}
+.card:hover{box-shadow:0 18px 40px -24px rgba(56,189,248,.45)}
+
+/* Crests float a little */
+.crest-big .crest,.match-head .crest{animation:float 3.5s ease-in-out infinite}
+.fx:hover .crest,.wk:hover .crest,.comp-item:hover .crest{transform:scale(1.12) rotate(-4deg);transition:transform .2s}
+
+/* Lists come in one after another */
+.comp-item,.wk,.fx{animation:revealIn .5s cubic-bezier(.2,.7,.2,1) both}
+.comp-item:nth-child(2),.wk:nth-of-type(2),.fx:nth-child(2){animation-delay:.05s}
+.comp-item:nth-child(3),.wk:nth-of-type(3),.fx:nth-child(3){animation-delay:.1s}
+.comp-item:nth-child(4),.wk:nth-of-type(4),.fx:nth-child(4){animation-delay:.15s}
+.comp-item:nth-child(5),.wk:nth-of-type(5),.fx:nth-child(5){animation-delay:.2s}
+.comp-item:nth-child(n+6),.wk:nth-of-type(n+6),.fx:nth-child(n+6){animation-delay:.25s}
+
+/* Cards reveal as you scroll (browsers that support scroll-driven animations) */
+@supports (animation-timeline:view()){
+  .main .card{animation:revealIn linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+}
+
+/* Live ticker of this week's matches */
+.ticker{position:relative;overflow:hidden;margin:-6px 0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(14,23,48,.6);-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ticker-track{display:flex;width:max-content;animation:marquee 40s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.tick{display:flex;align-items:center;gap:7px;padding:9px 18px;white-space:nowrap;background:none;border:0;border-right:1px solid var(--line);color:var(--fg);font-size:13px}
+.tick .vsx{color:var(--faint);font-size:11px}
+.tick b{color:var(--accent-2);font-weight:600;font-size:12px;margin-left:6px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--win);box-shadow:0 0 8px var(--win);animation:blink 1.4s ease-in-out infinite}
+
+/* ---- "Wow" layer ---- */
+@keyframes slideL{0%{opacity:0;transform:translateX(-60vw) rotate(-25deg) scale(.6)}70%{opacity:1;transform:translateX(8px) rotate(4deg) scale(1.08)}100%{transform:none}}
+@keyframes slideR{0%{opacity:0;transform:translateX(60vw) rotate(25deg) scale(.6)}70%{opacity:1;transform:translateX(-8px) rotate(-4deg) scale(1.08)}100%{transform:none}}
+@keyframes clash{0%,55%{opacity:0;transform:scale(.2) rotate(-20deg)}70%{opacity:1;transform:scale(1.6) rotate(6deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes flash{0%,55%{opacity:0;transform:scale(.2)}68%{opacity:.9;transform:scale(1.4)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes sweep{0%{transform:translateX(-140%) skewX(-18deg);opacity:0}20%{opacity:1}100%{transform:translateX(260%) skewX(-18deg);opacity:0}}
+@keyframes favglow{0%,100%{filter:drop-shadow(0 0 6px rgba(56,189,248,.5))}50%{filter:drop-shadow(0 0 22px rgba(56,189,248,.95))}}
+@keyframes gaugefill{from{stroke-dashoffset:100}}
+@keyframes drop{0%{opacity:0;transform:translateY(-30px) scale(.6)}60%{opacity:1;transform:translateY(4px) scale(1.05)}80%{transform:translateY(-2px)}100%{transform:none}}
+@keyframes fall{0%{transform:translate(0,-20px) rotate(0);opacity:1}100%{transform:translate(var(--dx),420px) rotate(var(--rot));opacity:0}}
+
+/* 1. Result reveal: crests clash in the middle under a sweeping spotlight */
+.vs-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:22px 14px;border-radius:var(--r);border:1px solid var(--line);background:radial-gradient(60% 120% at 50% 0%,rgba(56,189,248,.16),transparent 70%),linear-gradient(180deg,var(--panel),var(--bg-2))}
+.vs-hero .vs-side{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-family:var(--font-display);font-size:15px}
+.vs-hero .vs-side.h{animation:slideL .9s cubic-bezier(.2,.8,.2,1) both}
+.vs-hero .vs-side.a{animation:slideR .9s cubic-bezier(.2,.8,.2,1) both}
+.vs-hero .vs{position:relative;display:grid;place-items:center;width:56px;height:56px}
+.vs-hero .vs i{font-style:normal;font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--accent-2);text-shadow:0 0 18px rgba(56,189,248,.9);animation:clash 1.1s ease both}
+.vs-hero .vs::before{content:"";position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(56,189,248,.5) 30%,transparent 65%);animation:flash 1.1s ease-out both}
+.vs-hero .spot{position:absolute;top:-20%;bottom:-20%;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:sweep 1.6s .5s ease-out both;pointer-events:none}
+.vs-hero.fav-h .vs-side.h .crest,.vs-hero.fav-a .vs-side.a .crest{animation:favglow 2.2s 1.1s ease-in-out infinite}
+.vs-hero.fav-h .vs-side.h b,.vs-hero.fav-a .vs-side.a b{color:var(--accent-2)}
+
+/* 2. Circular gauges for 1-N-2 */
+.gauge{position:relative;display:block;width:84px;height:84px;margin:0 auto 6px}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:6}
+.gauge .g-bg{stroke:rgba(148,178,255,.12)}
+.gauge .g-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p));animation:gaugefill 1.2s cubic-bezier(.2,.7,.2,1) both}
+.prob.top .gauge .g-fg{stroke:var(--accent-2);filter:drop-shadow(0 0 6px rgba(56,189,248,.8))}
+.gauge b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px!important}
+@media (max-width:560px){.gauge{width:66px;height:66px}.gauge b{font-size:16px!important}}
+
+/* 3. 3D tilt with holographic sheen */
+.prob,.wk,.comp-item,.subcard,.plans>*,.tilt{transform-style:preserve-3d}
+.tilting{transform:perspective(700px) rotateX(var(--rx,0)) rotateY(var(--ry,0)) translateY(-2px)!important;transition:transform .08s linear!important;position:relative}
+.tilting::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.16),transparent 45%),linear-gradient(115deg,transparent 30%,rgba(56,189,248,.10) 45%,rgba(167,139,250,.10) 55%,transparent 70%);mix-blend-mode:screen}
+
+/* 4. Confetti burst */
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5;border-radius:inherit}
+.confetti i{position:absolute;top:-10px;width:7px;height:12px;border-radius:2px;animation:fall 2.6s cubic-bezier(.25,.6,.4,1) both}
+
+/* 5. Recent form badges drop in like tokens */
+.form-dots .fd{animation:drop .5s cubic-bezier(.3,.8,.3,1.2) both}
+.form-dots .fd:nth-child(2){animation-delay:.08s}.form-dots .fd:nth-child(3){animation-delay:.16s}.form-dots .fd:nth-child(4){animation-delay:.24s}.form-dots .fd:nth-child(5){animation-delay:.32s}
+
+/* Week list: filters + scrollable day groups */
+.week-filter{margin:4px 0 10px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+.week-filter button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.week-filter button.on{border-color:var(--accent-2);background:var(--accent-soft);color:var(--fg)}
+.week-scroll{max-height:620px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(148,178,255,.3) transparent;-webkit-mask:linear-gradient(180deg,#000 92%,transparent);mask:linear-gradient(180deg,#000 92%,transparent);padding-bottom:30px}
+.day-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:8px 4px;margin-top:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-2);background:linear-gradient(180deg,var(--bg-2) 70%,transparent)}
+.day-head span{font-size:11px;color:var(--faint);font-weight:600}

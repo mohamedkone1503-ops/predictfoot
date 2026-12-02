@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useApp } from "./App";
-import { Crest } from "./Crest";
+import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
+import { Confetti } from "./Confetti";
 import { compLabel, fmtTime } from "./format";
 import { LOCALE_TAG, pct } from "@/lib/i18n";
 import { PLANS } from "@/lib/plans";
@@ -56,8 +57,9 @@ export function DayCombos({ onPick }: { onPick: (homeId: string, awayId: string)
   if (!data) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">…</p></section>;
   if (!data.length) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">{t("dc_none")}</p></section>;
   return (
-    <section className="card" style={{ marginTop: 14 }}>
+    <section className="card" style={{ marginTop: 14, position: "relative" }}>
       {title}
+      {data[0] && data[0].p > 0.75 && <Confetti id={`combo-${day}`} />}
       <div className="col" style={{ gap: 10 }}>
         {data.map((c, i) => (
           <div className="subcard" key={c.size}>
@@ -71,7 +73,7 @@ export function DayCombos({ onPick }: { onPick: (homeId: string, awayId: string)
                 <button key={l.matchId} className="kv" style={{ width: "100%", background: "none", border: 0, color: "inherit", textAlign: "left", cursor: "pointer", padding: "6px 0" }} onClick={() => onPick(m.home.id, m.away.id)}>
                   <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                     <span className="row" style={{ gap: 6 }}><Crest team={m.home} size={16} />{m.home.name} – {m.away.name}<Crest team={m.away} size={16} /></span>
-                    <small className="faint">{compLabel(locale, m.comp)} · {fmtTime(locale, m.fixture.date)} · <b style={{ color: "var(--fg)" }}>{t(`cb_${l.key}`, { h: m.home.name, a: m.away.name })}</b></small>
+                    <small className="faint"><CompBadge comp={m.comp} size={14} /> {compLabel(locale, m.comp)} · {fmtTime(locale, m.fixture.date)} · <b style={{ color: "var(--fg)" }}>{t(`cb_${l.key}`, { h: m.home.name, a: m.away.name })}</b></small>
                   </span>
                   <span className="num faint">{pct(l.p)}%</span>
                 </button>

@@ -2,12 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useApp, type HistoryItem } from "./App";
-import { Crest } from "./Crest";
+import { CompBadge, Crest } from "./Crest";
 import { TeamField } from "./TeamField";
 import { Result } from "./Result";
 import { DayCombos } from "./DayCombos";
 import { compLabel, fmtDate, fmtTime } from "./format";
-import { pct } from "@/lib/i18n";
+import { LOCALE_TAG, pct } from "@/lib/i18n";
 import type { Competition, Fixture, Team } from "@/lib/types";
 
 type Pick = { fixture: Fixture; home: Team; away: Team; comp: Competition; pr: [number, number, number] };
@@ -25,6 +25,7 @@ export function AnalyzeView() {
   const [progress, setProgress] = useState(0);
   const [cur, setCur] = useState<Current | null>(null);
   const [week, setWeek] = useState<Pick[] | null>(null);
+  const [weekComp, setWeekComp] = useState<string | null>(null);
   const [upcoming, setUpcoming] = useState<{ fixtures: Fixture[]; teams: Team[] } | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -123,6 +124,16 @@ export function AnalyzeView() {
   const steps = ["st1", "st2", "st3", "st4", "st5"];
   const C = 2 * Math.PI * 42;
   const byId = Object.fromEntries((upcoming?.teams ?? []).map((x) => [x.id, x]));
+  const weekComps = week ? [...new Map(week.map((w) => [w.comp.id, w.comp])).values()] : [];
+  const shownWeek = (week ?? []).filter((w) => !weekComp || w.comp.id === weekComp);
+  // Group by Paris calendar day, in date order.
+  const weekDays = Object.entries(
+    shownWeek.reduce<Record<string, Pick[]>>((g, w) => {
+      const k = new Date(w.fixture.date).toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+      (g[k] ??= []).push(w);
+      return g;
+    }, {}),
+  );
 
   return (
     <div className="col">
@@ -131,6 +142,19 @@ export function AnalyzeView() {
         <p>{t("an_sub")}</p>
         <div className="sub">{t("an_ai")}</div>
       </header>
+      {week && week.length > 0 && (
+        <div className="ticker" aria-hidden="true">
+          <div className="ticker-track">
+            {[...week.slice(0, 12), ...week.slice(0, 12)].map(({ fixture: f, home: H, away: W, pr: [h, d, a] }, i) => (
+              <button key={f.id + "-" + i} tabIndex={-1} className="tick" onClick={() => { setA(H); setB(W); }}>
+                <span className="live-dot" />
+                <Crest team={H} size={16} />{H.name}<span className="vsx">vs</span>{W.name}<Crest team={W} size={16} />
+                <b className="num">1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <section className="card picker">
         <div className="label" style={{ marginBottom: 10 }}>{t("toAnalyze")}</div>
         <div className="crest-big">{A && <Crest team={A} size={44} />}</div>
@@ -175,11 +199,22 @@ export function AnalyzeView() {
                   <linearGradient id="gr"><stop offset="0" stopColor="#3b82f6" /><stop offset="1" stopColor="#38bdf8" /></linearGradient>
                 </defs>
               </svg>
+              <span className="ball" aria-hidden="true">⚽</span>
               <b className="num">{progress}%</b>
             </div>
             <b>{t("inProgress")}…</b>
-            <p className="muted" style={{ margin: "6px 0 12px" }}>{t(steps[Math.min(4, Math.floor(progress / 20))])}</p>
-            <div className="bar"><i style={{ width: `${progress}%` }} /></div>
+            <ul className="steps">
+              {steps.map((k, i) => {
+                const at = Math.min(4, Math.floor(progress / 20));
+                return (
+                  <li key={k} className={i < at ? "done" : i === at ? "now" : ""}>
+                    <span className="dot" aria-hidden="true">{i < at ? "✓" : ""}</span>
+                    {t(k)}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="bar live"><i style={{ width: `${progress}%` }} /></div>
           </section>
         ) : cur ? (
           <Result
@@ -221,14 +256,29 @@ export function AnalyzeView() {
           <DayCombos onPick={(h, a) => router.push(`/?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           {week && week.length ? (
           <section className="card" style={{ marginTop: 14 }}>
-            <h2 className="sec-title">🗓️ {t("weekPicks")}<small>{t("weekNote")}</small></h2>
-            {week.map(({ fixture: f, home: H, away: W, comp, pr: [h, d, a] }) => (
-              <button key={f.id} className="wk" onClick={() => { setA(H); setB(W); }}>
-                <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /></div>
-                <div className="mini1x2"><i style={{ width: `${h * 100}%` }} /><i style={{ width: `${d * 100}%` }} /><i style={{ width: `${a * 100}%` }} /></div>
-                <div className="meta num"><span>{compLabel(locale, comp)} · {fmtDate(locale, f.date)} {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
-              </button>
-            ))}
+            <h2 className="sec-title">🗓️ {t("weekPicks")}<small>{t("weekCount", { n: shownWeek.length })}</small></h2>
+            <div className="chipsel week-filter">
+              <button className={!weekComp ? "on" : ""} onClick={() => setWeekComp(null)}>{t("allComps")}</button>
+              {weekComps.map((c) => (
+                <button key={c.id} className={weekComp === c.id ? "on" : ""} onClick={() => setWeekComp(c.id)}>
+                  <CompBadge comp={c} size={16} />{compLabel(locale, c)}
+                </button>
+              ))}
+            </div>
+            <div className="week-scroll">
+              {weekDays.map(([day, list]) => (
+                <div key={day}>
+                  <div className="day-head">{new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { weekday: "long", day: "numeric", month: "long" })}<span>{list.length}</span></div>
+                  {list.map(({ fixture: f, home: H, away: W, comp, pr: [h, d, a] }) => (
+                    <button key={f.id} className="wk" onClick={() => { setA(H); setB(W); }}>
+                      <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /></div>
+                      <div className="mini1x2"><i style={{ width: `${h * 100}%` }} /><i style={{ width: `${d * 100}%` }} /><i style={{ width: `${a * 100}%` }} /></div>
+                      <div className="meta num"><span><CompBadge comp={comp} size={14} /> {compLabel(locale, comp)} · {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
           </section>
           ) : null}
           </>

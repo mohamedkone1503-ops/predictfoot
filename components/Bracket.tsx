@@ -26,7 +26,7 @@ export function BracketView({ data, byId, premium, onUnlock }: { data: BracketDa
     const goals = slot.legs.filter((l) => l.hs !== null).reduce((g, l) => g + (l.homeId === s.team ? l.hs! : l.as!), 0);
     const played = slot.legs.some((l) => l.hs !== null);
     return (
-      <div style={{ opacity: lost ? 0.5 : 1 }} title={sure ? undefined : t("bk_likely", { p: pct(s.p) })}>
+      <div className={won || (premium && slot.winner === null && s.win > 0.5) ? "fav" : undefined} style={{ opacity: lost ? 0.5 : 1 }} title={sure ? undefined : t("bk_likely", { p: pct(s.p) })}>
         {tm ? <Crest team={tm} size={16} /> : null}
         <span style={{ overflowWrap: "anywhere", lineHeight: 1.25, fontWeight: won ? 700 : 400, fontStyle: sure ? "normal" : "italic" }}>
           {tm?.name ?? s.team}
