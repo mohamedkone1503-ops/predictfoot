@@ -71,7 +71,7 @@
 .lp-phone.tilt-l{transform:rotate(-3deg)}
 
 /* 2. scrolling phone stage */
-.lp-stage{height:300vh;padding:0!important;margin-top:-18vh}
+.lp-stage{height:175vh;padding:0!important;margin-top:-18vh}
 .lp-sticky{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden}
 .lp-hero-phone{--w:min(330px,74vw);will-change:transform;z-index:2}
 .lp-scroll-shot{will-change:transform}

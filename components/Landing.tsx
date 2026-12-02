@@ -12,7 +12,7 @@ import { useApp } from "./App";
 import { Crest } from "./Crest";
 import { Logo } from "./icons";
 import { TeamField } from "./TeamField";
-import type { Competition } from "@/lib/types";
+import type { Competition, Team } from "@/lib/types";
 
 const IMG = (n: string) => `/landing/${n}.webp`;
 
@@ -128,13 +128,39 @@ function ReadyPill({ label = "ANALYSE PRÊTE" }: { label?: string }) {
 }
 
 const FLOAT_CRESTS = [
-  { id: "psg", name: "Paris Saint-Germain", x: "16%", y: "14%", s: 92, d: 0.35, blur: 2 },
-  { id: "rma", name: "Real Madrid", x: "80%", y: "8%", s: 78, d: 0.6, blur: 0 },
-  { id: "asec", name: "ASEC Mimosas", x: "10%", y: "62%", s: 84, d: 0.8, blur: 0 },
-  { id: "om", name: "Olympique de Marseille", x: "84%", y: "56%", s: 96, d: 0.45, blur: 1 },
-  { id: "raja", name: "Raja Casablanca", x: "70%", y: "86%", s: 60, d: 1, blur: 3 },
-  { id: "fcb", name: "Barcelona", x: "24%", y: "92%", s: 58, d: 1.2, blur: 4 },
+  { id: "psg", name: "Paris Saint-Germain", q: "Paris Saint-Germain", x: "16%", y: "14%", s: 92, d: 0.35, blur: 2 },
+  { id: "rma", name: "Real Madrid", q: "Real Madrid", x: "80%", y: "8%", s: 78, d: 0.6, blur: 0 },
+  { id: "fcb", name: "Barcelona", q: "Barcelona", x: "10%", y: "62%", s: 84, d: 0.8, blur: 0 },
+  { id: "om", name: "Olympique de Marseille", q: "Marseille", x: "84%", y: "56%", s: 96, d: 0.45, blur: 1 },
+  { id: "liv", name: "Liverpool", q: "Liverpool", x: "70%", y: "86%", s: 60, d: 1, blur: 3 },
+  { id: "bay", name: "Bayern München", q: "Bayern", x: "24%", y: "92%", s: 58, d: 1.2, blur: 4 },
 ];
+
+/** Real club crests from our data providers (same as in the app); generated shield as fallback. */
+function useClubs(list: { id: string; name: string; q: string }[]) {
+  const [found, setFound] = useState<Record<string, Team>>({});
+  useEffect(() => {
+    let live = true;
+    Promise.all(
+      list.map((c) =>
+        fetch(`/api/teams/search?q=${encodeURIComponent(c.q)}`)
+          .then((r) => r.json())
+          .then((j) => [c.id, (j.teams as Team[] | undefined)?.find((t) => t.crestUrl) ?? null] as const)
+          .catch(() => [c.id, null] as const),
+      ),
+    ).then((rows) => live && setFound(Object.fromEntries(rows.filter((x) => x[1]).map(([k, t]) => [k, t!]))));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (c: { id: string; name: string }) => found[c.id] ?? { id: `lp-${c.id}`, name: c.name };
+}
+
+type Accuracy = { matches: number; safe: { hits: number; total: number; pct: number | null }; replayed: number; minP: number };
+const fr = (n: number, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+/** Rounds down for "plus de N" claims (1 274 -> 1 000, 23 480 -> 23 000). */
+const floorNice = (n: number) => (n >= 10000 ? Math.floor(n / 1000) * 1000 : n >= 1000 ? Math.floor(n / 500) * 500 : Math.floor(n / 100) * 100);
 
 const INSIGHTS: { tag: string; icon: string; text: string }[] = [
   { tag: "Scénario IA", icon: "📌", text: "Le PSG devrait prendre l'initiative et installer son jeu dans la moitié adverse. Avec 2,3 buts attendus, la pression offensive sera constante." },
@@ -202,9 +228,9 @@ const MORE: { kicker: string; title: string; text: string; bullets: string[]; im
 
 const FAQ: [string, string][] = [
   ["PredictFoot est-il gratuit ?", "Oui, tu peux créer un compte et découvrir les analyses gratuitement. Les offres payantes débloquent les probabilités détaillées, tous les marchés, les combinés et l'assistant IA."],
-  ["Comment fonctionnent les analyses IA ?", "Notre modèle statistique croise la forme, l'attaque, la défense et les confrontations de chaque équipe, puis simule le match. L'IA rédige ensuite les scénarios et les explications à partir de ces chiffres, sans les inventer."],
+  ["Comment fonctionnent les analyses IA ?", "Notre IA a été entraînée sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Elle croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
   ["Est-ce que PredictFoot permet de parier ?", "Non. PredictFoot n'est pas un site de paris : on ne prend aucune mise. On t'aide à comprendre un match et à juger un pari, et le carnet t'aide à garder un budget."],
-  ["Les données sont-elles fiables ?", "Les matchs, classements et statistiques viennent de fournisseurs de données football reconnus et sont mis à jour en continu. Notre bilan est public : tu vois combien de pronostics étaient justes cette semaine."],
+  ["Les données sont-elles fiables ?", "Les matchs, classements et statistiques viennent de fournisseurs de données football reconnus et sont mis à jour en continu. Notre précision est recalculée chaque semaine sur les vrais résultats, et affichée telle quelle en haut de cette page."],
   ["Quelles compétitions sont couvertes ?", "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres."],
   ["Puis-je payer en FCFA ?", "Le carnet de paris fonctionne déjà en euros et en FCFA. Le paiement par Mobile Money arrive bientôt."],
   ["Et le jeu responsable ?", "Un pronostic n'est jamais une certitude. Ne mise que ce que tu peux te permettre de perdre et fixe-toi une limite mensuelle dans le carnet de paris. Les paris sont interdits aux mineurs."],
@@ -216,7 +242,8 @@ export function Landing() {
   const stage = useRef<HTMLElement>(null);
   const p = useStageProgress(stage);
   const [comps, setComps] = useState<Competition[] | null>(null);
-  const [hits, setHits] = useState<{ hits: number; total: number } | null>(null);
+  const [acc, setAcc] = useState<Accuracy | null>(null);
+  const club = useClubs([...FLOAT_CRESTS, { id: "s-psg", name: "Paris Saint-Germain", q: "Paris Saint-Germain" }, { id: "s-om", name: "Olympique de Marseille", q: "Marseille" }]);
   const [allInsights, setAllInsights] = useState(false);
   const [open, setOpen] = useState<number | null>(3);
   const [scoreRef, scoreSeen] = useInView<HTMLDivElement>();
@@ -224,17 +251,17 @@ export function Landing() {
 
   useEffect(() => {
     fetch("/api/competitions/active").then((r) => r.json()).then((j) => setComps(j.competitions ?? []), () => setComps([]));
-    fetch("/api/track").then((r) => r.json()).then((j) => (typeof j?.total === "number" && j.total > 0 ? setHits(j) : null), () => null);
+    fetch("/api/accuracy").then((r) => r.json()).then((j) => (typeof j?.matches === "number" ? setAcc(j) : null), () => null);
   }, []);
 
   const login = () => (app.user ? router.push("/app") : app.openModal({ kind: "auth", mode: "login" }));
   const marquee = comps && comps.length ? comps : null;
-  const many = (comps?.length ?? 0) >= 20;
+  const replayed = acc && acc.replayed >= 100 ? fr(floorNice(acc.replayed)) : null;
 
   // Hero phone: rises, then its screen scrolls through a real analysis.
-  const rise = Math.min(1, p / 0.18);
-  const scroll = Math.min(1, Math.max(0, (p - 0.12) / 0.78));
-  const toastIn = p > 0.42;
+  const rise = Math.min(1, p / 0.2);
+  const scroll = Math.min(1, Math.max(0, (p - 0.08) / 0.84));
+  const toastIn = p > 0.3;
 
   return (
     <div className="lp">
@@ -268,15 +295,15 @@ export function Landing() {
             Prédis chaque match avant le <em>coup d&apos;envoi.</em>
           </h1>
           <p className="lp-lead" data-reveal>
-            Analyses IA, statistiques avancées et scénarios de match pour anticiper les résultats, juger tes paris et mieux comprendre le jeu.
+            Une IA entraînée et calibrée sur des milliers de matchs réels pour te donner les analyses les plus fiables possibles : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
           </p>
           <div className="lp-search" data-reveal>
             <TeamField id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
           </div>
           <p className="lp-proof" data-reveal>
-            {hits ? (
+            {acc && acc.safe.pct != null && acc.matches > 0 ? (
               <>
-                <b>{hits.hits}</b> pronostics justes sur <b>{hits.total}</b> matchs analysés cette semaine · bilan public
+                <b>{fr(acc.safe.pct, 1)} %</b> de précision sur nos pronostics sûrs · <b>{fr(acc.matches)}</b> matchs analysés la semaine dernière
               </>
             ) : (
               <>Un modèle testé match après match · bilan public</>
@@ -295,7 +322,7 @@ export function Landing() {
               style={{ left: c.x, top: c.y, filter: c.blur ? `blur(${c.blur}px)` : undefined, transform: `translate(-50%, calc(-50% + ${(0.5 - p) * 220 * c.d}px)) rotate(${(p - 0.5) * 24 * c.d}deg)` }}
               aria-hidden="true"
             >
-              <Crest team={{ id: `lp-${c.id}`, name: c.name }} size={c.s} />
+              <Crest team={club(c)} size={c.s} />
             </div>
           ))}
           <div className={`lp-toast l ${toastIn ? "in" : ""}`} aria-hidden="true">
@@ -326,16 +353,19 @@ export function Landing() {
       {/* 3. Competitions + marquee */}
       <section className="lp-comps">
         <h2 className="lp-h2" data-reveal>
-          {many ? (
+          {replayed ? (
             <>
-              Plus de {Math.floor((comps!.length) / 10) * 10} compétitions <em>couvertes</em>
+              Nous analysons plus de <em>{replayed} matchs</em>
             </>
           ) : (
             <>
-              Ligues, coupes et championnats <em>couverts</em>
+              Nous analysons <em>des milliers de matchs</em>
             </>
           )}
         </h2>
+        <p className="lp-lead" data-reveal>
+          Une seule équipe, un seul process pour lancer une app pensée conversion et rentabilité.
+        </p>
         <div className="lp-marquee" aria-label="Compétitions couvertes">
           <div className="lp-track">
             {[0, 1].map((k) => (
@@ -356,11 +386,11 @@ export function Landing() {
       <section className="lp-score lp-stadium alt">
         <div className="lp-score-in" ref={scoreRef}>
           <div className="lp-score-teams" data-reveal>
-            <Crest team={{ id: "lp-s-psg", name: "Paris Saint-Germain" }} size={64} />
+            <Crest team={club({ id: "s-psg", name: "Paris Saint-Germain" })} size={64} />
             <h2 className="lp-big">
               PSG <span>2 - 0</span> OM
             </h2>
-            <Crest team={{ id: "lp-s-om", name: "Olympique de Marseille" }} size={64} />
+            <Crest team={club({ id: "s-om", name: "Olympique de Marseille" })} size={64} />
           </div>
           <p className="lp-lead" data-reveal>
             Forme, attaque, défense, confrontations et milliers de simulations : chaque match est passé au crible pour sortir le score le plus probable.
@@ -423,7 +453,7 @@ export function Landing() {
             Des analyses IA pour <em>anticiper chaque match.</em>
           </h2>
           <p className="lp-lead left" data-reveal>
-            Probabilités, scénarios et données clés pour comprendre le déroulement d&apos;un match avant même le coup d&apos;envoi. Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.
+            Notre IA a été entraînée et développée pour produire les meilleurs résultats possibles : chaque match de la saison est rejoué un par un, avec seulement les données connues avant le coup d&apos;envoi, pour ajuster le modèle. Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.
           </p>
           <ReadyPill />
         </div>
@@ -465,7 +495,7 @@ export function Landing() {
       {/* 8. Data banner */}
       <section className="lp-data lp-stadium pitch">
         <span className="lp-chip" data-reveal>
-          Forme · attaque · défense · face-à-face
+          {replayed ? `${replayed} matchs rejoués par notre IA` : "Forme · attaque · défense · face-à-face"}
         </span>
         <h2 className="lp-h2" data-reveal>
           3 000 simulations <em>par compétition</em>
