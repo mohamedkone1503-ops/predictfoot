@@ -336,3 +336,5 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .bracket .round:nth-child(2){animation-delay:.1s}.bracket .round:nth-child(3){animation-delay:.2s}.bracket .round:nth-child(4){animation-delay:.3s}
 .bracket .round:nth-child(5){animation-delay:.4s}.bracket .round:nth-child(n+6){animation-delay:.5s}
 .bracket .fav{border-radius:8px;background:rgba(56,189,248,.08);box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
+img.crest{object-fit:contain}
+small .crest,.meta .crest{display:inline-block;vertical-align:-3px}

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useApp, type HistoryItem } from "./App";
-import { Crest } from "./Crest";
+import { CompBadge, Crest } from "./Crest";
 import { TeamField } from "./TeamField";
 import { Result } from "./Result";
 import { DayCombos } from "./DayCombos";
@@ -237,7 +237,7 @@ export function AnalyzeView() {
               <button key={f.id} className="wk" onClick={() => { setA(H); setB(W); }}>
                 <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /></div>
                 <div className="mini1x2"><i style={{ width: `${h * 100}%` }} /><i style={{ width: `${d * 100}%` }} /><i style={{ width: `${a * 100}%` }} /></div>
-                <div className="meta num"><span>{compLabel(locale, comp)} · {fmtDate(locale, f.date)} {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
+                <div className="meta num"><span><CompBadge comp={comp} size={14} /> {compLabel(locale, comp)} · {fmtDate(locale, f.date)} {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
               </button>
             ))}
           </section>

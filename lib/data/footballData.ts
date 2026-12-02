@@ -6,14 +6,14 @@ import type { Competition, DataProvider, Fixture, PlayerStat, Team } from "../ty
 const API = "https://api.football-data.org/v4";
 
 const COMPS: Competition[] = [
-  { id: "CL", name: "Ligue des champions UEFA", nameEn: "UEFA Champions League", country: "Europe", flag: "🇪🇺", short: "UCL", type: "cup" },
-  { id: "FL1", name: "Ligue 1", country: "France", flag: "🇫🇷", short: "L1", type: "league", zones: { ucl: 4, uel: 2, rel: 3 } },
-  { id: "PL", name: "Premier League", country: "England", flag: "🏴", short: "PL", type: "league", zones: { ucl: 4, uel: 3, rel: 3 } },
-  { id: "PD", name: "La Liga", country: "Spain", flag: "🇪🇸", short: "LL", type: "league", zones: { ucl: 4, uel: 2, rel: 3 } },
-  { id: "SA", name: "Serie A", country: "Italy", flag: "🇮🇹", short: "SA", type: "league", zones: { ucl: 4, uel: 2, rel: 3 } },
-  { id: "BL1", name: "Bundesliga", country: "Germany", flag: "🇩🇪", short: "BL", type: "league", zones: { ucl: 4, uel: 2, rel: 2 } },
-  { id: "PPL", name: "Primeira Liga", country: "Portugal", flag: "🇵🇹", short: "PT", type: "league", zones: { ucl: 2, uel: 2, rel: 2 } },
-  { id: "DED", name: "Eredivisie", country: "Netherlands", flag: "🇳🇱", short: "ED", type: "league", zones: { ucl: 2, uel: 2, rel: 2 } },
+  { id: "CL", name: "Ligue des champions UEFA", nameEn: "UEFA Champions League", country: "Europe", flag: "🇪🇺", short: "UCL", type: "cup", emblemUrl: "https://crests.football-data.org/CL.png" },
+  { id: "FL1", name: "Ligue 1", country: "France", flag: "🇫🇷", short: "L1", type: "league", zones: { ucl: 4, uel: 2, rel: 3 }, emblemUrl: "https://crests.football-data.org/FL1.png" },
+  { id: "PL", name: "Premier League", country: "England", flag: "🏴", short: "PL", type: "league", zones: { ucl: 4, uel: 3, rel: 3 }, emblemUrl: "https://crests.football-data.org/PL.png" },
+  { id: "PD", name: "La Liga", country: "Spain", flag: "🇪🇸", short: "LL", type: "league", zones: { ucl: 4, uel: 2, rel: 3 }, emblemUrl: "https://crests.football-data.org/PD.png" },
+  { id: "SA", name: "Serie A", country: "Italy", flag: "🇮🇹", short: "SA", type: "league", zones: { ucl: 4, uel: 2, rel: 3 }, emblemUrl: "https://crests.football-data.org/SA.png" },
+  { id: "BL1", name: "Bundesliga", country: "Germany", flag: "🇩🇪", short: "BL", type: "league", zones: { ucl: 4, uel: 2, rel: 2 }, emblemUrl: "https://crests.football-data.org/BL1.png" },
+  { id: "PPL", name: "Primeira Liga", country: "Portugal", flag: "🇵🇹", short: "PT", type: "league", zones: { ucl: 2, uel: 2, rel: 2 }, emblemUrl: "https://crests.football-data.org/PPL.png" },
+  { id: "DED", name: "Eredivisie", country: "Netherlands", flag: "🇳🇱", short: "ED", type: "league", zones: { ucl: 2, uel: 2, rel: 2 }, emblemUrl: "https://crests.football-data.org/ED.png" },
 ];
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any

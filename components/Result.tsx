@@ -2,7 +2,7 @@
 import { CountUp } from "./CountUp";
 import { useEffect, useState } from "react";
 import { useApp } from "./App";
-import { Crest } from "./Crest";
+import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
 import { ModalFrame } from "./Modals";
 import { ChatSheet } from "./ChatSheet";
@@ -248,7 +248,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
             <button className="btn sm" style={{ marginLeft: "auto" }} onClick={share}>{Icon.copy()}{t("share")}</button>
           </div>
           <div className="chips">
-            {comp && <span>🏆 {compLabel(locale, comp)}</span>}
+            {comp && <span className="row" style={{ gap: 6 }}><CompBadge comp={comp} size={18} />{compLabel(locale, comp)}</span>}
             {d && <span>📅 {fmtDate(locale, d, { day: "numeric", month: "long", year: "numeric" })} · {fmtTime(locale, d)}</span>}
             <span>📍 {P.neutral ? t("neutral") : H.name}</span>
             {app.status?.provider === "demo" && <span className="demo-badge">{t("demo")}</span>}
