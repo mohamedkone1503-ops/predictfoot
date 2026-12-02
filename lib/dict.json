@@ -416,7 +416,9 @@
   "bk_note": "Les tours pas encore tirés sont une projection : les vainqueurs de deux rencontres voisines se retrouvent. Le pourcentage à côté d'un club est sa chance de passer ce tour.",
   "bk_likely": "probable à {p} %",
   "bk_agg": "cumul",
-  "bk_loading": "Calcul du tableau…"
+  "bk_loading": "Calcul du tableau…",
+  "weekCount": "{n} matchs dans les 7 prochains jours",
+  "allComps": "Toutes"
  },
  "en": {
   "tag": "AI match analysis",
@@ -835,7 +837,9 @@
   "bk_note": "Rounds not drawn yet are a projection: the winners of two neighbouring ties meet. The percentage next to a club is its chance of going through that round.",
   "bk_likely": "{p}% likely",
   "bk_agg": "agg.",
-  "bk_loading": "Computing the bracket…"
+  "bk_loading": "Computing the bracket…",
+  "weekCount": "{n} matches in the next 7 days",
+  "allComps": "All"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -1254,6 +1258,8 @@
   "bk_note": "Las rondas aún no sorteadas son una proyección: se cruzan los ganadores de dos eliminatorias vecinas. El porcentaje junto a un club es su probabilidad de superar esa ronda.",
   "bk_likely": "probable al {p} %",
   "bk_agg": "global",
-  "bk_loading": "Calculando el cuadro…"
+  "bk_loading": "Calculando el cuadro…",
+  "weekCount": "{n} partidos en los próximos 7 días",
+  "allComps": "Todas"
  }
 }
