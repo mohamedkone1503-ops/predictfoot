@@ -45,7 +45,7 @@ export async function weekPicks(limit = 10): Promise<WeekPick[]> {
   const now = Date.now();
   const end = now + 7 * 864e5;
   const out: (WeekPick & { weight: number })[] = [];
-  const comps = await p.listCompetitions();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   // Fetch all competitions at once; one failing competition must not empty the list.
   const loaded = await Promise.all(
     comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)),
@@ -78,7 +78,9 @@ export async function competitionData(id: string) {
   const comp = await p.getCompetition(id);
   if (!comp) return null;
   const [teams, fixtures] = await Promise.all([p.getTeams(id), p.getFixtures(id)]);
-  return { comp, teams, fixtures, table: standings(teams, fixtures) };
+  // A cup with no numbered round (no league phase, no groups) is a pure knockout.
+  const knockout = comp.knockout ?? (comp.type === "cup" && fixtures.length > 0 && !fixtures.some((f) => f.round !== null));
+  return { comp: { ...comp, knockout }, teams, fixtures, table: standings(teams, fixtures) };
 }
 
 export async function competitionProjection(id: string, runs = 3000) {
@@ -104,7 +106,7 @@ export async function competitionProjection(id: string, runs = 3000) {
 
 export async function trackRecord() {
   const p = provider();
-  const comps = await p.listCompetitions();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const perComp: { comp: Competition; summary: ReturnType<typeof summarize> }[] = [];
   const all: ReturnType<typeof backtest> = [];
   const teamsById: Record<string, Team> = {};

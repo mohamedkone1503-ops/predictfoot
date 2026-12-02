@@ -329,7 +329,8 @@
   "mk_ahNote": "Probabilité de gagner le pari ; « remboursé » quand l'écart tombe pile sur la ligne.",
   "mk_push": "remboursé",
   "mk_eh": "Handicap européen",
-  "mk_note": "Calculé par notre modèle à partir des buts attendus. Ce ne sont pas des cotes de bookmaker."
+  "mk_note": "Calculé par notre modèle à partir des buts attendus. Ce ne sont pas des cotes de bookmaker.",
+  "showAll": "Voir les {n} compétitions"
  },
  "en": {
   "tag": "AI match analysis",
@@ -661,7 +662,8 @@
   "mk_ahNote": "Chance of winning the bet; \"push\" when the margin lands exactly on the line.",
   "mk_push": "push",
   "mk_eh": "European handicap",
-  "mk_note": "Computed by our model from expected goals. These are not bookmaker odds."
+  "mk_note": "Computed by our model from expected goals. These are not bookmaker odds.",
+  "showAll": "Show all {n} competitions"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -993,6 +995,7 @@
   "mk_ahNote": "Probabilidad de ganar la apuesta; «devolución» cuando la diferencia cae justo en la línea.",
   "mk_push": "devolución",
   "mk_eh": "Hándicap europeo",
-  "mk_note": "Calculado por nuestro modelo a partir de los goles esperados. No son cuotas de casas de apuestas."
+  "mk_note": "Calculado por nuestro modelo a partir de los goles esperados. No son cuotas de casas de apuestas.",
+  "showAll": "Ver las {n} competiciones"
  }
 }

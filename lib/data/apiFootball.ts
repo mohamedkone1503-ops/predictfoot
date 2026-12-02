@@ -1,34 +1,28 @@
-// Second real data source: API-Football v3 (api-sports.io). Adds the competitions
-// football-data.org's free tier lacks: national cups, Europa / Conference League,
-// Saudi Pro League and MLS. Enabled when API_FOOTBALL_KEY is set.
+// Second real data source: API-Football v3 (api-sports.io), enabled by API_FOOTBALL_KEY.
+// With a paid plan it opens every competition API-Football currently covers (1,000+):
+// national leagues and cups, continental cups, Saudi Pro League, MLS, and more.
 //
-// The free plan allows 100 requests a day, so each competition costs one request
-// per cache window (API_FOOTBALL_REVALIDATE seconds, 6 h by default): 9 competitions
-// = 36 requests a day. Error payloads are never cached, because API-Football
-// answers HTTP 200 with an `errors` object when a limit is hit.
-import type { Competition, Fixture, PlayerStat } from "../types";
+// Budget: nothing is preloaded. The competition list costs 1 request a day, and a
+// competition, a team or a team search costs 1 request the first time someone opens
+// it, then nothing until its cache window ends (API_FOOTBALL_REVALIDATE seconds,
+// 30 min by default). The plan check uses /status, which API-Football does not count.
+//
+// The free plan cannot read current seasons, so on that plan this source shows
+// nothing and the site keeps its football-data.org competitions.
+// Error payloads are never cached: API-Football answers HTTP 200 with an `errors`
+// object when a limit is hit.
+import type { Competition, Fixture, PlayerStat, Team } from "../types";
 
 const API = "https://v3.football.api-sports.io";
 
-/** Competition ids are `af<league id>` so they never collide with football-data codes. */
-export const AF_COMPS: Competition[] = [
-  { id: "af3", name: "Ligue Europa UEFA", nameEn: "UEFA Europa League", country: "Europe", flag: "🇪🇺", short: "UEL", type: "cup" },
-  { id: "af848", name: "Ligue Europa Conférence", nameEn: "UEFA Conference League", country: "Europe", flag: "🇪🇺", short: "UECL", type: "cup" },
-  { id: "af66", name: "Coupe de France", nameEn: "Coupe de France", country: "France", flag: "🇫🇷", short: "CdF", type: "cup", knockout: true },
-  { id: "af45", name: "FA Cup", country: "England", flag: "🏴", short: "FAC", type: "cup", knockout: true },
-  { id: "af143", name: "Copa del Rey", country: "Spain", flag: "🇪🇸", short: "CdR", type: "cup", knockout: true },
-  { id: "af137", name: "Coupe d'Italie", nameEn: "Coppa Italia", country: "Italy", flag: "🇮🇹", short: "CI", type: "cup", knockout: true },
-  { id: "af81", name: "Coupe d'Allemagne", nameEn: "DFB-Pokal", country: "Germany", flag: "🇩🇪", short: "DFB", type: "cup", knockout: true },
-  { id: "af307", name: "Saudi Pro League", country: "Saudi Arabia", flag: "🇸🇦", short: "SPL", type: "league", zones: { ucl: 3, uel: 1, rel: 3 } },
-  { id: "af253", name: "MLS", nameEn: "Major League Soccer", country: "USA", flag: "🇺🇸", short: "MLS", type: "league", zones: { ucl: 0, uel: 0, rel: 0 } },
-];
+/** football-data.org already serves these API-Football leagues (fresher on its free tier). */
+export const AF_DUPLICATES = new Set([2, 61, 39, 140, 135, 78, 94, 88]);
 
-/** API-Football names a season by the year it starts; MLS runs on the calendar year. */
-export function seasonFor(compId: string, now = new Date()): number {
-  const y = now.getUTCFullYear();
-  if (compId === "af253") return y;
-  return now.getUTCMonth() >= 6 ? y : y - 1;
-}
+/**
+ * Competitions loaded for site-wide features (weekly picks, model track record) and
+ * for matching a club's cup games to its league form. Everything else loads on demand.
+ */
+export const AF_POPULAR = [3, 848, 66, 45, 143, 137, 81, 62, 40, 307, 253, 71, 128, 262, 203, 144, 179, 13];
 
 export interface AfTeam {
   id: string; // `at<id>`
@@ -40,7 +34,12 @@ export interface AfTeam {
 export interface AfCompData {
   teams: AfTeam[];
   fixtures: Fixture[]; // team ids are `at<id>`
+  /** The plan cannot read this season (free plan: older seasons only). */
+  blocked?: boolean;
 }
+
+/** An answer that will not change by retrying, unlike a daily or per-minute limit. */
+export class PlanError extends Error {}
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 /** Caches the result of `fn` under `key`; thrown errors must not be cached. */
@@ -48,9 +47,34 @@ export type CacheFn = <T>(key: string, ttl: number, fn: () => Promise<T>) => Pro
 
 const PLAYED = new Set(["FT", "AET", "PEN", "AWD", "WO"]);
 const DROPPED = new Set(["CANC", "ABD"]);
+const DAY = 86400;
+
+/** "GB-ENG" -> 🏴, "FR" -> 🇫🇷, no code (World, continents) -> 🌍. */
+export function flagOf(code: string | null | undefined): string {
+  if (!code) return "🌍";
+  if (code.startsWith("GB")) return "🏴";
+  if (!/^[A-Z]{2}$/.test(code)) return "🌍";
+  return String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
+}
+
+/** A numbered round ("Regular Season - 12", "League Stage - 3", "Group A - 2") or null for knockout rounds. */
+export function roundNumber(round: string): number | null {
+  const m = /^(?:Regular Season|League Stage|Group\b.*|.*Stage) - (\d+)$/.exec(round);
+  return m ? Number(m[1]) : null;
+}
+
+const shortOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-zÀ-ÿ0-9]/.test(w))
+    .map((w) => w[0].toUpperCase())
+    .join("")
+    .slice(0, 4) || name.slice(0, 3);
 
 export function createApiFootball(cache: CacheFn) {
-  const ttl = Number(process.env.API_FOOTBALL_REVALIDATE) || 21600;
+  const ttl = Number(process.env.API_FOOTBALL_REVALIDATE) || 1800;
+  /** Clubs seen in any response, so listing a fixture's teams costs no extra request. */
+  const seen = new Map<string, Team>();
 
   async function get(path: string): Promise<Json> {
     const key = process.env.API_FOOTBALL_KEY;
@@ -59,66 +83,188 @@ export function createApiFootball(cache: CacheFn) {
     if (!res.ok) throw new Error(`api-football ${path}: HTTP ${res.status}`);
     const j = (await res.json()) as Json;
     const errs = j.errors && (Array.isArray(j.errors) ? j.errors : Object.values(j.errors));
-    if (errs && errs.length) throw new Error(`api-football ${path}: ${errs.join("; ")}`);
+    if (errs && errs.length) {
+      const msg = `api-football ${path}: ${errs.join("; ")}`;
+      throw /plan/i.test(msg) && !/request/i.test(msg) ? new PlanError(msg) : new Error(msg);
+    }
     return j;
   }
 
   // Concurrent callers within one instance share the same request.
-  const inflight = new Map<string, Promise<AfCompData>>();
-
-  function compData(compId: string): Promise<AfCompData> {
-    const hit = inflight.get(compId);
+  const inflight = new Map<string, Promise<unknown>>();
+  function once<T>(key: string, ttlS: number, fn: () => Promise<T>): Promise<T> {
+    const hit = inflight.get(key) as Promise<T> | undefined;
     if (hit) return hit;
-    const comp = AF_COMPS.find((c) => c.id === compId);
-    if (!comp) return Promise.resolve({ teams: [], fixtures: [] });
-    const league = compId.slice(2);
-    const season = seasonFor(compId);
-    const p = cache(`af-fixtures-${league}-${season}`, ttl, async () => {
-      const j = await get(`/fixtures?league=${league}&season=${season}`);
-      const teams = new Map<string, AfTeam>();
-      const fixtures: Fixture[] = [];
-      for (const m of (j.response ?? []) as Json[]) {
-        const h = m.teams?.home;
-        const a = m.teams?.away;
-        const status = m.fixture?.status?.short ?? "";
-        if (!h?.id || !a?.id || DROPPED.has(status)) continue;
-        for (const t of [h, a]) {
-          const id = `at${t.id}`;
-          if (!teams.has(id)) teams.set(id, { id, name: t.name, crestUrl: t.logo ?? null, country: comp.country === "Europe" ? "" : comp.country });
-        }
-        const done = PLAYED.has(status);
-        const roundTxt = String(m.league?.round ?? "");
-        const num = /^Regular Season - (\d+)$/.exec(roundTxt) ?? /^League Stage - (\d+)$/.exec(roundTxt);
-        fixtures.push({
-          id: `am${m.fixture.id}`,
-          compId,
-          round: num ? Number(num[1]) : null,
-          stage: num ? null : roundTxt || null,
-          date: new Date(m.fixture.date).toISOString(),
-          homeId: `at${h.id}`,
-          awayId: `at${a.id}`,
-          hs: done ? m.goals?.home ?? null : null,
-          as: done ? m.goals?.away ?? null : null,
-        });
-      }
-      return { teams: [...teams.values()], fixtures };
-    });
-    inflight.set(compId, p);
+    const p = cache(key, ttlS, fn);
+    inflight.set(key, p);
     p.then(
-      () => setTimeout(() => inflight.delete(compId), 60_000),
-      () => inflight.delete(compId),
+      () => setTimeout(() => inflight.delete(key), 60_000),
+      () => inflight.delete(key),
     );
     return p;
   }
 
+  /** True on a plan that can read current seasons. /status does not count toward the quota. */
+  async function paid(): Promise<boolean> {
+    try {
+      return await once("af-plan", 3600, async () => {
+        const j = await get("/status");
+        const plan = String(j.response?.subscription?.plan ?? "Free");
+        return plan.toLowerCase() !== "free";
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  type CompEntry = Competition & { season: number };
+
+  /** Every competition with a current season, minus those football-data already serves. */
+  async function competitions(): Promise<CompEntry[]> {
+    if (!(await paid())) return [];
+    return once("af-leagues-current", DAY, async () => {
+      const j = await get("/leagues?current=true");
+      const out: CompEntry[] = [];
+      for (const r of (j.response ?? []) as Json[]) {
+        const id = r.league?.id;
+        const season = (r.seasons ?? []).find((s: Json) => s.current)?.year;
+        if (!id || !season || AF_DUPLICATES.has(id)) continue;
+        const country = r.country?.name ?? "World";
+        out.push({
+          id: `af${id}`,
+          name: r.league.name,
+          country,
+          flag: flagOf(r.country?.code),
+          short: shortOf(r.league.name),
+          type: r.league.type === "Cup" ? "cup" : "league",
+          emblemUrl: r.league.logo ?? null,
+          season,
+        });
+      }
+      // Popular competitions first, then by country and name.
+      const rank = (c: CompEntry) => {
+        const i = AF_POPULAR.indexOf(Number(c.id.slice(2)));
+        return i < 0 ? 999 : i;
+      };
+      return out.sort((a, b) => rank(a) - rank(b) || a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
+    });
+  }
+
+  async function competition(compId: string): Promise<CompEntry | null> {
+    return (await competitions()).find((c) => c.id === compId) ?? null;
+  }
+
+  function remember(t: Json, country: string): AfTeam {
+    const id = `at${t.id}`;
+    const team: AfTeam = { id, name: t.name, crestUrl: t.logo ?? null, country };
+    if (!seen.has(id)) seen.set(id, { id, name: t.name, country, compId: null, crestUrl: team.crestUrl });
+    return team;
+  }
+
+  function mapFixtures(rows: Json[], compIdOf: (m: Json) => string, teams?: Map<string, AfTeam>): Fixture[] {
+    const out: Fixture[] = [];
+    for (const m of rows) {
+      const h = m.teams?.home;
+      const a = m.teams?.away;
+      const status = m.fixture?.status?.short ?? "";
+      if (!h?.id || !a?.id || DROPPED.has(status)) continue;
+      const country = m.league?.country && m.league.country !== "World" ? m.league.country : "";
+      for (const t of [h, a]) {
+        const team = remember(t, country);
+        if (teams && !teams.has(team.id)) teams.set(team.id, team);
+      }
+      const done = PLAYED.has(status);
+      const roundTxt = String(m.league?.round ?? "");
+      const num = roundNumber(roundTxt);
+      out.push({
+        id: `am${m.fixture.id}`,
+        compId: compIdOf(m),
+        round: num,
+        stage: num === null ? roundTxt || null : null,
+        date: new Date(m.fixture.date).toISOString(),
+        homeId: `at${h.id}`,
+        awayId: `at${a.id}`,
+        hs: done ? m.goals?.home ?? null : null,
+        as: done ? m.goals?.away ?? null : null,
+      });
+    }
+    return out;
+  }
+
+  async function compData(compId: string): Promise<AfCompData> {
+    const comp = await competition(compId);
+    if (!comp) return { teams: [], fixtures: [], blocked: true };
+    const league = compId.slice(2);
+    const data = await once(`af-fixtures-${league}-${comp.season}`, ttl, async (): Promise<AfCompData> => {
+      let j: Json;
+      try {
+        j = await get(`/fixtures?league=${league}&season=${comp.season}`);
+      } catch (e) {
+        // Cache a plan refusal so the site stops spending requests on it.
+        if (e instanceof PlanError) return { teams: [], fixtures: [], blocked: true };
+        throw e;
+      }
+      const teams = new Map<string, AfTeam>();
+      const fixtures = mapFixtures(j.response ?? [], () => compId, teams);
+      const country = comp.country === "World" ? "" : comp.country;
+      return { teams: [...teams.values()].map((t) => ({ ...t, country: t.country || country })), fixtures };
+    });
+    // A cached result skips mapFixtures, so record its clubs here too.
+    for (const t of data.teams) if (!seen.has(t.id)) seen.set(t.id, { id: t.id, name: t.name, country: t.country, compId: null, crestUrl: t.crestUrl });
+    return data;
+  }
+
+  /** A club's recent and next matches across all its competitions (2 requests per cache window). */
+  async function teamFixtures(teamId: string): Promise<Fixture[]> {
+    if (!(await paid())) return [];
+    const id = teamId.slice(2);
+    const [past, next] = await Promise.all(
+      ["last=40", "next=10"].map((q) =>
+        once(`af-team-fx-${id}-${q}`, ttl, async () => (await get(`/fixtures?team=${id}&${q}`)).response ?? []),
+      ),
+    );
+    return mapFixtures([...(past as Json[]), ...(next as Json[])], (m) => `af${m.league?.id}`);
+  }
+
+  async function team(teamId: string): Promise<Team | null> {
+    const known = seen.get(teamId);
+    if (known) return known;
+    if (!(await paid())) return null;
+    const id = teamId.slice(2);
+    const t = await once(`af-team-${id}`, DAY, async () => {
+      const r = ((await get(`/teams?id=${id}`)).response ?? [])[0]?.team;
+      return r ? ({ id: teamId, name: r.name, country: r.country ?? "", compId: null, crestUrl: r.logo ?? null } as Team) : null;
+    });
+    if (t) seen.set(teamId, t);
+    return t;
+  }
+
+  /** Club search across every country (3+ letters, as API-Football requires). */
+  async function searchTeams(q: string): Promise<Team[]> {
+    const query = q
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^A-Za-z0-9 ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    if (query.length < 3 || !(await paid())) return [];
+    const list = await once(`af-search-${query}`, DAY, async () =>
+      ((await get(`/teams?search=${encodeURIComponent(query)}`)).response ?? [])
+        .filter((r: Json) => r.team?.id)
+        .map((r: Json): Team => ({ id: `at${r.team.id}`, name: r.team.name, country: r.team.country ?? "", compId: null, crestUrl: r.team.logo ?? null })),
+    );
+    for (const t of list) if (!seen.has(t.id)) seen.set(t.id, t);
+    return list;
+  }
+
   async function scorers(compId: string): Promise<PlayerStat[] | null> {
-    const comp = AF_COMPS.find((c) => c.id === compId);
+    const comp = await competition(compId);
     if (!comp || comp.type !== "league") return null;
     const league = compId.slice(2);
-    const season = seasonFor(compId);
     try {
-      return await cache(`af-scorers-${league}-${season}`, 86400, async () => {
-        const j = await get(`/players/topscorers?league=${league}&season=${season}`);
+      return await once(`af-scorers-${league}-${comp.season}`, DAY, async () => {
+        const j = await get(`/players/topscorers?league=${league}&season=${comp.season}`);
         return ((j.response ?? []) as Json[]).map((r): PlayerStat => {
           const st = r.statistics?.[0] ?? {};
           return {
@@ -135,5 +281,5 @@ export function createApiFootball(cache: CacheFn) {
     }
   }
 
-  return { compData, scorers };
+  return { paid, competitions, competition, compData, teamFixtures, team, searchTeams, scorers };
 }
