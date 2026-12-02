@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "./App";
 import { Icon, Logo } from "./icons";
 import { Modals } from "./Modals";
+import { AssistantSheet } from "./AssistantSheet";
 import { PLANS } from "@/lib/plans";
 import type { Locale } from "@/lib/i18n";
 
@@ -13,6 +14,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { t, user, plan, usage } = app;
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [ask, setAsk] = useState(false);
   // 3D tilt with a holographic sheen on cards that follow the pointer (mouse only).
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -40,6 +42,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setOpen(false);
+    setAsk(false);
     app.openModal(null);
     window.scrollTo(0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -48,6 +51,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const full = !!user && lim !== Infinity && usage.used >= lim;
   const nav: [string, keyof typeof Icon, string][] = [
     ["/", "chart", t("matches")],
+    ["/combo", "combo", t("nav_combo")],
     ["/competitions", "cup", t("competitions")],
     ["/history", "hist", t("history")],
     ["/pricing", "card", t("pricing")],
@@ -148,6 +152,11 @@ export function Shell({ children }: { children: ReactNode }) {
         </aside>
         <main className="main"><div key={path} className="page-in">{children}</div></main>
       </div>
+      <button className="btn primary ai-fab" onClick={() => setAsk(true)} aria-label={t("as_fab")}>
+        <span className="ai-orb sm">{Icon.spark({ size: 15 })}</span>
+        <span>{t("as_fab")}</span>
+      </button>
+      {ask && <AssistantSheet onClose={() => setAsk(false)} />}
       <Modals />
     </>
   );

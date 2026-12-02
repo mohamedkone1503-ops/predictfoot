@@ -16,6 +16,8 @@ export const Icon: Record<string, (p?: { size?: number }) => ReactElement> = {
   star: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>),
   copy: ({ size = 16 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>),
   chat: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.3A8 8 0 1 1 21 12z" /></svg>),
+  spark: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></svg>),
+  combo: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M4 6h10M4 12h16M4 18h12" /><circle cx="18" cy="6" r="2" /><circle cx="20" cy="18" r="2" /></svg>),
   menu: ({ size = 20 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M4 7h16M4 12h16M4 17h16" /></svg>),
 };
 
