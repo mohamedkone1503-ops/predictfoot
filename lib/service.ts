@@ -45,8 +45,14 @@ export async function weekPicks(limit = 10): Promise<WeekPick[]> {
   const now = Date.now();
   const end = now + 7 * 864e5;
   const out: (WeekPick & { weight: number })[] = [];
-  for (const comp of await p.listCompetitions()) {
-    const [fx, teams] = await Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]);
+  const comps = await p.listCompetitions();
+  // Fetch all competitions at once; one failing competition must not empty the list.
+  const loaded = await Promise.all(
+    comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)),
+  );
+  for (const [i, comp] of comps.entries()) {
+    if (!loaded[i]) continue;
+    const [fx, teams] = loaded[i];
     const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
     const base = leagueBase(fx);
     for (const f of fx) {
