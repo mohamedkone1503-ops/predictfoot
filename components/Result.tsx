@@ -1,4 +1,5 @@
 "use client";
+import { CountUp } from "./CountUp";
 import { useEffect, useState } from "react";
 import { useApp } from "./App";
 import { Crest } from "./Crest";
@@ -102,7 +103,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
         <div className="probs">
           {([["homeWin", P.pH, H.name], ["draw", P.pD, ""], ["homeWin", P.pA, A.name]] as const).map(([k, v, name], i) => (
             <div key={i} className={`prob ${v === top ? "top" : ""}`}>
-              <b className="num">{pct(v)}%</b>
+              <b className="num"><CountUp to={pct(v)} />%</b>
               <small>{t(k, { team: name })}</small>
             </div>
           ))}

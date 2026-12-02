@@ -120,7 +120,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </label>
           </div>
         </aside>
-        <main className="main">{children}</main>
+        <main className="main"><div key={path} className="page-in">{children}</div></main>
       </div>
       <Modals />
     </>

@@ -175,11 +175,22 @@ export function AnalyzeView() {
                   <linearGradient id="gr"><stop offset="0" stopColor="#3b82f6" /><stop offset="1" stopColor="#38bdf8" /></linearGradient>
                 </defs>
               </svg>
+              <span className="ball" aria-hidden="true">⚽</span>
               <b className="num">{progress}%</b>
             </div>
             <b>{t("inProgress")}…</b>
-            <p className="muted" style={{ margin: "6px 0 12px" }}>{t(steps[Math.min(4, Math.floor(progress / 20))])}</p>
-            <div className="bar"><i style={{ width: `${progress}%` }} /></div>
+            <ul className="steps">
+              {steps.map((k, i) => {
+                const at = Math.min(4, Math.floor(progress / 20));
+                return (
+                  <li key={k} className={i < at ? "done" : i === at ? "now" : ""}>
+                    <span className="dot" aria-hidden="true">{i < at ? "✓" : ""}</span>
+                    {t(k)}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="bar live"><i style={{ width: `${progress}%` }} /></div>
           </section>
         ) : cur ? (
           <Result

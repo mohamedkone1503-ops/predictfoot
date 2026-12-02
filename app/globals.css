@@ -282,3 +282,57 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .hist-item:hover{border-color:var(--accent)}
 .hist-item .t1{color:var(--accent-2);font-weight:600}
 .hist-item .t2{color:#c4b5fd;font-weight:600}
+
+/* ---- Motion: short, purposeful animations (all switched off by the reduced-motion rule above) ---- */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,.5)}50%{box-shadow:0 0 0 6px rgba(56,189,248,0)}}
+@keyframes shine{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(220%) skewX(-20deg)}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 rgba(56,189,248,0))}50%{filter:drop-shadow(0 0 10px rgba(56,189,248,.55))}}
+
+/* 6. Page changes */
+.page-in{animation:fadein .35s ease both}
+
+/* 1. Analysis in progress */
+.progress-card .ring{animation:glow 2s ease-in-out infinite}
+.ring .ball{position:absolute;left:50%;top:50%;font-size:46px;opacity:.12;animation:spin 3s linear infinite;pointer-events:none}
+.steps{list-style:none;margin:10px auto 14px;padding:0;max-width:380px;text-align:left;display:grid;gap:7px;font-size:13px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--faint);transition:color .3s}
+.steps li.done{color:var(--muted)}
+.steps li.now{color:var(--fg);font-weight:600}
+.steps .dot{width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:11px}
+.steps li.done .dot{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:0;color:var(--accent-ink);animation:pop .35s ease both}
+.steps li.now .dot{border-color:var(--accent-2);animation:pulse 1.2s ease-in-out infinite}
+.bar.live>i{transition:width .4s ease;position:relative;overflow:hidden}
+.bar.live>i::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 1.4s linear infinite}
+
+/* 2. Results arrive in a cascade, bars fill up */
+#result>*{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+#result>*:nth-child(2){animation-delay:.07s}#result>*:nth-child(3){animation-delay:.14s}#result>*:nth-child(4){animation-delay:.21s}
+#result>*:nth-child(5){animation-delay:.28s}#result>*:nth-child(n+6){animation-delay:.35s}
+.prob{animation:pop .45s ease both}.prob:nth-child(2){animation-delay:.08s}.prob:nth-child(3){animation-delay:.16s}
+.bar>i,.cmp-bar.right i,.mini1x2 i{transform-origin:left;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+.cmp-bar.left i{transform-origin:right;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+.bar.live>i{animation:none}
+
+/* 3. Hover and tap */
+.fx,.wk,.btn,.subcard,.plans>*{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,filter .18s ease}
+.fx:hover,.wk:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:0 10px 24px -14px rgba(56,189,248,.45)}
+.btn:active,.fx:active,.wk:active{transform:scale(.97)}
+.btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px -10px rgba(56,189,248,.7)}
+
+/* 4. Paywall: a light sheen over the blurred content and the unlock button */
+.lock-wrap .blurred{position:relative;overflow:hidden}
+.lock-wrap .blurred::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(148,178,255,.10),transparent);animation:shine 3.2s ease-in-out infinite;pointer-events:none}
+.lock-box{animation:rise .5s ease both}
+.lock-box .btn.primary{position:relative;overflow:hidden}
+.lock-box .btn.primary::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 2.6s ease-in-out infinite}
+
+/* 5. Cup bracket: rounds appear left to right, the likely winner glows */
+.bracket .round{animation:rise .5s ease both}
+.bracket .round:nth-child(2){animation-delay:.1s}.bracket .round:nth-child(3){animation-delay:.2s}.bracket .round:nth-child(4){animation-delay:.3s}
+.bracket .round:nth-child(5){animation-delay:.4s}.bracket .round:nth-child(n+6){animation-delay:.5s}
+.bracket .fav{border-radius:8px;background:rgba(56,189,248,.08);box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
