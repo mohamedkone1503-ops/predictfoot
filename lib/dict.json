@@ -417,7 +417,7 @@
   "bk_likely": "probable à {p} %",
   "bk_agg": "cumul",
   "bk_loading": "Calcul du tableau…",
-  "weekCount": "{n} matchs dans les 7 prochains jours",
+  "weekCount": "Les {n} plus belles affiches des 7 prochains jours",
   "allComps": "Toutes"
  },
  "en": {
@@ -838,7 +838,7 @@
   "bk_likely": "{p}% likely",
   "bk_agg": "agg.",
   "bk_loading": "Computing the bracket…",
-  "weekCount": "{n} matches in the next 7 days",
+  "weekCount": "The {n} biggest matches of the next 7 days",
   "allComps": "All"
  },
  "es": {
@@ -1259,7 +1259,7 @@
   "bk_likely": "probable al {p} %",
   "bk_agg": "global",
   "bk_loading": "Calculando el cuadro…",
-  "weekCount": "{n} partidos en los próximos 7 días",
+  "weekCount": "Los {n} mejores partidos de los próximos 7 días",
   "allComps": "Todas"
  }
 }
