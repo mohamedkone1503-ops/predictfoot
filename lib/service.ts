@@ -247,6 +247,9 @@ async function computeWatch(now: number) {
     }
   }
   const day = [...byDay.keys()].sort().find((d) => byDay.get(d)!.length >= 3) ?? null;
+  // Nothing found while some competitions failed to load (rate limit): throw, so the empty
+  // answer is not cached for the whole day.
+  if (!day && loaded.some((x) => !x)) throw new Error("daily watch: competitions failed to load");
   if (!day) return { day: null, matches: [], scanned: 0, odds: false };
   const rows = byDay.get(day)!;
   // Bookmaker odds, one competition at a time; any failure just leaves the value tag out.
@@ -373,6 +376,7 @@ async function computeValue(now: number): Promise<DailyValue> {
       if (home && away) rows.push({ fixture: f, home, away, comp, fx, day: parisDayOf(t) });
     }
   }
+  if (!rows.length && loaded.some((x) => !x)) throw new Error("daily value: competitions failed to load");
   if (!rows.length) return empty;
 
   // Prices: one call per competition and day; a failure just leaves those matches out.
