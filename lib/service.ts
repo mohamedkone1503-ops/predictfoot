@@ -221,7 +221,7 @@ const parisDayOf = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "
  */
 export function dailyWatch(now = Date.now()): Promise<{ day: string | null; matches: WatchOut[]; scanned: number; odds: boolean }> {
   const today = parisDayOf(now);
-  return unstable_cache(() => computeWatch(now), ["daily-watch-v1", today], { revalidate: 6 * 3600 })();
+  return unstable_cache(() => computeWatch(now), ["daily-watch-v2", today], { revalidate: 6 * 3600 })();
 }
 
 async function computeWatch(now: number) {
@@ -338,6 +338,9 @@ export interface DailyValue {
   /** Matches that had prices. */
   priced: number;
   bets: ValueOut[];
+  /** Competitions looked at, and how many failed to load. */
+  comps?: number;
+  failed?: number;
   /** Local test only (VALUE_SAMPLE=1): prices made up from the model, never in production. */
   sample?: boolean;
   at: string;
@@ -352,7 +355,7 @@ const sampleMode = () => process.env.VALUE_SAMPLE === "1" && process.env.VERCEL_
  */
 export function dailyValue(now = Date.now()): Promise<DailyValue> {
   const slot = Math.floor(now / (2 * 3600e3));
-  return unstable_cache(() => computeValue(now), ["daily-value-v1", String(slot)], { revalidate: 2 * 3600 })();
+  return unstable_cache(() => computeValue(now), ["daily-value-v2", String(slot)], { revalidate: 2 * 3600 })();
 }
 
 async function computeValue(now: number): Promise<DailyValue> {
@@ -425,7 +428,7 @@ async function computeValue(now: number): Promise<DailyValue> {
   }
 
   bets.sort((a, b) => b.value - a.value);
-  return { odds: Object.keys(quotes).length > 0, scanned: rows.length, priced: rows.filter((r) => quotes[r.fixture.id]).length, bets: bets.slice(0, 40), sample: sample || undefined, at: new Date(now).toISOString() };
+  return { comps: comps.length, failed: loaded.filter((x) => !x).length, odds: Object.keys(quotes).length > 0, scanned: rows.length, priced: rows.filter((r) => quotes[r.fixture.id]).length, bets: bets.slice(0, 40), sample: sample || undefined, at: new Date(now).toISOString() };
 }
 
 /* Local test data only (VALUE_SAMPLE=1, never in production): bookmaker prices built from the model with a margin and some noise. */
