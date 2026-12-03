@@ -6,7 +6,7 @@
 // country reuse the football-data id, so a cup prediction sees the league form too.
 // Other clubs keep their `at<id>` id.
 import type { Competition, DataProvider, Fixture, Team } from "../types";
-import { AF_POPULAR, createApiFootball, type CacheFn } from "./apiFootball.ts";
+import { AF_POPULAR, createApiFootball, type CacheFn, type DayMarkets } from "./apiFootball.ts";
 import { allTeams as fdAllTeams, footballDataProvider as fd } from "./footballData.ts";
 
 const STOP = new Set(
@@ -99,6 +99,31 @@ export function createCombinedProvider(cache: CacheFn): DataProvider {
     return null;
   }
 
+  /** Bookmaker prices of a competition's matches on a Paris day, keyed by our fixture id. */
+  async function dayMarkets(compId: string, day: string): Promise<Record<string, DayMarkets>> {
+    const out: Record<string, DayMarkets> = {};
+    if (isAf(compId)) {
+      const comp = await af.competition(compId);
+      if (!comp) return out;
+      for (const o of await af.marketsOn(Number(compId.slice(2)), comp.season, day)) out[`am${o.fixture}`] = o;
+      return out;
+    }
+    const league = FD_TO_AF[compId];
+    if (!league) return out;
+    const list = await af.marketsOn(league, euroSeason(day), day);
+    if (!list.length) return out;
+    // football-data match: same day and both club names agree.
+    const [teams, fixtures] = await Promise.all([fd.getTeams(compId), fd.getFixtures(compId)]);
+    const keys = new Map(teams.map((t) => [t.id, new Set([clubKey(t.name), clubKey(t.altName ?? ""), clubKey(t.shortName ?? "")].filter(Boolean))]));
+    const paris = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(iso));
+    for (const f of fixtures) {
+      if (paris(f.date) !== day) continue;
+      const hit = list.find((o) => keys.get(f.homeId)?.has(clubKey(o.home)) && keys.get(f.awayId)?.has(clubKey(o.away)));
+      if (hit) out[f.id] = hit;
+    }
+    return out;
+  }
+
   return {
     id: "football-data+api-football",
     async listCompetitions() {
@@ -157,28 +182,16 @@ export function createCombinedProvider(cache: CacheFn): DataProvider {
       return num ? af.teamSeason(num) : null;
     },
     async getDayOdds(compId, day) {
+      const all = await dayMarkets(compId, day);
       const out: Record<string, [number, number, number]> = {};
-      if (isAf(compId)) {
-        const comp = await af.competition(compId);
-        if (!comp) return out;
-        for (const o of await af.oddsOn(Number(compId.slice(2)), comp.season, day)) out[`am${o.fixture}`] = o.odds;
-        return out;
-      }
-      const league = FD_TO_AF[compId];
-      if (!league) return out;
-      const list = await af.oddsOn(league, euroSeason(day), day);
-      if (!list.length) return out;
-      // football-data match: same day and both club names agree.
-      const [teams, fixtures] = await Promise.all([fd.getTeams(compId), fd.getFixtures(compId)]);
-      const keys = new Map(teams.map((t) => [t.id, new Set([clubKey(t.name), clubKey(t.altName ?? ""), clubKey(t.shortName ?? "")].filter(Boolean))]));
-      const paris = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(iso));
-      for (const f of fixtures) {
-        if (paris(f.date) !== day) continue;
-        const hit = list.find((o) => keys.get(f.homeId)?.has(clubKey(o.home)) && keys.get(f.awayId)?.has(clubKey(o.away)));
-        if (hit) out[f.id] = hit.odds;
-      }
+      for (const [id, m] of Object.entries(all)) if (m.odds) out[id] = m.odds;
       return out;
     },
+    async getDayMarkets(compId, day) {
+      const all = await dayMarkets(compId, day);
+      return Object.fromEntries(Object.entries(all).map(([id, m]) => [id, m.quotes]));
+    },
+    getResults: (ids) => af.results(ids),
     async getScorers(compId) {
       if (!isAf(compId)) return fd.getScorers(compId);
       const list = await af.scorers(compId);

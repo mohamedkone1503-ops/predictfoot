@@ -1,6 +1,7 @@
 "use client";
 import { CountUp } from "./CountUp";
 import { useEffect, useState } from "react";
+import { MatchValue } from "./ValueBets";
 import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
@@ -263,6 +264,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
             {app.status?.provider === "demo" && <span className="demo-badge">{t("demo")}</span>}
           </div>
         </section>
+        {!P.finished && <MatchValue fixtureId={P.fixture?.id ?? null} kickoff={P.fixture?.date ?? null} />}
         {P.finished && (
           <section className="card">
             <h2 className="sec-title">🏁 {t("finished")}</h2>

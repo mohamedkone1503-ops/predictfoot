@@ -4,7 +4,9 @@
 import webpush from "web-push";
 import { adminClient } from "./supabase/server";
 import { settle } from "./historyStore";
-import { dailyWatch } from "./service";
+import { dailyValue, dailyWatch } from "./service";
+import { recordValueBets, settleValueBets } from "./valueStore";
+import { VALUE } from "./value";
 import { translate, isLocale, type Locale } from "./i18n";
 import type { HistRow } from "./history";
 
@@ -76,7 +78,7 @@ export async function sendToUsers(userIds: string[], make: (locale: Locale) => P
 const parisHour = (now: number) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date(now)));
 const parisDay = (now: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(now));
 
-type Prefs = { id: string; notif_daily: boolean; notif_kickoff: boolean; notif_results: boolean; notif_max: number; notif_daily_on: string | null };
+type Prefs = { id: string; notif_daily: boolean; notif_kickoff: boolean; notif_results: boolean; notif_max: number; notif_daily_on: string | null; notif_value?: boolean };
 
 /** Users with at least one device, and their preferences. */
 async function subscribers(): Promise<Map<string, Prefs>> {
@@ -84,7 +86,10 @@ async function subscribers(): Promise<Map<string, Prefs>> {
   const { data: subs } = await sb.from("push_subscriptions").select("user_id");
   const ids = [...new Set((subs ?? []).map((s) => s.user_id as string))];
   if (!ids.length) return new Map();
-  const { data } = await sb.from("profiles").select("id,notif_daily,notif_kickoff,notif_results,notif_max,notif_daily_on").in("id", ids);
+  const cols = "id,notif_daily,notif_kickoff,notif_results,notif_max,notif_daily_on";
+  let { data, error } = await sb.from("profiles").select(`${cols},notif_value`).in("id", ids);
+  // Before the 0006 migration there is no notif_value column yet.
+  if (error) ({ data } = (await sb.from("profiles").select(cols).in("id", ids)) as unknown as { data: typeof data });
   return new Map(((data ?? []) as Prefs[]).filter((p) => p.notif_max > 0).map((p) => [p.id, p]));
 }
 
@@ -109,7 +114,7 @@ const group = (rows: Row[]) => {
  */
 export async function dispatch(now = Date.now()) {
   const sb = adminClient();
-  const out = { kickoff: 0, results: 0, settled: 0, daily: 0, quiet: false };
+  const out = { kickoff: 0, results: 0, settled: 0, daily: 0, value: 0, valueSaved: 0, valueSettled: 0, quiet: false };
 
   // Fill in finished scores first (even at night) so the history is up to date.
   const { data: open } = await sb
@@ -120,6 +125,11 @@ export async function dispatch(now = Date.now()) {
     .lte("kickoff", new Date(now - 110 * 60e3).toISOString())
     .limit(500);
   out.settled = (await settle((open ?? []) as unknown as HistRow[], now)).length;
+
+  // Value bets: save the new ones before kick-off and settle the finished ones (public record).
+  const value = await dailyValue(now).catch(() => null);
+  if (value) out.valueSaved = await recordValueBets(value.bets, now).catch(() => 0);
+  out.valueSettled = await settleValueBets(now).catch(() => 0);
 
   const hour = parisHour(now);
   if (hour < 8 || hour >= 22) {
@@ -192,6 +202,30 @@ export async function dispatch(now = Date.now()) {
         tag: `day-${today}`,
       }));
       out.daily = sent.size;
+    }
+  }
+  // 4. A big value appears on a match the user follows (analysed, not started yet).
+  const big = (value?.bets ?? []).filter((b) => b.value >= VALUE.strong && Date.parse(b.fixture.date) > now);
+  if (big.length) {
+    const ids = [...new Set(big.map((b) => b.fixture.id))];
+    const { data: follow, error } = await sb
+      .from("analyses")
+      .select(ROW)
+      .in("user_id", users)
+      .in("fixture_id", ids)
+      .eq("value_notified", false);
+    const rows = error ? [] : ((follow ?? []) as Row[]);
+    if (rows.length) await sb.from("analyses").update({ value_notified: true }).in("id", rows.map((r) => r.id));
+    for (const [uid, list] of group(rows)) {
+      if (prefs.get(uid)?.notif_value === false || !(await take(uid))) continue;
+      const r = list[0];
+      const sent = await sendToUsers([uid], (l) => ({
+        title: translate(l, "pn_valTitle"),
+        body: translate(l, "pn_valBody", { h: r.home_name, a: r.away_name }),
+        url: "/value",
+        tag: `val-${r.fixture_id}`,
+      }));
+      out.value += sent.size;
     }
   }
   return out;
