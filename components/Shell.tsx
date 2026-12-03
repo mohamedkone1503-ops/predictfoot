@@ -6,6 +6,7 @@ import { useApp } from "./App";
 import { Icon, Logo } from "./icons";
 import { Modals } from "./Modals";
 import { AssistantSheet } from "./AssistantSheet";
+import { InstallSideButton } from "./InstallApp";
 import { PLANS } from "@/lib/plans";
 import type { Locale } from "@/lib/i18n";
 
@@ -40,15 +41,11 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => { document.removeEventListener("pointermove", move); document.removeEventListener("pointerleave", leave); };
   }, []);
 
-  // Installable app: the service worker (production only) and the browser's install prompt.
-  const [install, setInstall] = useState<(Event & { prompt(): Promise<void> }) | null>(null);
+  // Installable app: the service worker (production only). The install button lives in InstallApp.
   const [lite, setLite] = useState(false);
   useEffect(() => {
     setLite(document.documentElement.classList.contains("lite"));
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-    const onPrompt = (e: Event) => { e.preventDefault(); setInstall(e as Event & { prompt(): Promise<void> }); };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
   const toggleLite = () => {
     const on = !lite;
@@ -186,12 +183,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span>{t("lite")}</span>
               <span className={`switch ${lite ? "on" : ""}`} aria-hidden="true"><i /></span>
             </button>
-            {install && (
-              <button className="side-btn" onClick={() => { install.prompt().finally(() => setInstall(null)); }}>
-                {Icon.phone()}
-                <span>{t("install")}</span>
-              </button>
-            )}
+            <InstallSideButton icon={Icon.phone()} />
             <label className="side-btn">
               {Icon.globe()}
               <select aria-label={t("lang")} value={app.locale} onChange={(e) => app.setLocale(e.target.value as Locale)}>

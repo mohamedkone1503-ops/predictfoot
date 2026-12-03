@@ -597,7 +597,15 @@
   "pn_dayTitle": "👀 {n} matchs à surveiller aujourd'hui",
   "pn_dayBody": "Dont {h} – {a}. Découvre pourquoi ils sortent du lot.",
   "pn_testTitle": "✅ Notifications activées",
-  "pn_testBody": "Tu recevras ici les alertes PredictFoot que tu as choisies."
+  "pn_testBody": "Tu recevras ici les alertes PredictFoot que tu as choisies.",
+  "in_title": "Installer PredictFoot",
+  "in_ios_1": "Dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut).",
+  "in_ios_2": "Choisis « Sur l'écran d'accueil », puis touche Ajouter.",
+  "in_ios_safari": "Sur iPhone, l'installation se fait depuis Safari.",
+  "in_and_1": "Dans Chrome, ouvre le menu ⋮ en haut à droite.",
+  "in_and_2": "Touche « Installer l'application » (ou « Ajouter à l'écran d'accueil »).",
+  "in_done": "PredictFoot s'ouvre ensuite comme une vraie app, depuis ton écran d'accueil. Rien à télécharger sur un store.",
+  "in_ok": "J'ai compris"
  },
  "en": {
   "tag": "AI match analysis",
@@ -1197,7 +1205,15 @@
   "pn_dayTitle": "👀 {n} matches to watch today",
   "pn_dayBody": "Including {h} – {a}. See why they stand out.",
   "pn_testTitle": "✅ Notifications are on",
-  "pn_testBody": "The PredictFoot alerts you chose will show up here."
+  "pn_testBody": "The PredictFoot alerts you chose will show up here.",
+  "in_title": "Install PredictFoot",
+  "in_ios_1": "In Safari, tap the Share button (the square with an arrow pointing up).",
+  "in_ios_2": "Choose “Add to Home Screen”, then tap Add.",
+  "in_ios_safari": "On iPhone, install from Safari.",
+  "in_and_1": "In Chrome, open the ⋮ menu at the top right.",
+  "in_and_2": "Tap “Install app” (or “Add to Home screen”).",
+  "in_done": "PredictFoot then opens like a real app from your home screen. Nothing to download from a store.",
+  "in_ok": "Got it"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -1797,6 +1813,14 @@
   "pn_dayTitle": "👀 {n} partidos a vigilar hoy",
   "pn_dayBody": "Entre ellos {h} – {a}. Descubre por qué destacan.",
   "pn_testTitle": "✅ Notificaciones activadas",
-  "pn_testBody": "Aquí recibirás las alertas de PredictFoot que elegiste."
+  "pn_testBody": "Aquí recibirás las alertas de PredictFoot que elegiste.",
+  "in_title": "Instalar PredictFoot",
+  "in_ios_1": "En Safari, toca el botón Compartir (el cuadrado con una flecha hacia arriba).",
+  "in_ios_2": "Elige «Añadir a pantalla de inicio» y toca Añadir.",
+  "in_ios_safari": "En iPhone, la instalación se hace desde Safari.",
+  "in_and_1": "En Chrome, abre el menú ⋮ arriba a la derecha.",
+  "in_and_2": "Toca «Instalar aplicación» (o «Añadir a pantalla de inicio»).",
+  "in_done": "Después PredictFoot se abre como una app de verdad desde tu pantalla de inicio. Nada que descargar de una tienda.",
+  "in_ok": "Entendido"
  }
 }
