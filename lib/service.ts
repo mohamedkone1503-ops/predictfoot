@@ -355,7 +355,7 @@ const sampleMode = () => process.env.VALUE_SAMPLE === "1" && process.env.VERCEL_
  */
 export function dailyValue(now = Date.now()): Promise<DailyValue> {
   const slot = Math.floor(now / (2 * 3600e3));
-  return unstable_cache(() => computeValue(now), ["daily-value-v2", String(slot)], { revalidate: 2 * 3600 })();
+  return unstable_cache(() => computeValue(now), ["daily-value-v3", String(slot)], { revalidate: 2 * 3600 })();
 }
 
 async function computeValue(now: number): Promise<DailyValue> {
