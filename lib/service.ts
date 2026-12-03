@@ -362,7 +362,7 @@ async function computeValue(now: number): Promise<DailyValue> {
   const p = provider();
   const sample = sampleMode();
   const empty: DailyValue = { odds: false, scanned: 0, priced: 0, bets: [], at: new Date(now).toISOString() };
-  if (!p.getDayMarkets && !sample) return empty;
+  if (!p.getDayMarkets && !sample) return { ...empty, comps: -1 };
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
   type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[]; day: string };
@@ -380,7 +380,7 @@ async function computeValue(now: number): Promise<DailyValue> {
     }
   }
   if (!rows.length && loaded.some((x) => !x)) throw new Error("daily value: competitions failed to load");
-  if (!rows.length) return empty;
+  if (!rows.length) return { ...empty, comps: comps.length, failed: 0, fixtures: loaded.reduce((n, x) => n + (x ? x[0].length : 0), 0) } as DailyValue;
 
   // Prices: one call per competition and day; a failure just leaves those matches out.
   const quotes: Record<string, MatchQuotes> = {};
