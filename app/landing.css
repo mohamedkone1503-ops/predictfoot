@@ -214,3 +214,9 @@
   .lp-sticky{position:relative;height:auto;padding:40px 0}
 }
 .lp a.btn{text-decoration:none}
+.lp-row-cta{margin-top:22px}
+.lp-logo.lp-empty::after,.lp-logo:not(:has(img.on))::after{content:"";position:absolute;inset:12%;border-radius:50%;background:rgba(148,178,255,.10)}
+.lp-logo img,.lp-crest img{opacity:0;transition:opacity .35s}
+.lp-logo img.on,.lp-crest img.on{opacity:1}
+.lp-crest{display:inline-grid;place-items:center;flex:none}
+.lp-crest img{object-fit:contain}
