@@ -72,6 +72,31 @@ const shortOf = (name: string) =>
     .join("")
     .slice(0, 4) || name.slice(0, 3);
 
+export interface DayOdds {
+  fixture: number;
+  home: string;
+  away: string;
+  odds: [number, number, number];
+}
+
+/** Median 1X2 odds across the bookmakers that price the match, so one outlier does not count. */
+export function oneXTwo(bookmakers: Json[]): [number, number, number] | null {
+  const cols: number[][] = [[], [], []];
+  for (const b of bookmakers) {
+    const bet = (b.bets ?? []).find((x: Json) => x.id === 1);
+    if (!bet) continue;
+    const v = (name: string) => Number((bet.values ?? []).find((x: Json) => x.value === name)?.odd);
+    const row = [v("Home"), v("Draw"), v("Away")];
+    if (row.every((x) => x > 1)) row.forEach((x, i) => cols[i].push(x));
+  }
+  if (!cols[0].length) return null;
+  const med = (a: number[]) => {
+    const s = [...a].sort((x, y) => x - y);
+    return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  };
+  return [med(cols[0]), med(cols[1]), med(cols[2])];
+}
+
 export function createApiFootball(cache: CacheFn) {
   const ttl = Number(process.env.API_FOOTBALL_REVALIDATE) || 1800;
   /** Clubs seen in any response, so listing a fixture's teams costs no extra request. */
@@ -356,5 +381,28 @@ export function createApiFootball(cache: CacheFn) {
     return { matches: Math.max(...players.map((p) => p.apps)), players, corners: c };
   }
 
-  return { paid, competitions, competition, compData, teamFixtures, team, searchTeams, scorers, teamSeason };
+  /**
+   * Bookmaker 1X2 odds of one league's matches on one day (Paris date), with the team names
+   * so other sources can match them. 2 requests per league and day, cached 6 hours.
+   */
+  async function oddsOn(league: number, season: number, day: string): Promise<DayOdds[]> {
+    if (!(await paid())) return [];
+    return once(`af-odds-${league}-${season}-${day}`, 6 * 3600, async () => {
+      const [odds, fx] = await Promise.all([
+        get(`/odds?league=${league}&season=${season}&date=${day}&timezone=Europe/Paris&bet=1`),
+        get(`/fixtures?league=${league}&season=${season}&date=${day}&timezone=Europe/Paris`),
+      ]);
+      const names = new Map<number, { home: string; away: string }>();
+      for (const m of (fx.response ?? []) as Json[]) names.set(m.fixture?.id, { home: m.teams?.home?.name ?? "", away: m.teams?.away?.name ?? "" });
+      const out: DayOdds[] = [];
+      for (const r of (odds.response ?? []) as Json[]) {
+        const n = names.get(r.fixture?.id);
+        const odd = oneXTwo(r.bookmakers ?? []);
+        if (n && odd) out.push({ fixture: r.fixture.id, ...n, odds: odd });
+      }
+      return out;
+    });
+  }
+
+  return { paid, competitions, competition, compData, teamFixtures, team, searchTeams, scorers, teamSeason, oddsOn };
 }

@@ -599,3 +599,29 @@ a.btn{text-decoration:none}
 }
 .ac-portal{position:fixed;z-index:90;height:0}
 .ac li.none{cursor:default;color:var(--muted);font-size:13px}.ac li.none:hover{background:none}
+
+/* ---- Matches to watch today ---- */
+.wtags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.wtag{font-size:11.5px;padding:3px 8px;border-radius:99px;border:1px solid var(--line-2);background:rgba(148,178,255,.06);color:var(--fg)}
+.wtag.attack{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1)}
+.wtag.goals{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
+.wtag.leaky{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
+.wtag.value{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12)}
+.wtag.value.locked{color:var(--muted);border-style:dashed}
+
+/* ---- History & performance ---- */
+.hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.hstats>div{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:12px;background:rgba(148,178,255,.05);border:1px solid var(--line)}
+.hstats b{font-family:var(--font-display);font-size:24px}
+.hstats span{font-size:12.5px;color:var(--muted)}
+.hstats small{font-size:11px;color:var(--faint)}
+.hrow{display:block;padding:12px 4px;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow:hover{background:rgba(148,178,255,.04)}
+.hteams{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
+.hteams .t1{text-align:right}
+.hteams .t1,.hteams .t2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hscore{min-width:54px;text-align:center;padding:3px 8px;border-radius:8px;background:rgba(148,178,255,.08);font-size:13px}
+.hmeta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:6px;font-size:12px}
+.hok{color:var(--win);font-weight:600}
+.ntog{background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;align-items:center}

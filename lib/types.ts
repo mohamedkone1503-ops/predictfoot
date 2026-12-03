@@ -72,4 +72,6 @@ export interface DataProvider {
   getScorers(compId: string): Promise<PlayerStat[] | null>;
   /** Season player stats and corners for prop markets; only on a source that has them. */
   getTeamSeason?(teamId: string): Promise<TeamSeason | null>;
+  /** Bookmaker 1X2 odds of a competition's matches on a Paris day, by fixture id; only on a source that has them. */
+  getDayOdds?(compId: string, day: string): Promise<Record<string, [number, number, number]>>;
 }

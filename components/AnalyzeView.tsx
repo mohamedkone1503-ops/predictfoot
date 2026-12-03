@@ -6,6 +6,7 @@ import { CompBadge, Crest } from "./Crest";
 import { TeamField } from "./TeamField";
 import { Result } from "./Result";
 import { DayCombos } from "./DayCombos";
+import { WatchList } from "./WatchList";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { LOCALE_TAG, pct } from "@/lib/i18n";
 import type { Competition, Fixture, Team } from "@/lib/types";
@@ -254,6 +255,7 @@ export function AnalyzeView() {
           </section>
         ) : (
           <>
+          <WatchList onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           <DayCombos onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           {week && week.length ? (
           <section className="card" style={{ marginTop: 14 }}>

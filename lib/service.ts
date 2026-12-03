@@ -6,6 +6,7 @@ import {
   leagueBase,
   predictMatch,
   quick1x2,
+  scoreMatrix,
   simulateSeason,
   standings,
   strength,
@@ -14,7 +15,9 @@ import {
 import { buildBracket, stageOf } from "./bracket";
 import { dayCombos, type DayCombo } from "./combos";
 import { hitsWindow } from "./hits";
-import { weeklyAccuracy } from "./accuracy";
+import { safePick, weeklyAccuracy } from "./accuracy";
+import { pickWatch, recentRecord, type WatchTag } from "./watch";
+import { unstable_cache } from "next/cache";
 import type { Competition, Fixture, Team } from "./types";
 
 export async function predictFor(team1Id: string, team2Id: string): Promise<Prediction | null> {
@@ -196,4 +199,115 @@ export async function dailyCombos(now = Date.now()): Promise<{ combos: DayComboO
     ),
   }));
   return { combos, day };
+}
+
+export interface WatchOut {
+  fixture: Fixture;
+  home: Team;
+  away: Team;
+  comp: Competition;
+  pr: [number, number, number];
+  tags: WatchTag[];
+}
+
+const parisDayOf = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
+
+/**
+ * Matches to watch: the matches of the day (Paris time) that our statistics flag, in the
+ * main competitions. Computed once per day and shared by every visitor (no AI involved).
+ * When today has fewer than 3 matches, the next day that has some, within 3 days.
+ */
+export function dailyWatch(now = Date.now()): Promise<{ day: string | null; matches: WatchOut[]; scanned: number; odds: boolean }> {
+  const today = parisDayOf(now);
+  return unstable_cache(() => computeWatch(now), ["daily-watch-v1", today], { revalidate: 6 * 3600 })();
+}
+
+async function computeWatch(now: number) {
+  const p = provider();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  const today = parisDayOf(now);
+  type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[] };
+  const byDay = new Map<string, Row[]>();
+  for (const [i, comp] of comps.entries()) {
+    if (!loaded[i]) continue;
+    const [fx, teams] = loaded[i];
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    for (const f of fx) {
+      const day = parisDayOf(Date.parse(f.date));
+      if (day < today || Date.parse(f.date) > now + 4 * 864e5) continue;
+      const home = byId[f.homeId];
+      const away = byId[f.awayId];
+      if (!home || !away) continue;
+      const list = byDay.get(day) ?? [];
+      list.push({ fixture: f, home, away, comp, fx });
+      byDay.set(day, list);
+    }
+  }
+  const day = [...byDay.keys()].sort().find((d) => byDay.get(d)!.length >= 3) ?? null;
+  if (!day) return { day: null, matches: [], scanned: 0, odds: false };
+  const rows = byDay.get(day)!;
+  // Bookmaker odds, one competition at a time; any failure just leaves the value tag out.
+  const odds: Record<string, [number, number, number]> = {};
+  if (p.getDayOdds) {
+    const compIds = [...new Set(rows.map((r) => r.comp.id))];
+    const all = await Promise.all(compIds.map((id) => p.getDayOdds!(id, day).catch(() => ({}))));
+    for (const o of all) Object.assign(odds, o);
+  }
+  const picked = pickWatch(
+    rows.map((r) => {
+      // Only the matches played before this one: the numbers never see its own result.
+      const past = r.fx.filter((f) => f.date < r.fixture.date);
+      const base = leagueBase(past);
+      const eh = strength(r.home, past, base);
+      const ea = strength(r.away, past, base);
+      return {
+        row: r,
+        id: r.fixture.id,
+        lh: base.mh * eh.att * ea.def,
+        la: base.ma * ea.att * eh.def,
+        home: recentRecord(r.home.id, past),
+        away: recentRecord(r.away.id, past),
+        odds: odds[r.fixture.id] ?? null,
+      };
+    }),
+  );
+  const matches: WatchOut[] = picked
+    .map((m) => ({ fixture: m.row.fixture, home: m.row.home, away: m.row.away, comp: m.row.comp, pr: quickMatrix(m.lh, m.la), tags: m.tags }))
+    .sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1));
+  return { day, scanned: rows.length, odds: Object.keys(odds).length > 0, matches };
+}
+
+function quickMatrix(lh: number, la: number): [number, number, number] {
+  const M = scoreMatrix(lh, la);
+  return [M.pH, M.pD, M.pA];
+}
+
+/**
+ * The model's real record over the last `days` days, on EVERY played match of the main
+ * competitions (walk-forward backtest: each match predicted only from earlier matches).
+ * Nothing is filtered out after the fact.
+ */
+export function modelRecord(days = 30, now = Date.now()) {
+  return unstable_cache(() => computeRecord(days, now), ["model-record-v1", String(days), parisDayOf(now)], { revalidate: 6 * 3600 })();
+}
+
+async function computeRecord(days: number, now: number) {
+  const p = provider();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  const from = now - days * 864e5;
+  const rows = loaded.flatMap((x) => (x ? backtest(x[0], x[1]) : [])).filter((r) => {
+    const t = Date.parse(r.fixture.date);
+    return t >= from && t < now;
+  });
+  const n = rows.length;
+  const safe = rows.map((r) => ({ s: safePick(r.pr), out: r.out })).filter((x) => x.s.p >= 0.8);
+  return {
+    days,
+    matches: n,
+    winner: { hits: rows.filter((r) => r.hit).length, total: n },
+    goals: { hits: rows.filter((r) => r.overHit).length, total: n },
+    safe: { hits: safe.filter((x) => x.s.cover.includes(x.out)).length, total: safe.length },
+  };
 }

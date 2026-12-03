@@ -8,6 +8,7 @@ import { PLANS } from "@/lib/plans";
 import { decoyAnalysis, decoyOf } from "@/lib/decoy";
 import { translate } from "@/lib/i18n";
 import { track } from "@/lib/activity";
+import { recordAnalysis } from "@/lib/historyStore";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     const full = use.ok;
     track("analysis");
     if (full) track("full");
+    recordAnalysis(acc, P, full);
     return json({
       prediction: full ? P : decoyOf(P),
       comp,
