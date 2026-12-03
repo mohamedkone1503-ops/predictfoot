@@ -227,7 +227,14 @@ export function dailyWatch(now = Date.now()): Promise<{ day: string | null; matc
 async function computeWatch(now: number) {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
-  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  const loaded = await Promise.all(
+    comps.map((comp) =>
+      Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch((e) => {
+        console.error(`daily watch: ${comp.id} failed to load`, e);
+        return null;
+      }),
+    ),
+  );
   const today = parisDayOf(now);
   type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[] };
   const byDay = new Map<string, Row[]>();
@@ -362,9 +369,16 @@ async function computeValue(now: number): Promise<DailyValue> {
   const p = provider();
   const sample = sampleMode();
   const empty: DailyValue = { odds: false, scanned: 0, priced: 0, bets: [], at: new Date(now).toISOString() };
-  if (!p.getDayMarkets && !sample) return { ...empty, comps: -1 };
+  if (!p.getDayMarkets && !sample) return { ...empty, comps: 0 };
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
-  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  const loaded = await Promise.all(
+    comps.map((comp) =>
+      Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch((e) => {
+        console.error(`daily value: ${comp.id} failed to load`, e);
+        return null;
+      }),
+    ),
+  );
   type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[]; day: string };
   const rows: Row[] = [];
   for (const [i, comp] of comps.entries()) {
