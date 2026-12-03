@@ -33,9 +33,12 @@ export async function loadMatch(team1Id: string, team2Id: string): Promise<{ P: 
   const fixture = upcoming ?? last ?? null;
   // Home team follows the fixture; on neutral ground the first pick is listed first.
   const homeIsT1 = !fixture || fixture.homeId === t1.id;
-  const [home, away, hf, af] = homeIsT1 ? [t1, t2, f1, f2] : [t2, t1, f2, f1];
+  // A finished match is predicted as we would have before kick-off: only earlier fixtures,
+  // so the result itself never leaks into the numbers we compare it with.
+  const before = fixture && isPlayed(fixture) ? (fx: Fixture[]) => fx.filter((f) => f.date < fixture.date) : (fx: Fixture[]) => fx;
+  const [home, away, hf, af] = homeIsT1 ? [t1, t2, before(f1), before(f2)] : [t2, t1, before(f2), before(f1)];
   const compId = fixture?.compId ?? (home.compId && home.compId === away.compId ? home.compId : null);
-  const compFixtures = compId ? await p.getFixtures(compId) : null;
+  const compFixtures = compId ? before(await p.getFixtures(compId)) : null;
   const P = predictMatch({ home, away, fixture, homeFixtures: hf, awayFixtures: af, compFixtures });
   return { P, homeFixtures: hf, awayFixtures: af };
 }

@@ -3,6 +3,9 @@
 export const ACCEPT = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 export const MAX_FILE = 15 * 1024 * 1024;
 const MAX_SIDE = 2000;
+/** Each capture stays under this (base64), so 4 captures fit in one upload (server limit 4 MB). */
+export const MAX_B64 = 950_000;
+export const MAX_IMAGES = 4;
 
 export type Prepared = { data: string; type: "image/jpeg"; preview: string };
 export class ImageError extends Error {}
@@ -29,15 +32,20 @@ export async function prepareImage(file: File): Promise<Prepared> {
   const w = bmp.width;
   const h = bmp.height;
   if (!w || !h) throw new ImageError("decode");
-  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
-  const c = document.createElement("canvas");
-  c.width = Math.round(w * k);
-  c.height = Math.round(h * k);
-  const ctx = c.getContext("2d");
-  if (!ctx) throw new ImageError("decode");
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(bmp, 0, 0, c.width, c.height);
-  const url = c.toDataURL("image/jpeg", 0.85);
-  return { data: url.slice(url.indexOf(",") + 1), type: "image/jpeg", preview: url };
+  // Shrink until the capture fits its share of the upload; text stays readable.
+  for (const [side, q] of [[MAX_SIDE, 0.85], [MAX_SIDE, 0.72], [1600, 0.72], [1400, 0.65]] as const) {
+    const k = Math.min(1, side / Math.max(w, h));
+    const c = document.createElement("canvas");
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new ImageError("decode");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", q);
+    const data = url.slice(url.indexOf(",") + 1);
+    if (data.length <= MAX_B64 || side === 1400) return { data, type: "image/jpeg", preview: url };
+  }
+  throw new ImageError("big");
 }
