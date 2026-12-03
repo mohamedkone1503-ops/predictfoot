@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { decodeCombo } from "@/lib/share";
+import { BALL_PATCHES, BALL_SEAMS } from "@/components/icons";
 
 // The share card: an image of a combo, drawn on the server so it can travel on WhatsApp
 // (as a picture, or as the preview of a shared link). Nothing but the combo is shown.
@@ -33,6 +34,8 @@ export async function GET(req: Request) {
             <rect x="1" y="1" width="30" height="30" rx="9" fill="#0b1735" stroke="#38bdf8" />
             <path d="M9 23V9h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="#38bdf8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
             <circle cx="21.5" cy="21.5" r="3.2" fill="#3b82f6" />
+            <path d={BALL_PATCHES} fill="#0b1735" />
+            <path d={BALL_SEAMS} stroke="#0b1735" strokeWidth="0.19" />
           </svg>
           <div style={{ display: "flex", fontSize: 38, fontWeight: 700 }}>
             Predict<span style={{ color: "#38bdf8" }}>Foot</span>

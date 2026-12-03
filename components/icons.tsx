@@ -24,12 +24,19 @@ export const Icon: Record<string, (p?: { size?: number }) => ReactElement> = {
   menu: ({ size = 20 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M4 7h16M4 12h16M4 17h16" /></svg>),
 };
 
+// The dot of the "P" is a small football (same blue): navy patches and seams inside a
+// thin blue rim, so the ball stays round (never reads as a gear) even at favicon size.
+export const BALL_PATCHES = "M21.5 20.35L22.6 21.14L22.18 22.43L20.82 22.43L20.4 21.14zM23.64 19.72L23.34 19.94L22.41 19.27L22.53 18.92A2.78 2.78 0 0 1 23.64 19.72zM23.85 22.99L23.55 22.77L23.91 21.68L24.27 21.68A2.78 2.78 0 0 1 23.85 22.99zM20.81 24.19L20.92 23.84L22.08 23.84L22.19 24.19A2.78 2.78 0 0 1 20.81 24.19zM18.73 21.68L19.09 21.68L19.45 22.77L19.15 22.99A2.78 2.78 0 0 1 18.73 21.68zM20.47 18.92L20.59 19.27L19.66 19.94L19.36 19.72A2.78 2.78 0 0 1 20.47 18.92z";
+export const BALL_SEAMS = "M21.5 20.35L21.5 18.72M22.6 21.14L24.14 20.64M22.18 22.43L23.13 23.75M20.82 22.43L19.87 23.75M20.4 21.14L18.86 20.64";
+
 export function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <rect x="1" y="1" width="30" height="30" rx="9" fill="#0b1735" stroke="rgba(56,189,248,.5)" />
       <path d="M9 23V9h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="#38bdf8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="21.5" cy="21.5" r="3.2" fill="#3b82f6" />
+      <path d={BALL_PATCHES} fill="#0b1735" />
+      <path d={BALL_SEAMS} stroke="#0b1735" strokeWidth="0.19" />
     </svg>
   );
 }
