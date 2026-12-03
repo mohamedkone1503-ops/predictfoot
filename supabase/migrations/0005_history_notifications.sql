@@ -21,7 +21,7 @@ create table if not exists public.analyses (
   p_away real not null,
   over25 real not null,
   top_score text not null,
-  full boolean not null default false, -- the user saw the full analysis
+  "full" boolean not null default false, -- the user saw the full analysis
   result_hs smallint,
   result_as smallint,
   kickoff_notified boolean not null default false,
