@@ -6,6 +6,7 @@ import { useApp } from "@/components/App";
 import { ModalFrame } from "@/components/Modals";
 import { NeedLogin } from "@/components/Shell";
 import { fmtDate } from "@/components/format";
+import { NotifSettings } from "@/components/NotifSettings";
 
 const SUPPORT = "support@predictfoot.app";
 
@@ -57,6 +58,7 @@ export default function Account() {
         </div>
       </section>
       <Referral />
+      <NotifSettings />
       <section className="card">
         <h2 className="sec-title">🔐 {t("a_security")}</h2>
         <p className="muted" style={{ margin: 0 }}>{app.accounts ? t("au_secure") : t("localAcc")}</p>

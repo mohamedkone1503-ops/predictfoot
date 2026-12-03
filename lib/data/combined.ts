@@ -25,6 +25,11 @@ export function clubKey(name: string): string {
     .join(" ");
 }
 
+/** API-Football league ids of the competitions football-data serves. */
+const FD_TO_AF: Record<string, number> = { CL: 2, FL1: 61, PL: 39, PD: 140, SA: 135, BL1: 78, PPL: 94, DED: 88 };
+/** European season of a date: 2026/27 starts in July 2026 and is "2026". */
+const euroSeason = (day: string) => (Number(day.slice(5, 7)) >= 7 ? Number(day.slice(0, 4)) : Number(day.slice(0, 4)) - 1);
+
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function createCombinedProvider(cache: CacheFn): DataProvider {
@@ -150,6 +155,29 @@ export function createCombinedProvider(cache: CacheFn): DataProvider {
     async getTeamSeason(teamId) {
       const num = await afNumber(teamId);
       return num ? af.teamSeason(num) : null;
+    },
+    async getDayOdds(compId, day) {
+      const out: Record<string, [number, number, number]> = {};
+      if (isAf(compId)) {
+        const comp = await af.competition(compId);
+        if (!comp) return out;
+        for (const o of await af.oddsOn(Number(compId.slice(2)), comp.season, day)) out[`am${o.fixture}`] = o.odds;
+        return out;
+      }
+      const league = FD_TO_AF[compId];
+      if (!league) return out;
+      const list = await af.oddsOn(league, euroSeason(day), day);
+      if (!list.length) return out;
+      // football-data match: same day and both club names agree.
+      const [teams, fixtures] = await Promise.all([fd.getTeams(compId), fd.getFixtures(compId)]);
+      const keys = new Map(teams.map((t) => [t.id, new Set([clubKey(t.name), clubKey(t.altName ?? ""), clubKey(t.shortName ?? "")].filter(Boolean))]));
+      const paris = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(iso));
+      for (const f of fixtures) {
+        if (paris(f.date) !== day) continue;
+        const hit = list.find((o) => keys.get(f.homeId)?.has(clubKey(o.home)) && keys.get(f.awayId)?.has(clubKey(o.away)));
+        if (hit) out[f.id] = hit.odds;
+      }
+      return out;
     },
     async getScorers(compId) {
       if (!isAf(compId)) return fd.getScorers(compId);
