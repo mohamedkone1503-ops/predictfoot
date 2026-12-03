@@ -634,3 +634,80 @@ a.btn{text-decoration:none}
 .in-steps li{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid var(--line-2);background:rgba(148,178,255,.05)}
 .in-steps b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent-2);color:#06101f;font-size:13px}
 .in-steps span{line-height:1.45}
+
+/* ---------- value bets ---------- */
+.pill.new{background:rgba(56,189,248,.14);color:var(--accent-2);border-color:rgba(56,189,248,.4);vertical-align:middle;font-family:var(--font-body)}
+.vbadge{display:inline-flex;align-items:center;gap:3px;margin-left:auto;white-space:nowrap;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;border:1px solid;line-height:1.2}
+.vbadge.light{color:#93c5fd;background:rgba(147,197,253,.1);border-color:rgba(147,197,253,.35)}
+.vbadge.good{color:var(--accent-2);background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.5)}
+.vbadge.strong{color:#1a1204;background:linear-gradient(90deg,var(--gold),#fde68a);border-color:transparent;box-shadow:0 0 18px -4px rgba(245,196,81,.7)}
+.fx .a .vbadge{margin-left:6px}
+.value-page .page-head h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vexplain p{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.vflow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vflow span{display:flex;flex-direction:column;padding:8px 12px;border-radius:12px;background:rgba(148,178,255,.05);border:1px solid var(--line);min-width:76px}
+.vflow small{font-size:10.5px;color:var(--faint)}
+.vflow b{font-family:var(--font-display);font-size:20px}
+.vflow i{font-style:normal;color:var(--faint)}
+.vflow .hl{border-color:rgba(245,196,81,.5);background:rgba(245,196,81,.1)}
+.vflow .hl b{color:var(--gold)}
+.vbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 2px}
+.vbar .seg{margin:0}
+.vbank{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.vbank input{width:120px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(148,178,255,.05);color:var(--fg);font:inherit}
+.vsample{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.4);color:var(--draw);font-size:12.5px}
+.vlist{display:flex;flex-direction:column;gap:10px}
+.vcard{position:relative;padding:14px;border-radius:14px;background:rgba(148,178,255,.04);border:1px solid var(--line);border-left:3px solid #93c5fd;animation:revealIn .5s cubic-bezier(.2,.7,.2,1) both}
+.vcard.good{border-left-color:var(--accent-2)}
+.vcard.strong{border-left-color:var(--gold);background:linear-gradient(100deg,rgba(245,196,81,.08),rgba(148,178,255,.03) 45%)}
+.vcard.free{border-color:rgba(56,189,248,.55);box-shadow:0 10px 30px -18px rgba(56,189,248,.8)}
+.vfree{font-size:11.5px;font-weight:700;color:var(--accent-2);margin-bottom:8px}
+.vhead{display:flex;align-items:center;gap:8px}
+.vrank{font-family:var(--font-display);color:var(--faint);font-size:13px}
+.vteams{display:flex;align-items:center;gap:6px;font-size:13.5px;min-width:0;flex-wrap:wrap}
+.vteams .vsx{color:var(--faint);font-size:11px}
+.vmeta{font-size:11.5px;margin-top:4px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.vpick{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.2)}
+.vmarket{font-weight:700;font-size:15px}
+.vodds{font-family:var(--font-display);font-size:20px;color:var(--accent-2);white-space:nowrap}
+.vcard.strong .vodds{color:var(--gold)}
+.vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.vgrid>div{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;background:rgba(148,178,255,.04);border:1px solid var(--line);min-width:0}
+.vgrid small{font-size:10.5px;color:var(--faint)}
+.vgrid b{font-family:var(--font-display);font-size:17px}
+.vgrid em{font-style:normal;font-size:10.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vgrid .hl b{color:var(--win)}
+.vwhy{margin:10px 0 0;font-size:13px;color:var(--muted);line-height:1.5}
+.vwhy b{color:var(--fg)}
+.vfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:11.5px}
+.vfoot .linkbtn{margin-left:auto;font-size:12.5px}
+.vcard.locked{animation:none}
+.vskel{display:flex;flex-direction:column;gap:10px}
+.vskel i{display:block;height:92px;border-radius:14px;background:linear-gradient(90deg,rgba(148,178,255,.05),rgba(148,178,255,.12),rgba(148,178,255,.05));background-size:200% 100%;animation:vsk 1.2s linear infinite}
+@keyframes vsk{to{background-position:-200% 0}}
+.pos{color:var(--win)} .neg{color:var(--loss)}
+.vrec .kv{padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.vres{font-size:12px;font-weight:700;white-space:nowrap}
+.vres.won{color:var(--win)} .vres.lost{color:var(--loss)} .vres.void{color:var(--faint)}
+.vhow{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.vwarn{margin:12px 0 0;font-size:12px;color:var(--faint)}
+.vteaser{display:block;margin-top:14px;text-decoration:none;color:inherit;border-color:rgba(56,189,248,.45);background:radial-gradient(120% 140% at 100% 0%,rgba(56,189,248,.16),transparent 55%),linear-gradient(180deg,var(--panel),var(--bg-2));transition:transform .18s,box-shadow .18s}
+.vteaser:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(56,189,248,.8)}
+.vt-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vt-n{font-family:var(--font-display);font-size:30px;color:var(--accent-2);line-height:1}
+.vt-top{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:rgba(148,178,255,.05);border:1px solid var(--line)}
+.vt-top.strong{border-color:rgba(245,196,81,.45)}
+.vt-pick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.vt-pick .vbadge{margin-left:0}
+@media (max-width:560px){
+  .vgrid{grid-template-columns:repeat(2,1fr)}
+  .vbank input{width:100px}
+  .vflow span{min-width:0;padding:6px 9px}
+  .vflow b{font-size:16px}
+}
+@media (max-width:560px){
+  .vhead{flex-wrap:wrap}
+  .vhead .vteams{flex:1 1 100%;order:2}
+  .vhead .vbadge{margin-left:0;order:1}
+  .vhead .vrank{order:0}
+}

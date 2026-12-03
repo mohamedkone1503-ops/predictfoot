@@ -299,6 +299,7 @@ const MORE: { kicker: string; title: string; text: string; bullets: string[]; im
 const FAQ: [string, string][] = [
   ["PredictFoot est-il gratuit ?", "Oui, tu peux créer un compte et découvrir les analyses gratuitement. Les offres payantes débloquent les probabilités détaillées, tous les marchés, les combinés et l'assistant IA."],
   ["Comment fonctionnent les analyses IA ?", "Notre IA a été entraînée sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Elle croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
+  ["C'est quoi un value bet ?", "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. PredictFoot compare chaque jour les cotes de plusieurs bookmakers à son modèle, te conseille une mise prudente et publie le bilan réel de tous ses value bets."],
   ["Est-ce que PredictFoot permet de parier ?", "Non. PredictFoot n'est pas un site de paris : on ne prend aucune mise. On t'aide à comprendre un match et à juger un pari, et le carnet t'aide à garder un budget."],
   ["Les données sont-elles fiables ?", "Les matchs, classements et statistiques viennent de fournisseurs de données football reconnus et sont mis à jour en continu. Notre précision est recalculée chaque semaine sur les vrais résultats, et affichée telle quelle en haut de cette page."],
   ["Quelles compétitions sont couvertes ?", "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres."],
@@ -531,6 +532,48 @@ export function Landing() {
         </div>
         <div className="lp-split-phone" data-reveal>
           <Phone shot="competitions" logos={logos} alt="Liste des compétitions dans PredictFoot" />
+        </div>
+      </section>
+
+      {/* 6b. Value bets detector */}
+      <section className="lp-value" id="value-bets">
+        <div className="lp-value-in">
+          <div className="lp-value-txt">
+            <span className="lp-kicker" data-reveal>Nouveau · Détecteur de value bets</span>
+            <h2 className="lp-h2 left" data-reveal>
+              Repère les cotes <em>trop généreuses.</em>
+            </h2>
+            <p className="lp-lead left" data-reveal>
+              Un value bet, c&apos;est une cote plus haute qu&apos;elle ne devrait l&apos;être. Notre modèle donne 50 % de chances au PSG : la cote juste est 2,00. Si un bookmaker propose 2,40, il paie trop : +20 % de value. À long terme, c&apos;est la seule façon de gagner aux paris.
+            </p>
+            <ul className="lp-value-list" data-reveal>
+              <li><b>💎 Value bets du jour</b> classés de la plus forte à la plus faible : 1X2, buts, les deux marquent, buteurs.</li>
+              <li><b>💰 Mise conseillée</b> en % de ta bankroll, avec une méthode de Kelly prudente.</li>
+              <li><b>📈 Bilan transparent</b> : chaque value bet publié est compté, les pertes aussi.</li>
+              <li><b>🔔 Alerte</b> quand une grosse value apparaît sur un match que tu suis.</li>
+            </ul>
+            <div className="lp-value-cta" data-reveal>
+              <Link className="btn primary" href="/value">💎 Voir les value bets du jour</Link>
+              <span className="faint">1 value bet offert chaque jour</span>
+            </div>
+          </div>
+          <div className="lp-ticket" data-reveal aria-label="Exemple de value bet">
+            <div className="lp-ticket-top">
+              <span>Exemple</span>
+              <span className="lp-ticket-badge">🔥 Value +20 %</span>
+            </div>
+            <b className="lp-ticket-match">Victoire PSG</b>
+            <div className="lp-ticket-rows">
+              <div><small>Notre modèle</small><b>50 %</b></div>
+              <div><small>Cote juste</small><b>2,00</b></div>
+              <div className="hl"><small>Cote bookmaker</small><b>2,40</b></div>
+            </div>
+            <div className="lp-ticket-foot">
+              <span>Mise conseillée</span>
+              <b>2 % de ta bankroll</b>
+            </div>
+            <p className="lp-ticket-simple">Version simple : <b>Bonne cote 👍</b></p>
+          </div>
         </div>
       </section>
 

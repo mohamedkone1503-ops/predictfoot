@@ -7,6 +7,7 @@ import { TeamField } from "./TeamField";
 import { Result } from "./Result";
 import { DayCombos } from "./DayCombos";
 import { WatchList } from "./WatchList";
+import { ValueBadge, ValueTeaser, useValueBadges } from "./ValueBets";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { LOCALE_TAG, pct } from "@/lib/i18n";
 import type { Competition, Fixture, Team } from "@/lib/types";
@@ -17,6 +18,7 @@ type Current = HistoryItem & { aiPending: boolean; archived: boolean };
 export function AnalyzeView() {
   const app = useApp();
   const { t, locale, user } = app;
+  const badges = useValueBadges();
   const params = useSearchParams();
   const router = useRouter();
   const [A, setA] = useState<Team | null>(null);
@@ -255,6 +257,7 @@ export function AnalyzeView() {
           </section>
         ) : (
           <>
+          <ValueTeaser />
           <WatchList onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           <DayCombos onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           {week && week.length ? (
@@ -274,7 +277,7 @@ export function AnalyzeView() {
                   <div className="day-head">{new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { weekday: "long", day: "numeric", month: "long" })}<span>{list.length}</span></div>
                   {list.map(({ fixture: f, home: H, away: W, comp, pr: [h, d, a] }) => (
                     <button key={f.id} className="wk" onClick={() => { setA(H); setB(W); }}>
-                      <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /></div>
+                      <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /><ValueBadge bet={badges[f.id]} /></div>
                       <div className="mini1x2"><i style={{ width: `${h * 100}%` }} /><i style={{ width: `${d * 100}%` }} /><i style={{ width: `${a * 100}%` }} /></div>
                       <div className="meta num"><span><CompBadge comp={comp} size={14} /> {compLabel(locale, comp)} · {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
                     </button>

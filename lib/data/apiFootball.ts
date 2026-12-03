@@ -13,6 +13,7 @@
 // object when a limit is hit.
 import type { Competition, Fixture, PlayerStat, Team } from "../types";
 import type { PlayerSeason, TeamSeason } from "../props.ts";
+import { parseBookmakers, type MatchQuotes } from "../value.ts";
 
 const API = "https://v3.football.api-sports.io";
 
@@ -77,6 +78,23 @@ export interface DayOdds {
   home: string;
   away: string;
   odds: [number, number, number];
+}
+
+export interface DayMarkets {
+  fixture: number;
+  home: string;
+  away: string;
+  odds: [number, number, number] | null;
+  quotes: MatchQuotes;
+}
+
+export interface AfResult {
+  id: number;
+  /** Cancelled, abandoned or postponed: bets are refunded. */
+  void: boolean;
+  hs: number | null;
+  as: number | null;
+  scorers: string[];
 }
 
 /** Median 1X2 odds across the bookmakers that price the match, so one outlier does not count. */
@@ -382,27 +400,66 @@ export function createApiFootball(cache: CacheFn) {
   }
 
   /**
-   * Bookmaker 1X2 odds of one league's matches on one day (Paris date), with the team names
-   * so other sources can match them. 2 requests per league and day, cached 6 hours.
+   * Every bookmaker price of one league's matches on one day (Paris date): 1X2, total goals,
+   * both teams score and anytime scorers, with the team names so other sources can match
+   * them. 1 request for the names plus 1 per page of 10 matches, cached 2 hours.
    */
-  async function oddsOn(league: number, season: number, day: string): Promise<DayOdds[]> {
+  async function marketsOn(league: number, season: number, day: string): Promise<DayMarkets[]> {
     if (!(await paid())) return [];
-    return once(`af-odds-${league}-${season}-${day}`, 6 * 3600, async () => {
-      const [odds, fx] = await Promise.all([
-        get(`/odds?league=${league}&season=${season}&date=${day}&timezone=Europe/Paris&bet=1`),
-        get(`/fixtures?league=${league}&season=${season}&date=${day}&timezone=Europe/Paris`),
-      ]);
+    return once(`af-markets-${league}-${season}-${day}`, 2 * 3600, async () => {
+      const q = `league=${league}&season=${season}&date=${day}&timezone=Europe/Paris`;
+      const [first, fx] = await Promise.all([get(`/odds?${q}`), get(`/fixtures?${q}`)]);
+      const pages = [first];
+      const total = Math.min(5, Number(first.paging?.total) || 1);
+      for (let pg = 2; pg <= total; pg++) pages.push(await get(`/odds?${q}&page=${pg}`));
       const names = new Map<number, { home: string; away: string }>();
       for (const m of (fx.response ?? []) as Json[]) names.set(m.fixture?.id, { home: m.teams?.home?.name ?? "", away: m.teams?.away?.name ?? "" });
-      const out: DayOdds[] = [];
-      for (const r of (odds.response ?? []) as Json[]) {
+      const out: DayMarkets[] = [];
+      for (const r of pages.flatMap((p) => (p.response ?? []) as Json[])) {
         const n = names.get(r.fixture?.id);
-        const odd = oneXTwo(r.bookmakers ?? []);
-        if (n && odd) out.push({ fixture: r.fixture.id, ...n, odds: odd });
+        if (!n) continue;
+        const quotes = parseBookmakers(r.fixture.id, r.bookmakers ?? []);
+        const odds = oneXTwo(r.bookmakers ?? []);
+        out.push({ fixture: r.fixture.id, ...n, odds, quotes });
       }
       return out;
     });
   }
 
-  return { paid, competitions, competition, compData, teamFixtures, team, searchTeams, scorers, teamSeason, oddsOn };
+  /** Bookmaker 1X2 odds of one league's matches on one day (median across bookmakers). */
+  async function oddsOn(league: number, season: number, day: string): Promise<DayOdds[]> {
+    const list = await marketsOn(league, season, day);
+    return list.filter((m): m is DayMarkets & { odds: [number, number, number] } => m.odds !== null).map((m) => ({ fixture: m.fixture, home: m.home, away: m.away, odds: m.odds }));
+  }
+
+  /**
+   * Final scores and goalscorers of finished matches, 20 per request (the `ids` query
+   * includes the events). Matches not over yet are left out.
+   */
+  async function results(ids: number[]): Promise<AfResult[]> {
+    const out: AfResult[] = [];
+    for (let i = 0; i < ids.length; i += 20) {
+      const j = await get(`/fixtures?ids=${ids.slice(i, i + 20).join("-")}`);
+      for (const m of (j.response ?? []) as Json[]) {
+        const st = m.fixture?.status?.short;
+        if (DROPPED.has(st) || st === "PST") {
+          out.push({ id: m.fixture.id, void: true, hs: null, as: null, scorers: [] });
+          continue;
+        }
+        if (!PLAYED.has(st)) continue;
+        // Bets are settled on the 90 minutes: extra time and penalties do not count.
+        const hs = m.score?.fulltime?.home ?? m.goals?.home;
+        const as = m.score?.fulltime?.away ?? m.goals?.away;
+        if (hs == null || as == null) continue;
+        const scorers = ((m.events ?? []) as Json[])
+          .filter((e) => e.type === "Goal" && e.detail !== "Own Goal" && e.detail !== "Missed Penalty" && (e.time?.elapsed ?? 0) <= 90 && e.comments !== "Penalty Shootout")
+          .map((e) => String(e.player?.name ?? ""))
+          .filter(Boolean);
+        out.push({ id: m.fixture.id, void: false, hs, as, scorers });
+      }
+    }
+    return out;
+  }
+
+  return { paid, competitions, competition, compData, teamFixtures, team, searchTeams, scorers, teamSeason, oddsOn, marketsOn, results };
 }

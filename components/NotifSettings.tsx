@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "./App";
 
-type Prefs = { notif_daily: boolean; notif_kickoff: boolean; notif_results: boolean; notif_max: number };
+type Prefs = { notif_daily: boolean; notif_kickoff: boolean; notif_results: boolean; notif_max: number; notif_value?: boolean };
 const MAX = [10, 3, 1, 0] as const;
 
 const b64 = (s: string) => {
@@ -91,6 +91,7 @@ export function NotifSettings() {
     ["notif_daily", "nt_daily"],
     ["notif_kickoff", "nt_kickoff"],
     ["notif_results", "nt_results"],
+    ...(prefs && typeof prefs.notif_value === "boolean" ? [["notif_value", "nt_value"] as [keyof Prefs, string]] : []),
   ];
 
   return (

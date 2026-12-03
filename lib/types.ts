@@ -1,5 +1,6 @@
 // Provider-neutral data model shared by the API routes, the engine and the UI.
 import type { TeamSeason } from "./props.ts";
+import type { MatchQuotes } from "./value.ts";
 export type CompType = "league" | "cup";
 
 export interface Team {
@@ -74,4 +75,8 @@ export interface DataProvider {
   getTeamSeason?(teamId: string): Promise<TeamSeason | null>;
   /** Bookmaker 1X2 odds of a competition's matches on a Paris day, by fixture id; only on a source that has them. */
   getDayOdds?(compId: string, day: string): Promise<Record<string, [number, number, number]>>;
+  /** Every bookmaker price (1X2, goals, both teams score, scorers) of a competition's matches on a Paris day, by fixture id. */
+  getDayMarkets?(compId: string, day: string): Promise<Record<string, MatchQuotes>>;
+  /** Final scores and goalscorers of finished matches, by API-Football fixture number. */
+  getResults?(afIds: number[]): Promise<{ id: number; void: boolean; hs: number | null; as: number | null; scorers: string[] }[]>;
 }

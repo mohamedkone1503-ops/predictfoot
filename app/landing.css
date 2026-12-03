@@ -227,3 +227,35 @@
 .lp-install button:hover{background:rgba(148,178,255,.16);border-color:var(--accent-2)}
 @media (max-width:640px){.lp-nav-r{gap:10px}.lp-install button{width:34px;padding:0;justify-content:center}.lp-install span{display:none}}
 @media (max-width:400px){.lp-brand b{display:none}.lp-install button{width:32px;height:32px}.lp-login{font-size:14px}}
+
+/* value bets section */
+.lp-value{padding-top:90px;padding-bottom:90px;background:radial-gradient(700px 360px at 85% 40%,rgba(245,196,81,.10),transparent 70%),radial-gradient(800px 400px at 10% 60%,rgba(56,189,248,.10),transparent 70%)}
+.lp-value-in{display:grid;grid-template-columns:1.15fr 1fr;gap:48px;align-items:center;max-width:var(--lp-max);margin:0 auto}
+.lp-value .lp-h2{font-size:clamp(34px,5.4vw,70px);margin-top:12px}
+.lp-value-list{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-direction:column;gap:10px;color:#b7c4e3;font-size:15px;line-height:1.5}
+.lp-value-list b{color:var(--fg)}
+.lp-value-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:26px}
+.lp-value-cta .faint{font-size:13px}
+.lp-ticket{position:relative;max-width:400px;width:100%;justify-self:center;padding:24px;border-radius:24px;background:linear-gradient(180deg,#0f1d40,#0a1430);border:1px solid rgba(245,196,81,.35);box-shadow:0 30px 80px -30px rgba(245,196,81,.35),0 0 0 1px rgba(56,189,248,.08) inset;transform:rotate(-2deg)}
+.lp-ticket::before,.lp-ticket::after{content:"";position:absolute;top:58%;width:22px;height:22px;border-radius:50%;background:#050913}
+.lp-ticket::before{left:-11px}.lp-ticket::after{right:-11px}
+.lp-ticket-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.12em}
+.lp-ticket-badge{text-transform:none;letter-spacing:0;font-weight:800;font-size:13px;padding:5px 10px;border-radius:99px;color:#1a1204;background:linear-gradient(90deg,#f5c451,#fde68a);box-shadow:0 0 22px -4px rgba(245,196,81,.8)}
+.lp-ticket-match{display:block;font-family:var(--font-display);font-size:28px;margin-top:14px}
+.lp-ticket-rows{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.lp-ticket-rows div{display:flex;flex-direction:column;padding:10px;border-radius:12px;background:rgba(148,178,255,.06);border:1px solid var(--line)}
+.lp-ticket-rows small{font-size:11px;color:var(--faint)}
+.lp-ticket-rows b{font-family:var(--font-display);font-size:22px}
+.lp-ticket-rows .hl{border-color:rgba(245,196,81,.5);background:rgba(245,196,81,.1)}
+.lp-ticket-rows .hl b{color:#f5c451}
+.lp-ticket-bar{position:relative;height:8px;border-radius:99px;background:rgba(148,178,255,.12);margin:22px 0 6px}
+.lp-ticket-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3b82f6,#38bdf8)}
+.lp-ticket-bar span{position:absolute;top:-5px;width:3px;height:18px;border-radius:2px;background:#f5c451}
+.lp-ticket-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line-2);font-size:14px;color:#b7c4e3}
+.lp-ticket-foot b{color:var(--fg)}
+.lp-ticket-simple{margin:12px 0 0;font-size:13px;color:var(--faint)}
+.lp-ticket-simple b{color:var(--accent-2)}
+@media (max-width:860px){
+  .lp-value-in{grid-template-columns:1fr;gap:36px}
+  .lp-ticket{transform:none}
+}

@@ -17,6 +17,8 @@ import { dayCombos, type DayCombo } from "./combos";
 import { hitsWindow } from "./hits";
 import { safePick, weeklyAccuracy } from "./accuracy";
 import { pickWatch, recentRecord, type WatchTag } from "./watch";
+import { confOf, findValues, MAIN_MARKETS, modelChances, scorerValues, type MainMarket, type MatchQuotes, type ValueBet } from "./value";
+import { matchProps } from "./props";
 import { unstable_cache } from "next/cache";
 import type { Competition, Fixture, Team } from "./types";
 
@@ -310,4 +312,129 @@ async function computeRecord(days: number, now: number) {
     goals: { hits: rows.filter((r) => r.overHit).length, total: n },
     safe: { hits: safe.filter((x) => x.s.cover.includes(x.out)).length, total: safe.length },
   };
+}
+
+/* ---------- value bets ---------- */
+
+export interface ValueOut extends ValueBet {
+  /** `<fixture>:<market>`, stable across the day. */
+  key: string;
+  fixture: Fixture;
+  home: Team;
+  away: Team;
+  comp: Competition;
+  /** API-Football fixture number, to settle the bet. */
+  af: number;
+}
+
+export interface DailyValue {
+  /** Bookmaker prices were found for at least one match. */
+  odds: boolean;
+  /** Matches looked at (not started, within the next 36 hours). */
+  scanned: number;
+  /** Matches that had prices. */
+  priced: number;
+  bets: ValueOut[];
+  /** Local test only (VALUE_SAMPLE=1): prices made up from the model, never in production. */
+  sample?: boolean;
+  at: string;
+}
+
+const sampleMode = () => process.env.VALUE_SAMPLE === "1" && process.env.VERCEL_ENV !== "production" && process.env.NODE_ENV !== "production";
+
+/**
+ * Value bets of the next 36 hours: every match of the main competitions with bookmaker
+ * prices, compared with the model on 1X2, total goals, both teams score and anytime
+ * scorers. Computed every 2 hours and shared by every visitor (no AI involved).
+ */
+export function dailyValue(now = Date.now()): Promise<DailyValue> {
+  const slot = Math.floor(now / (2 * 3600e3));
+  return unstable_cache(() => computeValue(now), ["daily-value-v1", String(slot)], { revalidate: 2 * 3600 })();
+}
+
+async function computeValue(now: number): Promise<DailyValue> {
+  const p = provider();
+  const sample = sampleMode();
+  const empty: DailyValue = { odds: false, scanned: 0, priced: 0, bets: [], at: new Date(now).toISOString() };
+  if (!p.getDayMarkets && !sample) return empty;
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[]; day: string };
+  const rows: Row[] = [];
+  for (const [i, comp] of comps.entries()) {
+    if (!loaded[i]) continue;
+    const [fx, teams] = loaded[i];
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    for (const f of fx) {
+      const t = Date.parse(f.date);
+      if (t <= now || t > now + (sample ? 96 : 36) * 3600e3 || isPlayed(f)) continue;
+      const home = byId[f.homeId];
+      const away = byId[f.awayId];
+      if (home && away) rows.push({ fixture: f, home, away, comp, fx, day: parisDayOf(t) });
+    }
+  }
+  if (!rows.length) return empty;
+
+  // Prices: one call per competition and day; a failure just leaves those matches out.
+  const quotes: Record<string, MatchQuotes> = {};
+  if (sample) {
+    for (const r of rows) quotes[r.fixture.id] = { af: 0, markets: {}, scorers: {} };
+  } else {
+    const pairs = [...new Set(rows.map((r) => `${r.comp.id}|${r.day}`))];
+    const all = await Promise.all(pairs.map((k) => p.getDayMarkets!(k.split("|")[0], k.split("|")[1]).catch(() => ({}))));
+    for (const o of all) Object.assign(quotes, o);
+  }
+
+  const bets: ValueOut[] = [];
+  const scorerJobs: { r: Row; q: MatchQuotes; lh: number; la: number; conf: number }[] = [];
+  for (const [i, r] of rows.entries()) {
+    let q = quotes[r.fixture.id];
+    if (!q) continue;
+    // Only the matches played before this one: the numbers never see its own result.
+    const past = r.fx.filter((f) => f.date < r.fixture.date);
+    const base = leagueBase(past);
+    const eh = strength(r.home, past, base);
+    const ea = strength(r.away, past, base);
+    const lh = base.mh * eh.att * ea.def;
+    const la = base.ma * ea.att * eh.def;
+    const games = (id: string) => past.filter((f) => isPlayed(f) && (f.homeId === id || f.awayId === id)).length;
+    const gh = games(r.home.id);
+    const ga = games(r.away.id);
+    if (Math.min(gh, ga) < 4) continue; // too early in the season to trust the model
+    const conf = confOf(gh, ga);
+    const chances = modelChances(lh, la);
+    if (sample) q = quotes[r.fixture.id] = sampleQuotes(chances, i);
+    for (const v of findValues(chances, q, conf)) bets.push({ ...v, key: `${r.fixture.id}:${v.market}`, fixture: r.fixture, home: r.home, away: r.away, comp: r.comp, af: q.af });
+    if (Object.keys(q.scorers).length) scorerJobs.push({ r, q, lh, la, conf });
+  }
+
+  // Scorers need each club's season stats: the 10 soonest matches with scorer prices.
+  if (p.getTeamSeason) {
+    const jobs = scorerJobs.sort((a, b) => (a.r.fixture.date < b.r.fixture.date ? -1 : 1)).slice(0, 10);
+    await Promise.all(
+      jobs.map(async ({ r, q, lh, la, conf }) => {
+        const [h, a] = await Promise.all([p.getTeamSeason!(r.home.id).catch(() => null), p.getTeamSeason!(r.away.id).catch(() => null)]);
+        if (!h || !a) return;
+        for (const v of scorerValues(matchProps(h, a, lh, la).scorers, q, conf)) bets.push({ ...v, key: `${r.fixture.id}:${v.market}`, fixture: r.fixture, home: r.home, away: r.away, comp: r.comp, af: q.af });
+      }),
+    );
+  }
+
+  bets.sort((a, b) => b.value - a.value);
+  return { odds: Object.keys(quotes).length > 0, scanned: rows.length, priced: rows.filter((r) => quotes[r.fixture.id]).length, bets: bets.slice(0, 40), sample: sample || undefined, at: new Date(now).toISOString() };
+}
+
+/* Local test data only (VALUE_SAMPLE=1, never in production): bookmaker prices built from the model with a margin and some noise. */
+function sampleQuotes(chances: Record<MainMarket, number>, seed: number): MatchQuotes {
+  let x = (seed * 7919 + 104729) % 233280;
+  const rnd = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+  const books = ["Betclic", "1xBet", "Premier Bet", "Unibet", "Bet365"];
+  const q: MatchQuotes = { af: 0, markets: {}, scorers: {} };
+  for (const k of MAIN_MARKETS) {
+    // The market's view: the model's chance pulled a little off, plus a ~6% margin.
+    const pm = Math.min(0.95, Math.max(0.04, chances[k] * (1 + (rnd() - 0.56) * 0.3)));
+    const avg = +(1 / pm / 1.06).toFixed(2);
+    if (avg > 1.01) q.markets[k] = { avg, best: +(avg * (1 + rnd() * 0.06)).toFixed(2), book: books[Math.floor(rnd() * books.length)], n: 6 + Math.floor(rnd() * 6) };
+  }
+  return q;
 }
