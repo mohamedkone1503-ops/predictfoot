@@ -9,10 +9,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useApp } from "./App";
-import { Crest } from "./Crest";
 import { Logo } from "./icons";
 import { TeamField } from "./TeamField";
 import type { Competition, Team } from "@/lib/types";
+import LOGO_SPOTS from "@/public/landing/logos.json";
 
 const IMG = (n: string) => `/landing/${n}.webp`;
 
@@ -81,7 +81,9 @@ function useInView<T extends HTMLElement>() {
 }
 
 type LogoSpot = { k: "t" | "c"; n: string; x: number; y: number; w: number; h: number; bg: string };
-type Logos = { spots: Record<string, LogoSpot[]>; teams: Record<string, string>; comps: Record<string, string> };
+type Logos = { teams: Record<string, string>; comps: Record<string, string> };
+// Bundled with the page so the generated crests in the screenshots are covered from the very first paint.
+const SPOTS = LOGO_SPOTS as Record<string, LogoSpot[]>;
 
 /** Official crests / emblems to lay over the phone screenshots (taken in demo mode). */
 function useOfficialLogos() {
@@ -89,12 +91,11 @@ function useOfficialLogos() {
   useEffect(() => {
     let live = true;
     (async () => {
-      const spots: Record<string, LogoSpot[]> = await fetch("/landing/logos.json").then((r) => r.json());
-      const all = Object.values(spots).flat();
+      const all = Object.values(SPOTS).flat();
       const t = [...new Set(all.filter((s) => s.k === "t").map((s) => s.n))].join("|");
       const c = [...new Set(all.filter((s) => s.k === "c").map((s) => s.n))].join("|");
       const j = await fetch(`/api/landing/logos?t=${encodeURIComponent(t)}&c=${encodeURIComponent(c)}`).then((r) => r.json());
-      if (live) setL({ spots, teams: j.teams ?? {}, comps: j.comps ?? {} });
+      if (live) setL({ teams: j.teams ?? {}, comps: j.comps ?? {} });
     })().catch(() => null);
     return () => {
       live = false;
@@ -103,22 +104,40 @@ function useOfficialLogos() {
   return l;
 }
 
-/** A screenshot with the official logos placed exactly over the generated ones. */
+/** Official logo that only appears once its image has loaded (never a stand-in). */
+function OfficialImg({ src }: { src: string }) {
+  const [ok, setOk] = useState(false);
+  return <img src={src} alt="" className={ok ? "on" : ""} onLoad={() => setOk(true)} />;
+}
+
+/**
+ * A screenshot with the official logos placed exactly over the generated ones. Every spot is
+ * covered from the first paint (neutral disc), and the official logo fades in once loaded.
+ */
 function Shot({ name, alt, logos }: { name: string; alt: string; logos: Logos | null }) {
-  const spots = logos?.spots[name] ?? [];
+  const spots = SPOTS[name] ?? [];
   return (
     <div className="lp-shot">
       <img src={IMG(name)} alt={alt} loading="lazy" />
       {spots.map((s, i) => {
-        const url = s.k === "t" ? logos!.teams[s.n] : logos!.comps[s.n];
-        if (!url) return null;
+        const url = logos ? (s.k === "t" ? logos.teams[s.n] : logos.comps[s.n]) : undefined;
         return (
-          <span key={i} className="lp-logo" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, background: s.bg }}>
-            <img src={url} alt="" loading="lazy" />
+          <span key={i} className={`lp-logo ${url ? "" : "lp-empty"}`} style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, background: s.bg }}>
+            {url && <OfficialImg src={url} />}
           </span>
         );
       })}
     </div>
+  );
+}
+
+/** Official crest, or an empty slot of the same size while it loads (or if there is none). */
+function OfficialCrest({ url, size }: { url: string | null; size: number }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <span className="lp-crest" style={{ width: size, height: size }}>
+      {url && <img src={url} alt="" width={size} height={size} className={ok ? "on" : ""} onLoad={() => setOk(true)} />}
+    </span>
   );
 }
 
@@ -178,7 +197,7 @@ const FLOAT_CRESTS = [
   { id: "bay", name: "Bayern München", q: "Bayern", x: "24%", y: "92%", s: 58, d: 1.2, blur: 4 },
 ];
 
-/** Real club crests from our data providers (same as in the app); generated shield as fallback. */
+/** Real club crests from our data providers (same as in the app). Null until found: no stand-in. */
 function useClubs(list: { id: string; name: string; q: string }[]) {
   const [found, setFound] = useState<Record<string, Team>>({});
   useEffect(() => {
@@ -196,7 +215,7 @@ function useClubs(list: { id: string; name: string; q: string }[]) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return (c: { id: string; name: string }) => found[c.id] ?? { id: `lp-${c.id}`, name: c.name };
+  return (c: { id: string }) => found[c.id] ?? null;
 }
 
 type Accuracy = { matches: number; safe: { hits: number; total: number; pct: number | null }; replayed: number; minP: number };
@@ -373,7 +392,7 @@ export function Landing() {
               style={{ left: c.x, top: c.y, filter: c.blur ? `blur(${c.blur}px)` : undefined, transform: `translate(-50%, calc(-50% + ${(0.5 - p) * 220 * c.d}px)) rotate(${(p - 0.5) * 24 * c.d}deg)` }}
               aria-hidden="true"
             >
-              <Crest team={club(c)} size={c.s} />
+              {club(c) && <OfficialCrest url={club(c)!.crestUrl!} size={c.s} />}
             </div>
           ))}
           <div className={`lp-toast l ${toastIn ? "in" : ""}`} aria-hidden="true">
@@ -437,11 +456,11 @@ export function Landing() {
       <section className="lp-score lp-stadium alt">
         <div className="lp-score-in" ref={scoreRef}>
           <div className="lp-score-teams" data-reveal>
-            <Crest team={club({ id: "s-psg", name: "Paris Saint-Germain" })} size={64} />
+            <OfficialCrest url={club({ id: "s-psg" })?.crestUrl ?? null} size={64} />
             <h2 className="lp-big">
               PSG <span>2 - 0</span> OM
             </h2>
-            <Crest team={club({ id: "s-om", name: "Olympique de Marseille" })} size={64} />
+            <OfficialCrest url={club({ id: "s-om" })?.crestUrl ?? null} size={64} />
           </div>
           <p className="lp-lead" data-reveal>
             Forme, attaque, défense, confrontations et milliers de simulations : chaque match est passé au crible pour sortir le score le plus probable.
