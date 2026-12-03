@@ -221,13 +221,20 @@ const parisDayOf = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "
  */
 export function dailyWatch(now = Date.now()): Promise<{ day: string | null; matches: WatchOut[]; scanned: number; odds: boolean }> {
   const today = parisDayOf(now);
-  return unstable_cache(() => computeWatch(now), ["daily-watch-v1", today], { revalidate: 6 * 3600 })();
+  return unstable_cache(() => computeWatch(now), ["daily-watch-v2", today], { revalidate: 6 * 3600 })();
 }
 
 async function computeWatch(now: number) {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
-  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  const loaded = await Promise.all(
+    comps.map((comp) =>
+      Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch((e) => {
+        console.error(`daily watch: ${comp.id} failed to load`, e);
+        return null;
+      }),
+    ),
+  );
   const today = parisDayOf(now);
   type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[] };
   const byDay = new Map<string, Row[]>();
@@ -247,6 +254,9 @@ async function computeWatch(now: number) {
     }
   }
   const day = [...byDay.keys()].sort().find((d) => byDay.get(d)!.length >= 3) ?? null;
+  // Nothing found while some competitions failed to load (rate limit): throw, so the empty
+  // answer is not cached for the whole day.
+  if (!day && loaded.some((x) => !x)) throw new Error("daily watch: competitions failed to load");
   if (!day) return { day: null, matches: [], scanned: 0, odds: false };
   const rows = byDay.get(day)!;
   // Bookmaker odds, one competition at a time; any failure just leaves the value tag out.
@@ -335,6 +345,9 @@ export interface DailyValue {
   /** Matches that had prices. */
   priced: number;
   bets: ValueOut[];
+  /** Competitions looked at, and how many failed to load. */
+  comps?: number;
+  failed?: number;
   /** Local test only (VALUE_SAMPLE=1): prices made up from the model, never in production. */
   sample?: boolean;
   at: string;
@@ -349,16 +362,23 @@ const sampleMode = () => process.env.VALUE_SAMPLE === "1" && process.env.VERCEL_
  */
 export function dailyValue(now = Date.now()): Promise<DailyValue> {
   const slot = Math.floor(now / (2 * 3600e3));
-  return unstable_cache(() => computeValue(now), ["daily-value-v1", String(slot)], { revalidate: 2 * 3600 })();
+  return unstable_cache(() => computeValue(now), ["daily-value-v3", String(slot)], { revalidate: 2 * 3600 })();
 }
 
 async function computeValue(now: number): Promise<DailyValue> {
   const p = provider();
   const sample = sampleMode();
   const empty: DailyValue = { odds: false, scanned: 0, priced: 0, bets: [], at: new Date(now).toISOString() };
-  if (!p.getDayMarkets && !sample) return empty;
+  if (!p.getDayMarkets && !sample) return { ...empty, comps: 0 };
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
-  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  const loaded = await Promise.all(
+    comps.map((comp) =>
+      Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch((e) => {
+        console.error(`daily value: ${comp.id} failed to load`, e);
+        return null;
+      }),
+    ),
+  );
   type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[]; day: string };
   const rows: Row[] = [];
   for (const [i, comp] of comps.entries()) {
@@ -373,7 +393,8 @@ async function computeValue(now: number): Promise<DailyValue> {
       if (home && away) rows.push({ fixture: f, home, away, comp, fx, day: parisDayOf(t) });
     }
   }
-  if (!rows.length) return empty;
+  if (!rows.length && loaded.some((x) => !x)) throw new Error("daily value: competitions failed to load");
+  if (!rows.length) return { ...empty, comps: comps.length, failed: 0, fixtures: loaded.reduce((n, x) => n + (x ? x[0].length : 0), 0) } as DailyValue;
 
   // Prices: one call per competition and day; a failure just leaves those matches out.
   const quotes: Record<string, MatchQuotes> = {};
@@ -421,7 +442,7 @@ async function computeValue(now: number): Promise<DailyValue> {
   }
 
   bets.sort((a, b) => b.value - a.value);
-  return { odds: Object.keys(quotes).length > 0, scanned: rows.length, priced: rows.filter((r) => quotes[r.fixture.id]).length, bets: bets.slice(0, 40), sample: sample || undefined, at: new Date(now).toISOString() };
+  return { comps: comps.length, failed: loaded.filter((x) => !x).length, odds: Object.keys(quotes).length > 0, scanned: rows.length, priced: rows.filter((r) => quotes[r.fixture.id]).length, bets: bets.slice(0, 40), sample: sample || undefined, at: new Date(now).toISOString() };
 }
 
 /* Local test data only (VALUE_SAMPLE=1, never in production): bookmaker prices built from the model with a margin and some noise. */
