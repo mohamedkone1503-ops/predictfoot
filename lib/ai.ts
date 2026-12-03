@@ -1,14 +1,23 @@
 // Claude-powered texts: match analysis (structured output) and the match chat (streaming).
 // Everything degrades to the template engine when ANTHROPIC_API_KEY is not set or a call fails.
 import Anthropic from "@anthropic-ai/sdk";
+import { unstable_cache } from "next/cache";
 import type { Prediction } from "./engine";
 import { pct, type Locale } from "./i18n";
 import { templateAnalysis, type Analysis } from "./narrative";
 import { parseSections } from "./sections";
 import { legLabelEn, suggestCombos } from "./combos";
 
-export const MODEL = "claude-opus-5-5";
+// Costs: every text is short and built from our own numbers, so the cheapest model does the job.
+// Claude Haiku 5.5 costs $0.10 / $0.50 per million tokens, 40x less than Opus 5.5.
+// AI_MODEL / AI_MODEL_ANALYSIS (Vercel env vars) switch to a stronger model without a code change.
+export const MODEL = process.env.AI_MODEL || "claude-haiku-5-5";
+/** The match analysis (the flagship text). Cached per match, so its cost is shared by every user. */
+export const MODEL_ANALYSIS = process.env.AI_MODEL_ANALYSIS || MODEL;
 export const BETAS = ["server-side-fallback-2026-07-01"];
+/** Haiku has no web search with dynamic filtering; the basic version is enough for a few news checks. */
+export const webSearch = (model: string, maxUses: number) =>
+  ({ type: model.startsWith("claude-haiku") ? "web_search_20250305" : "web_search_20260209", name: "web_search", max_uses: maxUses }) as const;
 export const LANG_NAME: Record<Locale, string> = { fr: "French", en: "English", es: "Spanish" };
 
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
@@ -66,55 +75,69 @@ A 3-6 word title on the first line, then one paragraph of 40-70 words for a thir
 [COMBOS]
 One line per entry of suggested_combos, in the same order, numbered "1.", "2.", "3.": one sentence (15-30 words) on why those legs fit this match, using the facts. Do not change the legs or their chances, and do not tell the reader to bet.`;
 
-export async function analysisFor(P: Prediction, locale: Locale, compName: string | null): Promise<Analysis> {
-  const fallback = templateAnalysis(P, locale, compName);
-  if (!aiEnabled()) return fallback;
-  try {
-    const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [
-      {
-        role: "user",
-        content: `Write the preview in ${LANG_NAME[locale]}.
+/** How long one match analysis is reused for everyone (news can move within a day). */
+const ANALYSIS_TTL = 6 * 3600;
 
-First, use web search (at most 3 searches) to check the latest news for this match: injuries, suspensions, returns, coach comments, recent results. Use only news from the last 3 weeks that you actually found; if you find nothing reliable, say nothing about news.
+/**
+ * The match analysis, shared by every user who opens the same match in the same language for 6 hours.
+ * Only Claude's texts are cached: a failure falls back to the template and is retried next time.
+ */
+export async function analysisFor(P: Prediction, locale: Locale, compName: string | null): Promise<Analysis> {
+  const fallback = () => templateAnalysis(P, locale, compName);
+  if (!aiEnabled()) return fallback();
+  const key = ["analysis", MODEL_ANALYSIS, P.home.id, P.away.id, locale, P.fixture?.date ?? "", P.finished ? `${P.finished.hs}-${P.finished.as}` : ""];
+  try {
+    return await unstable_cache(() => claudeAnalysis(P, locale, compName), key, { revalidate: ANALYSIS_TTL })();
+  } catch (err) {
+    console.error("[ai] analysis failed, using template:", err instanceof Error ? err.message : err);
+    return fallback();
+  }
+}
+
+/** Throws instead of returning the template, so a failure is never cached. */
+async function claudeAnalysis(P: Prediction, locale: Locale, compName: string | null): Promise<Analysis> {
+  const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [
+    {
+      role: "user",
+      content: `Write the preview in ${LANG_NAME[locale]}.
+
+First, use web search (at most 2 searches) to check the latest news for this match: injuries, suspensions, returns, coach comments, recent results. Use only news from the last 3 weeks that you actually found; if you find nothing reliable, say nothing about news.
 
 ${ANALYSIS_FORMAT}
 
 Model facts:
 ${JSON.stringify(matchFacts(P, compName))}`,
+    },
+  ];
+  let usedWeb = false;
+  let text = "";
+  for (let turn = 0; turn < 3; turn++) {
+    const res = await anthropic().beta.messages.create(
+      {
+        model: MODEL_ANALYSIS,
+        max_tokens: 8000,
+        betas: BETAS,
+        fallbacks: "default",
+        output_config: { effort: "medium" },
+        system: SYSTEM_ANALYSIS,
+        tools: [webSearch(MODEL_ANALYSIS, 2)],
+        messages,
       },
-    ];
-    let usedWeb = false;
-    let text = "";
-    for (let turn = 0; turn < 3; turn++) {
-      const res = await anthropic().beta.messages.create(
-        {
-          model: MODEL,
-          max_tokens: 16000,
-          betas: BETAS,
-          fallbacks: "default",
-          output_config: { effort: "medium" },
-          system: SYSTEM_ANALYSIS,
-          tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }],
-          messages,
-        },
-        { timeout: 120_000 },
-      );
-      if (res.stop_reason === "refusal") return fallback;
-      for (const b of res.content) {
-        if (b.type === "server_tool_use") usedWeb = true;
-        if (b.type === "text") text += b.text;
-      }
-      if (res.stop_reason !== "pause_turn") break;
-      messages.push({ role: "assistant", content: res.content });
+      { timeout: 120_000 },
+    );
+    if (res.stop_reason === "refusal") throw new Error("refusal");
+    for (const b of res.content) {
+      if (b.type === "server_tool_use") usedWeb = true;
+      if (b.type === "text") text += b.text;
     }
-    // Keep only what follows the first marker (Claude may narrate its searches first).
-    const at = text.indexOf("[SUMMARY]");
-    const parsed = at >= 0 ? parseSections(text.slice(at)) : null;
-    return parsed ? { ...parsed, source: "claude", news: usedWeb } : fallback;
-  } catch (err) {
-    console.error("[ai] analysis failed, using template:", err instanceof Error ? err.message : err);
-    return fallback;
+    if (res.stop_reason !== "pause_turn") break;
+    messages.push({ role: "assistant", content: res.content });
   }
+  // Keep only what follows the first marker (Claude may narrate its searches first).
+  const at = text.indexOf("[SUMMARY]");
+  const parsed = at >= 0 ? parseSections(text.slice(at)) : null;
+  if (!parsed) throw new Error("unparsable analysis");
+  return { ...parsed, source: "claude", news: usedWeb };
 }
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
@@ -127,7 +150,7 @@ export function chatStream(P: Prediction, locale: Locale, compName: string | nul
       try {
         const stream = anthropic().beta.messages.stream({
           model: MODEL,
-          max_tokens: 4000,
+          max_tokens: 1500,
           betas: BETAS,
           fallbacks: "default",
           output_config: { effort: "low" },

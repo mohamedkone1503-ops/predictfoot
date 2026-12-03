@@ -2,7 +2,7 @@
 // numbers through tools (match predictions with several scenarios and likely scorers,
 // the week's big matches, and scoring a combo the user describes).
 import type Anthropic from "@anthropic-ai/sdk";
-import { aiEnabled, anthropic, BETAS, LANG_NAME, matchFacts, MODEL, type ChatTurn } from "./ai";
+import { aiEnabled, anthropic, BETAS, LANG_NAME, matchFacts, MODEL, webSearch, type ChatTurn } from "./ai";
 import { provider } from "./data";
 import { pct, translate, type Locale } from "./i18n";
 import { markets } from "./markets";
@@ -170,12 +170,12 @@ export function assistantStream(locale: Locale, history: ChatTurn[], message: st
         for (let turn = 0; turn < 6; turn++) {
           const stream = anthropic().beta.messages.stream({
             model: MODEL,
-            max_tokens: 6000,
+            max_tokens: 3000,
             betas: BETAS,
             fallbacks: "default",
             output_config: { effort: "low" },
             system: ASSISTANT_SYSTEM(locale),
-            tools: [...TOOLS, { type: "web_search_20260209", name: "web_search", max_uses: 2 }],
+            tools: [...TOOLS, webSearch(MODEL, 1)],
             messages,
           });
           let wrote = false;
@@ -252,7 +252,7 @@ export async function comboVerdict(r: LabelledCheck, byId: Map<string, CheckedMa
     const res = await anthropic().beta.messages.create(
       {
         model: MODEL,
-        max_tokens: 3000,
+        max_tokens: 1500,
         betas: BETAS,
         fallbacks: "default",
         output_config: { effort: "low" },
@@ -289,7 +289,7 @@ export async function parseCouponAI(text: string): Promise<ParsedCoupon | null> 
     const res = await anthropic().beta.messages.create(
       {
         model: MODEL,
-        max_tokens: 2000,
+        max_tokens: 1500,
         betas: BETAS,
         fallbacks: "default",
         output_config: {
