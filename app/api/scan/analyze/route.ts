@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { bad, guard, json, localeOf } from "@/lib/http";
+import { track } from "@/lib/activity";
 import { consumeAnalysis, currentAccount, isPaid } from "@/lib/account";
 import { isLegKey } from "@/lib/comboService";
 import { analyzeCoupon, type AnalyzeLegInput } from "@/lib/scan/analyze";
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
       const key = "scan:" + createHash("sha256").update(JSON.stringify(legs.map((l) => [l.team1Id, l.team2Id, l.key, l.scorer]))).digest("hex").slice(0, 24);
       const use = await consumeAnalysis(acc, key);
       if (!use.ok) return bad("limit_reached", 429);
+      track("scan");
     }
     const report = await analyzeCoupon(
       { legs, stake: num(body?.stake, 0.01), totalOdds: num(body?.totalOdds, 1.01), potentialWin: num(body?.potentialWin, 0.01), bookmaker: typeof body?.bookmaker === "string" ? body.bookmaker.slice(0, 40) : null, currency: typeof body?.currency === "string" ? body.currency.slice(0, 8) : null },
