@@ -1,6 +1,6 @@
 // PredictFoot service worker: keeps the app's own files on the phone so pages open fast
 // and with less data. Pages and API answers always come from the network first.
-const CACHE = "pf-v2";
+const CACHE = "pf-v3";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {

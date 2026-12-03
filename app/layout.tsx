@@ -7,7 +7,14 @@ export const metadata: Metadata = {
   title: "PredictFoot",
   description: "Analyse IA de matchs de football : probabilités, scores probables, projections de compétitions.",
   appleWebApp: { capable: true, title: "PredictFoot", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 // Light mode (less data, no animations): on when the user chose it, or when the phone asks to save data.
