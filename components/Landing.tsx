@@ -13,6 +13,7 @@ import { Logo } from "./icons";
 import { TeamField } from "./TeamField";
 import type { Competition, Team } from "@/lib/types";
 import LOGO_SPOTS from "@/public/landing/logos.json";
+import { InstallButtons } from "./InstallApp";
 
 const IMG = (n: string) => `/landing/${n}.webp`;
 
@@ -346,6 +347,7 @@ export function Landing() {
           <span className="lp-lang" title="Français">
             🇫🇷 Français
           </span>
+          <InstallButtons />
           <button className="lp-login" onClick={login}>
             <span aria-hidden="true">»</span> {app.user ? "MON ESPACE" : "CONNEXION"}
           </button>

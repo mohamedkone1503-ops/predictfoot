@@ -10,14 +10,9 @@ import { NotifSettings } from "@/components/NotifSettings";
 
 const SUPPORT = "support@predictfoot.app";
 
-export default function Account() {
+function Support() {
   const app = useApp();
-  const { t, locale, user, plan } = app;
-  const [editing, setEditing] = useState(false);
-  const [email, setEmail] = useState("");
-  const [step, setStep] = useState<null | "retain" | "confirm">(null);
-  if (!app.ready) return null;
-  if (!user) return <NeedLogin />;
+  const { t } = app;
   const copy = () => {
     const done = () => app.toast(t("copied"));
     try {
@@ -26,6 +21,34 @@ export default function Account() {
       done();
     }
   };
+  return (
+    <section className="card" id="support">
+      <h2 className="sec-title">✉️ {t("a_supportTitle")}</h2>
+      <p className="muted">{t("a_supportText")}</p>
+      <div className="row"><b>{SUPPORT}</b><button className="btn sm" onClick={copy}>{t("copy")}</button></div>
+    </section>
+  );
+}
+
+export default function Account() {
+  const app = useApp();
+  const { t, locale, user, plan } = app;
+  const [editing, setEditing] = useState(false);
+  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<null | "retain" | "confirm">(null);
+  // Links such as "Support" point to /account#support: scroll there once the page has rendered.
+  useEffect(() => {
+    if (app.ready && location.hash === "#support") document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [app.ready, user]);
+  if (!app.ready) return null;
+  // Visitors without an account still need the support contact (footer and menu "Support" links).
+  if (!user)
+    return (
+      <>
+        <NeedLogin />
+        <div className="col"><Support /></div>
+      </>
+    );
   return (
     <div className="col">
       <header className="page-head"><h1>{t("a_title")}</h1><p>{t("a_sub")}</p></header>
@@ -63,11 +86,7 @@ export default function Account() {
         <h2 className="sec-title">🔐 {t("a_security")}</h2>
         <p className="muted" style={{ margin: 0 }}>{app.accounts ? t("au_secure") : t("localAcc")}</p>
       </section>
-      <section className="card" id="support">
-        <h2 className="sec-title">✉️ {t("a_supportTitle")}</h2>
-        <p className="muted">{t("a_supportText")}</p>
-        <div className="row"><b>{SUPPORT}</b><button className="btn sm" onClick={copy}>{t("copy")}</button></div>
-      </section>
+      <Support />
       {step === "retain" && (
         <ModalFrame onClose={() => setStep(null)}>
           <h2>🎁 {t("r_title")}</h2>
