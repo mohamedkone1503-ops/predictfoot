@@ -190,3 +190,13 @@ p.sc-err:not(.card){margin:12px 0 0}
   .sc-preview-act{grid-template-columns:1fr}
 }
 html.lite .sc-opt.main .sc-ico,html.lite .sc-beam{animation:none}
+
+/* several screenshots of one coupon */
+.sc-shots{display:grid;grid-template-columns:1fr;gap:10px;width:100%;justify-items:center}
+.sc-shots.n2,.sc-shots.n3,.sc-shots.n4{grid-template-columns:repeat(2,1fr)}
+.sc-shots figure{position:relative;margin:0;width:100%;display:flex;justify-content:center}
+.sc-shots img{max-width:100%;max-height:420px;border-radius:12px;border:1px solid var(--line-2);object-fit:contain;background:#000}
+.sc-shots.n2 img,.sc-shots.n3 img,.sc-shots.n4 img{max-height:260px}
+.sc-shots figcaption{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink)}
+.sc-shot-x{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);background:rgba(6,11,24,.85);color:var(--fg);font-size:16px;line-height:1}
+.sc-addshot{display:flex;gap:8px;justify-content:center}

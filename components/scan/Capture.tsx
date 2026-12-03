@@ -1,40 +1,62 @@
 "use client";
 import { useRef, useState } from "react";
-import { ImageError, prepareImage, type Prepared } from "./image";
+import { ImageError, MAX_IMAGES, prepareImage, type Prepared } from "./image";
 import type { ScanT } from "./strings";
 
-/** Option A (camera), option B (gallery) and the typed combo. */
-export function Capture({ t, onImage, onText, busy }: { t: ScanT; onImage(p: Prepared): void; onText(s: string): void; busy: boolean }) {
+/** Option A (camera), option B (gallery, up to 4 screenshots of one coupon) and the typed combo. */
+export function Capture({ t, onImages, onText, busy }: { t: ScanT; onImages(p: Prepared[]): void; onText(s: string): void; busy: boolean }) {
   const cam = useRef<HTMLInputElement>(null);
   const gal = useRef<HTMLInputElement>(null);
-  const [img, setImg] = useState<Prepared | null>(null);
+  const [imgs, setImgs] = useState<Prepared[]>([]);
   const [err, setErr] = useState("");
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
 
-  const pick = async (f: File | undefined) => {
+  const pick = async (files: FileList | null) => {
     setErr("");
-    if (!f) return;
-    try {
-      setImg(await prepareImage(f));
-    } catch (e) {
-      const c = e instanceof ImageError ? e.message : "decode";
-      setErr(t(c === "format" ? "err_format" : c === "big" ? "err_big" : "err_decode"));
+    const list = Array.from(files ?? []);
+    if (!list.length) return;
+    const room = MAX_IMAGES - imgs.length;
+    if (list.length > room) setErr(t("err_many"));
+    const out: Prepared[] = [];
+    for (const f of list.slice(0, Math.max(0, room))) {
+      try {
+        out.push(await prepareImage(f));
+      } catch (e) {
+        const c = e instanceof ImageError ? e.message : "decode";
+        setErr(t(c === "format" ? "err_format" : c === "big" ? "err_big" : "err_decode"));
+      }
     }
+    if (out.length) setImgs((cur) => [...cur, ...out].slice(0, MAX_IMAGES));
   };
 
   return (
     <section className="card sc-capture">
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
-      <input ref={gal} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+      <input ref={gal} type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
 
-      {img ? (
+      {imgs.length ? (
         <div className="sc-preview">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img.preview} alt="" />
+          <div className={`sc-shots n${imgs.length}`}>
+            {imgs.map((im, i) => (
+              <figure key={i}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={im.preview} alt={t("shotN", { n: i + 1 })} />
+                {imgs.length > 1 && <figcaption>{i + 1}</figcaption>}
+                <button className="sc-shot-x" aria-label={t("remove")} onClick={() => setImgs(imgs.filter((_, j) => j !== i))} disabled={busy}>×</button>
+              </figure>
+            ))}
+          </div>
+          {imgs.length < MAX_IMAGES && (
+            <div className="sc-addshot">
+              <button className="btn sm" onClick={() => gal.current?.click()} disabled={busy}>＋ {t("addShot")}</button>
+              <button className="btn sm" aria-label={t("takePhoto")} onClick={() => cam.current?.click()} disabled={busy}>📷</button>
+            </div>
+          )}
+          <p className="faint sc-small" style={{ textAlign: "center", margin: 0 }}>{t("shotsHint")}</p>
           <div className="sc-preview-act">
-            <button className="btn" onClick={() => { setImg(null); cam.current?.click(); }} disabled={busy}>↺ {t("retake")}</button>
-            <button className="btn primary" onClick={() => onImage(img)} disabled={busy}>✨ {t("read")}</button>
+            <button className="btn" onClick={() => { setImgs([]); setErr(""); }} disabled={busy}>↺ {t("retake")}</button>
+            <button className="btn primary" onClick={() => onImages(imgs)} disabled={busy}>✨ {t("read")}</button>
           </div>
         </div>
       ) : (
@@ -63,7 +85,7 @@ export function Capture({ t, onImage, onText, busy }: { t: ScanT; onImage(p: Pre
         </div>
       )}
 
-      {typing && !img && (
+      {typing && !imgs.length && (
         <div className="sc-type">
           <textarea rows={5} value={text} placeholder={t("typeHint")} onChange={(e) => setText(e.target.value.slice(0, 4000))} />
           <button className="btn primary block" disabled={busy} onClick={() => (text.trim() ? onText(text) : setErr(t("err_empty")))}>✨ {t("readText")}</button>
