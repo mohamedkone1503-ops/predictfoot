@@ -73,11 +73,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const full = !!user && lim !== Infinity && usage.used >= lim;
   const nav: [string, keyof typeof Icon, string][] = [
     ["/app", "chart", t("matches")],
-    ["/surs", "shield", t("nav_safe")],
-    ["/value", "gem", t("nav_value")],
     ["/combo", "combo", t("nav_combo")],
     ["/carnet", "book", t("nav_betlog")],
     ["/competitions", "cup", t("competitions")],
+    ["/surs", "shield", t("nav_safe")],
+    ["/value", "gem", t("nav_value")],
     ["/history", "hist", t("history")],
     ["/pricing", "card", t("pricing")],
   ];
