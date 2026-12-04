@@ -259,3 +259,11 @@
   .lp-value-in{grid-template-columns:1fr;gap:36px}
   .lp-ticket{transform:none}
 }
+/* Safest matches of the day: blue glow instead of the value bets' gold */
+.lp-safe{background:radial-gradient(700px 360px at 85% 40%,rgba(56,189,248,.14),transparent 70%),radial-gradient(800px 400px at 10% 60%,rgba(59,130,246,.10),transparent 70%)}
+.lp-safe .lp-h2{font-size:clamp(30px,4.6vw,58px)}
+.lp-safe-ticket .lp-ticket-badge{background:linear-gradient(90deg,var(--accent-2),#7dd3fc);color:#04101f}
+.lp-safe-ticket .lp-ticket-simple{font-style:italic;line-height:1.5}
+.lp-safe-ticket{border-color:rgba(56,189,248,.45);box-shadow:0 30px 80px -30px rgba(56,189,248,.45),0 0 0 1px rgba(56,189,248,.08) inset;transform:rotate(2deg)}
+.lp-safe-ticket .lp-ticket-rows .hl{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.1)}
+.lp-safe-ticket .lp-ticket-rows .hl b{color:var(--accent-2)}

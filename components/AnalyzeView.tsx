@@ -8,6 +8,7 @@ import { Result } from "./Result";
 import { DayCombos } from "./DayCombos";
 import { WatchList } from "./WatchList";
 import { ValueBadge, ValueTeaser, useValueBadges } from "./ValueBets";
+import { RelBadge, RelTeaserCard, useRelScores } from "./Reliability";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { LOCALE_TAG, pct } from "@/lib/i18n";
 import type { Competition, Fixture, Team } from "@/lib/types";
@@ -19,6 +20,7 @@ export function AnalyzeView() {
   const app = useApp();
   const { t, locale, user } = app;
   const badges = useValueBadges();
+  const rel = useRelScores();
   const params = useSearchParams();
   const router = useRouter();
   const [A, setA] = useState<Team | null>(null);
@@ -98,7 +100,7 @@ export function AnalyzeView() {
       const full = typeof j.full === "boolean" ? j.full : done ? app.canFull(true) : app.canFull();
       if (j.usage) app.syncUsage(j.usage);
       else if (full && !done) app.bump("used");
-      const item: HistoryItem = { prediction: j.prediction, analysis: j.analysis, comp: j.comp, full };
+      const item: HistoryItem = { prediction: j.prediction, analysis: j.analysis, comp: j.comp, full, rel: full ? j.rel ?? null : null };
       const aiPending = Boolean(j.ai); // like Visifoot: free users also get the AI summary and scenario #1
       setCur({ ...item, aiPending, archived: false });
       app.pushHistory(item);
@@ -227,6 +229,7 @@ export function AnalyzeView() {
             aiPending={cur.aiPending}
             comp={cur.comp}
             full={cur.full}
+            rel={cur.rel ?? null}
             archived={cur.archived}
             onRerun={() => run(cur.prediction.home, cur.prediction.away)}
           />
@@ -257,6 +260,7 @@ export function AnalyzeView() {
           </section>
         ) : (
           <>
+          <RelTeaserCard />
           <ValueTeaser />
           <WatchList onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           <DayCombos onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
@@ -277,7 +281,7 @@ export function AnalyzeView() {
                   <div className="day-head">{new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { weekday: "long", day: "numeric", month: "long" })}<span>{list.length}</span></div>
                   {list.map(({ fixture: f, home: H, away: W, comp, pr: [h, d, a] }) => (
                     <button key={f.id} className="wk" onClick={() => { setA(H); setB(W); }}>
-                      <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /><ValueBadge bet={badges[f.id]} /></div>
+                      <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /><span className="badges"><RelBadge score={rel[f.id]} /><ValueBadge bet={badges[f.id]} /></span></div>
                       <div className="mini1x2"><i style={{ width: `${h * 100}%` }} /><i style={{ width: `${d * 100}%` }} /><i style={{ width: `${a * 100}%` }} /></div>
                       <div className="meta num"><span><CompBadge comp={comp} size={14} /> {compLabel(locale, comp)} · {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
                     </button>

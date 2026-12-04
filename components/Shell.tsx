@@ -73,10 +73,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const full = !!user && lim !== Infinity && usage.used >= lim;
   const nav: [string, keyof typeof Icon, string][] = [
     ["/app", "chart", t("matches")],
-    ["/value", "gem", t("nav_value")],
     ["/combo", "combo", t("nav_combo")],
     ["/carnet", "book", t("nav_betlog")],
     ["/competitions", "cup", t("competitions")],
+    ["/surs", "shield", t("nav_safe")],
+    ["/value", "gem", t("nav_value")],
     ["/history", "hist", t("history")],
     ["/pricing", "card", t("pricing")],
   ];
@@ -126,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 {Icon[i]()}
                 <span>{l}</span>
                 {r === "/pricing" && (plan === "free" || plan === "starter") && <span className="pill">Pro</span>}
-                {r === "/value" && <span className="pill new">{t("new")}</span>}
+                {r === "/surs" && <span className="pill new">{t("new")}</span>}
               </Link>
             ))}
           </nav>

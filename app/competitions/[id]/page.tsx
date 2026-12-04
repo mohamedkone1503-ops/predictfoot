@@ -10,6 +10,7 @@ import { pct } from "@/lib/i18n";
 import { PLANS } from "@/lib/plans";
 import { BracketView } from "@/components/Bracket";
 import { ValueBadge, useValueBadges } from "@/components/ValueBets";
+import { RelBadge, useRelScores } from "@/components/Reliability";
 import type { Bracket } from "@/lib/bracket";
 import type { SimRow } from "@/lib/engine";
 import type { Competition, Fixture, PlayerStat, StandingRow, Team } from "@/lib/types";
@@ -22,6 +23,7 @@ export default function CompetitionPage() {
   const app = useApp();
   const { t, locale } = app;
   const badges = useValueBadges();
+  const rel = useRelScores();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("table");
   const [comp, setComp] = useState<Competition | null>(null);
@@ -151,7 +153,7 @@ export default function CompetitionPage() {
                     <span className="d num">{fmtDate(locale, f.date)}<br />{fmtTime(locale, f.date)}</span>
                     <span className="h"><span>{H.name}</span><Crest team={H} size={22} /></span>
                     <span className="x num">{f.hs != null ? <b style={{ color: "var(--fg)", fontSize: 13 }}>{f.hs} - {f.as}</b> : "VS"}</span>
-                    <span className="a"><Crest team={A} size={22} /><span>{A.name}</span><ValueBadge bet={badges[f.id]} /></span>
+                    <span className="a"><Crest team={A} size={22} /><span>{A.name}</span><RelBadge score={rel[f.id]} /><ValueBadge bet={badges[f.id]} /></span>
                   </button>
                 );
               })}

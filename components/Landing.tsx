@@ -535,6 +535,50 @@ export function Landing() {
         </div>
       </section>
 
+      {/* 6a. Safest matches of the day (reliability index) */}
+      <section className="lp-value lp-safe" id="plus-surs">
+        <div className="lp-value-in">
+          <div className="lp-value-txt">
+            <span className="lp-kicker" data-reveal>Nouveau · Les plus sûrs du jour</span>
+            <h2 className="lp-h2 left" data-reveal>
+              Ne parcours plus des centaines de matchs. <em>Commence par les plus solides.</em>
+            </h2>
+            <p className="lp-lead left" data-reveal>
+              Chaque match du jour reçoit un indice de fiabilité de 0 à 100. Il mesure si l&apos;analyse repose sur du solide : assez de données, des équipes régulières, des statistiques qui vont dans le même sens et des probabilités nettes. Calculé sans IA, uniquement à partir des matchs déjà joués.
+            </p>
+            <ul className="lp-value-list" data-reveal>
+              <li><b>🛡️ Classement du jour</b> du match le plus solide au plus fragile.</li>
+              <li><b>🎯 1 ou 2 marchés</b> par match, seulement là où les chiffres tiennent vraiment.</li>
+              <li><b>💬 Une phrase claire</b> qui dit pourquoi, et le point de vigilance.</li>
+              <li><b>🏷️ Un badge</b> de fiabilité sur les matchs et dans chaque analyse.</li>
+            </ul>
+            <div className="lp-value-cta" data-reveal>
+              <Link className="btn primary" href="/surs">🛡️ Voir les plus sûrs du jour</Link>
+              <span className="faint">Réservé aux abonnés</span>
+            </div>
+          </div>
+          <div className="lp-ticket lp-safe-ticket" data-reveal aria-label="Exemple d'indice de fiabilité">
+            <div className="lp-ticket-top">
+              <span>Exemple</span>
+              <span className="lp-ticket-badge">🛡️ Très solide</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span className="rgauge top" style={{ width: 64, height: 64 }}>
+                <svg viewBox="0 0 52 52" width={64} height={64} aria-hidden="true"><circle cx="26" cy="26" r="22" className="trk" /><circle cx="26" cy="26" r="22" className="val" strokeDasharray="114 138" transform="rotate(-90 26 26)" /></svg>
+                <b className="num">83</b>
+              </span>
+              <b className="lp-ticket-match" style={{ margin: 0 }}>Équipe A – Équipe B</b>
+            </div>
+            <div className="lp-ticket-rows">
+              <div><small>Données</small><b>✔</b></div>
+              <div><small>Cohérence</small><b>✔</b></div>
+              <div className="hl"><small>Marché solide</small><b>+1,5 but</b></div>
+            </div>
+            <p className="lp-ticket-simple">« Attaque, défense, forme et classement donnent tous l&apos;avantage à l&apos;équipe A. Point de vigilance : la forme récente de l&apos;équipe B tranche avec sa saison. »</p>
+          </div>
+        </div>
+      </section>
+
       {/* 6b. Value bets detector */}
       <section className="lp-value" id="value-bets">
         <div className="lp-value-in">
