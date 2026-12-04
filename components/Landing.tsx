@@ -229,7 +229,7 @@ const FEATURED_QUOTE = {
   headline: ["Ce n'est pas juste un site de pronostics.", "C'est un outil pour mieux réfléchir avant de parier."],
   body: "C'est ce qui m'a intéressé chez PredictFoot. Je peux consulter les analyses, comprendre les statistiques et avoir une meilleure vision des rencontres avant de prendre mes décisions.",
   name: "Mohamed",
-  role: "Abonné PredictFoot",
+  role: "Utilisateur PredictFoot",
 };
 
 function FeaturedQuote() {
