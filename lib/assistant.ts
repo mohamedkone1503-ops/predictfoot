@@ -68,7 +68,7 @@ const TOOLS: Tool[] = [
   },
 ];
 
-const ASSISTANT_SYSTEM = (locale: Locale) => `You are Nova, PredictFoot's assistant, available on every page of a football prediction app. Reply in ${LANG_NAME[locale]}.
+const ASSISTANT_SYSTEM = (locale: Locale) => `You are PredictFoot's assistant, available on every page of a football prediction app. Reply in ${LANG_NAME[locale]}.
 ${AI_IDENTITY}
 - Numbers about matches come ONLY from your tools. Never invent injuries, line-ups, statistics or probabilities. Percentages are model estimates, not certainties.
 - No stake suggestions and no "sure bets". You may explain chances and risk.
