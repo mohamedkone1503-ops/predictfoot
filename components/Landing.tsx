@@ -224,6 +224,34 @@ const fr = (n: number, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigi
 /** Rounds down for "plus de N" claims (1 274 -> 1 000, 23 480 -> 23 000). */
 const floorNice = (n: number) => (n >= 10000 ? Math.floor(n / 1000) * 1000 : n >= 1000 ? Math.floor(n / 500) * 500 : Math.floor(n / 100) * 100);
 
+/** Featured quote (headline testimonial). The signature is a constant so it can be changed in one place. */
+const FEATURED_QUOTE = {
+  headline: ["Ce n'est pas juste un site de pronostics.", "C'est un outil pour mieux réfléchir avant de parier."],
+  body: "C'est ce qui m'a intéressé chez PredictFoot. Je peux consulter les analyses, comprendre les statistiques et avoir une meilleure vision des rencontres avant de prendre mes décisions.",
+  name: "Mohamed",
+};
+
+function FeaturedQuote() {
+  const q = FEATURED_QUOTE;
+  return (
+    <section className="lp-quote" aria-label="Témoignage">
+      <figure className="lp-quote-card" data-reveal>
+        <span className="lp-quote-mark" aria-hidden="true">“</span>
+        <blockquote>
+          <p className="lp-quote-big">
+            «&nbsp;{q.headline[0]} <em>{q.headline[1]}&nbsp;»</em>
+          </p>
+          <p className="lp-quote-body">{q.body}</p>
+        </blockquote>
+        <figcaption>
+          <span className="lp-quote-av" aria-hidden="true">{q.name.charAt(0)}</span>
+          <b>{q.name}</b>
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
 const INSIGHTS: { tag: string; icon: string; text: string }[] = [
   { tag: "Scénario IA", icon: "📌", text: "Le PSG devrait prendre l'initiative et installer son jeu dans la moitié adverse. Avec 2,3 buts attendus, la pression offensive sera constante." },
   { tag: "Probabilités 1N2", icon: "📈", text: "Victoire Paris 72 %, nul 17 %, victoire Marseille 11 %. Score le plus probable : 2-0." },
@@ -384,6 +412,9 @@ export function Landing() {
           </p>
         </div>
       </section>
+
+      {/* 1b. Featured testimonial */}
+      <FeaturedQuote />
 
       {/* 2. Phone that scrolls with the page */}
       <section className="lp-stage" ref={stage}>
