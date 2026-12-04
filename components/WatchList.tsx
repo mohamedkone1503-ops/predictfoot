@@ -7,6 +7,7 @@ import { LOCALE_TAG, pct } from "@/lib/i18n";
 import type { WatchOut } from "@/lib/service";
 import type { WatchTag } from "@/lib/watch";
 import { ValueBadge, useValueBadges } from "./ValueBets";
+import { RelBadge, useRelScores } from "./Reliability";
 
 type Data = { day: string | null; matches: WatchOut[]; scanned: number; locked: boolean };
 const ICON: Record<WatchTag["kind"], string> = { attack: "🔥", goals: "⚽", tight: "🔒", leaky: "🧱", value: "💎" };
@@ -17,6 +18,7 @@ export function WatchList({ onPick }: { onPick: (homeId: string, awayId: string)
   const { t, locale } = app;
   const [data, setData] = useState<Data | null>(null);
   const badges = useValueBadges();
+  const rel = useRelScores();
   useEffect(() => {
     fetch("/api/watch").then((r) => (r.ok ? r.json() : null)).then((j) => setData(j ?? { day: null, matches: [], scanned: 0, locked: true }), () => setData({ day: null, matches: [], scanned: 0, locked: true }));
   }, [app.plan, app.user]);
@@ -52,7 +54,7 @@ export function WatchList({ onPick }: { onPick: (homeId: string, awayId: string)
             const started = Date.parse(m.fixture.date) <= Date.now();
             return (
               <button key={m.fixture.id} className="wk" onClick={() => onPick(m.home.id, m.away.id)}>
-                <div className="top"><Crest team={m.home} size={18} /><span>{m.home.name}</span><span className="vsx">vs</span><span>{m.away.name}</span><Crest team={m.away} size={18} /><ValueBadge bet={badges[m.fixture.id]} /></div>
+                <div className="top"><Crest team={m.home} size={18} /><span>{m.home.name}</span><span className="vsx">vs</span><span>{m.away.name}</span><Crest team={m.away} size={18} /><span className="badges"><RelBadge score={rel[m.fixture.id]} /><ValueBadge bet={badges[m.fixture.id]} /></span></div>
                 <div className="wtags">
                   {m.tags.map((tag, i) => (
                     <span key={i} className={`wtag ${tag.kind}${tag.kind === "value" && data.locked ? " locked" : ""}`}>{ICON[tag.kind]} {label(tag, m)}</span>

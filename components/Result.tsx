@@ -2,6 +2,8 @@
 import { CountUp } from "./CountUp";
 import { useEffect, useState } from "react";
 import { MatchValue } from "./ValueBets";
+import { MatchReliability } from "./Reliability";
+import type { Reliability } from "@/lib/reliability";
 import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
@@ -39,11 +41,13 @@ export interface ResultProps {
   aiPending: boolean;
   comp: Competition | null;
   full: boolean;
+  /** Reliability index of an upcoming match (subscribers only). */
+  rel?: Reliability | null;
   archived?: boolean;
   onRerun?(): void;
 }
 
-export function Result({ P, analysis: N, aiPending, comp, full, archived, onRerun }: ResultProps) {
+export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, onRerun }: ResultProps) {
   const app = useApp();
   const { t, locale } = app;
   const [global, setGlobal] = useState(true);
@@ -264,6 +268,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, archived, onReru
             {app.status?.provider === "demo" && <span className="demo-badge">{t("demo")}</span>}
           </div>
         </section>
+        {!P.finished && P.fixture && <MatchReliability rel={full ? rel ?? null : null} locked={!full} P={P} />}
         {!P.finished && <MatchValue fixtureId={P.fixture?.id ?? null} kickoff={P.fixture?.date ?? null} />}
         {P.finished && (
           <section className="card">

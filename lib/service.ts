@@ -19,6 +19,7 @@ import { safePick, weeklyAccuracy } from "./accuracy";
 import { pickWatch, recentRecord, type WatchTag } from "./watch";
 import { confOf, findValues, MAIN_MARKETS, modelChances, scorerValues, type MainMarket, type MatchQuotes, type ValueBet } from "./value";
 import { matchProps } from "./props";
+import { reliabilityOf, type Reliability } from "./reliability";
 import { unstable_cache } from "next/cache";
 import type { Competition, Fixture, Team } from "./types";
 
@@ -458,4 +459,88 @@ function sampleQuotes(chances: Record<MainMarket, number>, seed: number): MatchQ
     if (avg > 1.01) q.markets[k] = { avg, best: +(avg * (1 + rnd() * 0.06)).toFixed(2), book: books[Math.floor(rnd() * books.length)], n: 6 + Math.floor(rnd() * 6) };
   }
   return q;
+}
+
+/* ---------- the safest matches of the day (reliability index) ---------- */
+
+export interface RelOut {
+  fixture: Fixture;
+  home: Team;
+  away: Team;
+  comp: Competition;
+  rel: Reliability;
+}
+
+export interface DailyReliability {
+  /** The Paris day shown (today, or the next day with matches). */
+  day: string | null;
+  /** Matches looked at that day, and how many had enough data for an index. */
+  scanned: number;
+  matches: RelOut[];
+  /** Index of every match of the next 7 days, by fixture id (badges on match lists). */
+  scores: Record<string, number>;
+  at: string;
+}
+
+/** Knockout tie: a cup round with no league table behind it. */
+const isKnockout = (comp: Competition, f: Fixture) => comp.type === "cup" && !!stageOf(f);
+
+/** The reliability index of one match, from its competition's fixtures (same numbers as the daily list). */
+export async function matchReliability(fixture: Fixture, home: Team, away: Team): Promise<Reliability | null> {
+  if (isPlayed(fixture)) return null;
+  const p = provider();
+  const [comp, fx] = await Promise.all([p.getCompetition(fixture.compId), p.getFixtures(fixture.compId)]);
+  if (!comp) return null;
+  return reliabilityOf({ home, away, fixture, compFixtures: fx, knockout: isKnockout(comp, fixture) });
+}
+
+/**
+ * The matches of the day ranked by how solid their analysis is, in the main competitions
+ * (Paris time). When today has fewer than 3 matches left, the next day that has some.
+ * Computed every 2 hours and shared by every visitor (no AI involved).
+ */
+export function dailyReliability(now = Date.now()): Promise<DailyReliability> {
+  const slot = Math.floor(now / (2 * 3600e3));
+  return unstable_cache(() => computeReliability(now), ["daily-reliability-v2", String(slot)], { revalidate: 2 * 3600 })();
+}
+
+async function computeReliability(now: number): Promise<DailyReliability> {
+  const p = provider();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(
+    comps.map((comp) =>
+      Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch((e) => {
+        console.error(`daily reliability: ${comp.id} failed to load`, e);
+        return null;
+      }),
+    ),
+  );
+  const byDay = new Map<string, { fixture: Fixture; home: Team; away: Team; comp: Competition; rel: Reliability | null }[]>();
+  const scores: Record<string, number> = {};
+  for (const [i, comp] of comps.entries()) {
+    if (!loaded[i]) continue;
+    const [fx, teams] = loaded[i];
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    for (const f of fx) {
+      const t = Date.parse(f.date);
+      if (isPlayed(f) || t <= now || t > now + 7 * 864e5) continue;
+      const home = byId[f.homeId];
+      const away = byId[f.awayId];
+      if (!home || !away) continue;
+      const rel = reliabilityOf({ home, away, fixture: f, compFixtures: fx, knockout: isKnockout(comp, f) });
+      if (rel) scores[f.id] = rel.score;
+      const day = parisDayOf(t);
+      const list = byDay.get(day) ?? [];
+      list.push({ fixture: f, home, away, comp, rel });
+      byDay.set(day, list);
+    }
+  }
+  const days = [...byDay.keys()].sort();
+  const day = days.find((d) => byDay.get(d)!.length >= 3) ?? days[0] ?? null;
+  if (!day && loaded.some((x) => !x)) throw new Error("daily reliability: competitions failed to load");
+  const rows = day ? byDay.get(day)! : [];
+  const matches = rows
+    .filter((r): r is RelOut => !!r.rel)
+    .sort((a, b) => b.rel.score - a.rel.score || (a.fixture.date < b.fixture.date ? -1 : 1));
+  return { day, scanned: rows.length, matches, scores, at: new Date(now).toISOString() };
 }

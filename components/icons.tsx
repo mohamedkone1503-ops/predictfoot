@@ -22,6 +22,7 @@ export const Icon: Record<string, (p?: { size?: number }) => ReactElement> = {
   leaf: ({ size = 16 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M5 19c9 0 14-5 14-14C10 5 5 10 5 19zM5 19l7-7" /></svg>),
   phone: ({ size = 16 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></svg>),
   gem: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M6 3h12l4 6-10 12L2 9z" /><path d="M2 9h20M12 21 8 9l4-6 4 6z" /></svg>),
+  shield: ({ size = 18 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>),
   menu: ({ size = 20 } = {}) => (<svg width={size} height={size} viewBox="0 0 24 24" {...s}><path d="M4 7h16M4 12h16M4 17h16" /></svg>),
 };
 

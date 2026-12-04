@@ -1,7 +1,7 @@
 import { provider } from "@/lib/data";
 import { bad, compLabel, guard, json, localeOf } from "@/lib/http";
 import { templateAnalysis } from "@/lib/narrative";
-import { predictFor } from "@/lib/service";
+import { matchReliability, predictFor } from "@/lib/service";
 import { aiEnabled } from "@/lib/ai";
 import { consumeAnalysis, currentAccount, matchKey } from "@/lib/account";
 import { PLANS } from "@/lib/plans";
@@ -22,9 +22,11 @@ export async function POST(req: Request) {
     const comp = P.fixture ? await provider().getCompetition(P.fixture.compId) : null;
     const compName = compLabel(comp, locale);
     const analysis = templateAnalysis(P, locale, compName);
+    // Reliability index of an upcoming match (pure statistics, no AI); subscribers only.
+    const relOf = () => (P.fixture && !P.finished ? matchReliability(P.fixture, P.home, P.away).catch(() => null) : Promise.resolve(null));
     const acc = await currentAccount();
     // Demo mode (no accounts configured): the browser decides what to show, as before.
-    if (acc === undefined) return json({ prediction: P, comp, analysis, ai: aiEnabled(), provider: provider().id });
+    if (acc === undefined) return json({ prediction: P, comp, analysis, rel: await relOf(), ai: aiEnabled(), provider: provider().id });
     if (acc === null) return bad("Connecte-toi pour lancer une analyse.", 401);
     // Real accounts: the server decides. Without a plan, or once today's allowance is used,
     // the premium part is replaced by placeholders before it leaves the server.
@@ -40,6 +42,7 @@ export async function POST(req: Request) {
     return json({
       prediction: full ? P : decoyOf(P),
       comp,
+      rel: full ? await relOf() : null,
       analysis: full ? analysis : decoyAnalysis(analysis, translate(locale, "fakeScen"), translate(locale, "fakeScenD")),
       ai: aiEnabled(),
       provider: provider().id,

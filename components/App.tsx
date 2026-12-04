@@ -7,6 +7,7 @@ import { translate, type Locale, isLocale } from "@/lib/i18n";
 import { PLANS, type PlanId } from "@/lib/plans";
 import type { Prediction } from "@/lib/engine";
 import type { Analysis } from "@/lib/narrative";
+import type { Reliability } from "@/lib/reliability";
 import type { Competition, Team } from "@/lib/types";
 import { browserClient } from "@/lib/supabase/browser";
 
@@ -23,6 +24,8 @@ export interface HistoryItem {
   analysis: Analysis;
   comp: Competition | null;
   full: boolean;
+  /** Reliability index of the match (subscribers only). */
+  rel?: Reliability | null;
 }
 type Usage = { day: string; used: number; chat: number };
 type Modal = null | { kind: "auth"; mode: "login" | "signup" } | { kind: "plans" };
