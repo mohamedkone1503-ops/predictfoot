@@ -229,6 +229,7 @@ const FEATURED_QUOTE = {
   headline: ["Ce n'est pas juste un site de pronostics.", "C'est un outil pour mieux réfléchir avant de parier."],
   body: "C'est ce qui m'a intéressé chez PredictFoot. Je peux consulter les analyses, comprendre les statistiques et avoir une meilleure vision des rencontres avant de prendre mes décisions.",
   name: "Mohamed",
+  role: "Abonné PredictFoot",
 };
 
 function FeaturedQuote() {
@@ -239,13 +240,16 @@ function FeaturedQuote() {
         <span className="lp-quote-mark" aria-hidden="true">“</span>
         <blockquote>
           <p className="lp-quote-big">
-            «&nbsp;{q.headline[0]} <em>{q.headline[1]}&nbsp;»</em>
+            {q.headline[0]} <em>{q.headline[1]}</em>
           </p>
           <p className="lp-quote-body">{q.body}</p>
         </blockquote>
         <figcaption>
           <span className="lp-quote-av" aria-hidden="true">{q.name.charAt(0)}</span>
-          <b>{q.name}</b>
+          <span className="lp-quote-who">
+            <b>{q.name}</b>
+            <small>{q.role}</small>
+          </span>
         </figcaption>
       </figure>
     </section>
@@ -413,9 +417,6 @@ export function Landing() {
         </div>
       </section>
 
-      {/* 1b. Featured testimonial */}
-      <FeaturedQuote />
-
       {/* 2. Phone that scrolls with the page */}
       <section className="lp-stage" ref={stage}>
         <div className="lp-sticky">
@@ -453,6 +454,9 @@ export function Landing() {
           </Phone>
         </div>
       </section>
+
+      {/* 2b. Featured testimonial, right under the scrolling phone */}
+      <FeaturedQuote />
 
       {/* 3. Competitions + marquee */}
       <section className="lp-comps">
