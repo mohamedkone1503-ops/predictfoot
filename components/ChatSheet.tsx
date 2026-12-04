@@ -103,7 +103,7 @@ export function ChatSheet({ P, onClose }: { P: Prediction; onClose(): void }) {
           <span style={{ width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", background: "linear-gradient(90deg,var(--accent),var(--accent-2))", color: "#fff" }}>{Icon.chat()}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b>{t("chat_title")}</b>
-            <div className="faint" style={{ fontSize: 12 }}>{P.home.name} vs {P.away.name}{app.status?.ai ? " · Claude" : ""}</div>
+            <div className="faint" style={{ fontSize: 12 }}>{P.home.name} vs {P.away.name}{app.status?.ai ? ` · ${t("ai_name")}` : ""}</div>
           </div>
           <button className="icon-btn" aria-label={t("close")} onClick={onClose}>×</button>
         </header>

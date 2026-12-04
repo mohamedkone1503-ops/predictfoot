@@ -2,7 +2,7 @@
 // numbers through tools (match predictions with several scenarios and likely scorers,
 // the week's big matches, and scoring a combo the user describes).
 import type Anthropic from "@anthropic-ai/sdk";
-import { aiEnabled, anthropic, BETAS, LANG_NAME, matchFacts, MODEL, webSearch, type ChatTurn } from "./ai";
+import { AI_IDENTITY, aiEnabled, anthropic, BETAS, LANG_NAME, matchFacts, MODEL, webSearch, type ChatTurn } from "./ai";
 import { provider } from "./data";
 import { pct, translate, type Locale } from "./i18n";
 import { markets } from "./markets";
@@ -68,7 +68,8 @@ const TOOLS: Tool[] = [
   },
 ];
 
-const ASSISTANT_SYSTEM = (locale: Locale) => `You are PredictFoot's assistant, available on every page of a football prediction app. Reply in ${LANG_NAME[locale]}.
+const ASSISTANT_SYSTEM = (locale: Locale) => `You are Nova, PredictFoot's assistant, available on every page of a football prediction app. Reply in ${LANG_NAME[locale]}.
+${AI_IDENTITY}
 - Numbers about matches come ONLY from your tools. Never invent injuries, line-ups, statistics or probabilities. Percentages are model estimates, not certainties.
 - No stake suggestions and no "sure bets". You may explain chances and risk.
 - You answer any football question: matches, teams, competitions, rules, tactics, betting markets explained, and how PredictFoot works.
