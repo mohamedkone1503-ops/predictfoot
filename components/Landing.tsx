@@ -256,7 +256,7 @@ function FeaturedQuote() {
   );
 }
 
-/** Real user reviews (sent by Mohamed). To add one, append an entry: stars, category, title, text, name. */
+/** Real user reviews (sent by Mohamed). To add one, append an entry and place <Review category="…" /> where it fits on the page. */
 const REVIEWS: { stars: number; category: string; title: string; text: string; name: string }[] = [
   {
     stars: 5,
@@ -305,37 +305,32 @@ const REVIEWS: { stars: number; category: string; title: string; text: string; n
 /** French typography: no line break before % ! ? : ; */
 const nb = (t: string) => t.replace(/ ([%!?:;])/g, "\u00a0$1");
 
-function Reviews() {
-  if (!REVIEWS.length) return null;
+/** One review card, placed next to the landing section that matches its theme (looked up by category). */
+function Review({ category, side = "c" }: { category: string; side?: "l" | "r" | "c" }) {
+  const r = REVIEWS.find((x) => x.category === category);
+  if (!r) return null;
   return (
-    <section className="lp-reviews" aria-label="Avis des utilisateurs">
-      <h2 className="lp-h2" data-reveal>
-        Ils l&apos;utilisent <em>avant chaque match</em>
-      </h2>
-      <div className="lp-rev-grid">
-        {REVIEWS.map((r, i) => (
-          <figure className="lp-rev" key={r.name + r.title} data-reveal style={{ transitionDelay: `${(i % 3) * 90}ms` }}>
-            <div className="lp-rev-top">
-              <span className="lp-rev-stars" aria-label={`${r.stars} étoiles sur 5`}>
-                {"★".repeat(r.stars)}
-                <i>{"★".repeat(5 - r.stars)}</i>
-              </span>
-              <span className="lp-rev-cat">{r.category}</span>
-            </div>
-            <blockquote>
-              <b>« {nb(r.title)} »</b>
-              <p>« {nb(r.text)} »</p>
-            </blockquote>
-            <figcaption>
-              <span className="lp-rev-av" aria-hidden="true">{r.name.charAt(0)}</span>
-              <span className="lp-quote-who">
-                <b>{r.name}</b>
-                <small>Utilisateur PredictFoot</small>
-              </span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+    <section className={`lp-rev-solo ${side}`} aria-label={`Avis de ${r.name}`}>
+      <figure className="lp-rev" data-reveal>
+        <div className="lp-rev-top">
+          <span className="lp-rev-stars" aria-label={`${r.stars} étoiles sur 5`}>
+            {"★".repeat(r.stars)}
+            <i>{"★".repeat(5 - r.stars)}</i>
+          </span>
+          <span className="lp-rev-cat">{r.category}</span>
+        </div>
+        <blockquote>
+          <b>« {nb(r.title)} »</b>
+          <p>« {nb(r.text)} »</p>
+        </blockquote>
+        <figcaption>
+          <span className="lp-rev-av" aria-hidden="true">{r.name.charAt(0)}</span>
+          <span className="lp-quote-who">
+            <b>{r.name}</b>
+            <small>Utilisateur PredictFoot</small>
+          </span>
+        </figcaption>
+      </figure>
     </section>
   );
 }
@@ -541,7 +536,6 @@ export function Landing() {
 
       {/* 2b. Featured testimonial, right under the scrolling phone */}
       <FeaturedQuote />
-      <Reviews />
 
       {/* 3. Competitions + marquee */}
       <section className="lp-comps">
@@ -575,6 +569,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Gain de temps" side="l" />
+
       {/* 4. Big example score */}
       <section className="lp-score lp-stadium alt">
         <div className="lp-score-in" ref={scoreRef}>
@@ -606,6 +602,8 @@ export function Landing() {
           <p className="lp-note">Exemple d&apos;analyse. Ouvre l&apos;app pour obtenir l&apos;analyse complète du match.</p>
         </div>
       </section>
+
+      <Review category="Analyse" side="r" />
 
       {/* 5. What the analysis gives you (card wall) */}
       <section className="lp-wall">
@@ -639,6 +637,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Statistiques" side="l" />
+
       {/* 6. Split: AI analyses + competitions phone */}
       <section className="lp-split">
         <div className="lp-split-txt">
@@ -654,6 +654,8 @@ export function Landing() {
           <Phone shot="competitions" logos={logos} alt="Liste des compétitions dans PredictFoot" />
         </div>
       </section>
+
+      <Review category="Simplicité" side="r" />
 
       {/* 6a. Safest matches of the day (reliability index) */}
       <section className="lp-value lp-safe" id="plus-surs">
@@ -741,6 +743,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Discipline" side="l" />
+
       {/* 7. What PredictFoot does on top */}
       <section className="lp-plus">
         <div className="lp-plus-head">
@@ -775,6 +779,8 @@ export function Landing() {
           </div>
         ))}
       </section>
+
+      <Review category="Expérience" side="r" />
 
       {/* 8. Data banner */}
       <section className="lp-data lp-stadium pitch">
