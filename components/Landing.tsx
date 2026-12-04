@@ -286,6 +286,20 @@ const REVIEWS: { stars: number; category: string; title: string; text: string; n
     text: "Je ne suis pas un expert en statistiques. Pourtant, j'arrive facilement à comprendre les informations proposées. L'interface est simple et je retrouve rapidement ce que je cherche.",
     name: "Jean-Philippe",
   },
+  {
+    stars: 5,
+    category: "Discipline",
+    title: "J'apprends à être plus sélectif",
+    text: "Avant, je voulais absolument jouer plusieurs matchs chaque jour. Maintenant, je prends davantage le temps de comparer et je préfère parfois ne pas miser quand les informations ne sont pas convaincantes.",
+    name: "Céline",
+  },
+  {
+    stars: 5,
+    category: "Simplicité",
+    title: "Un outil intéressant pour les passionnés",
+    text: "Je suis beaucoup de championnats et je cherchais un moyen de mieux organiser mes analyses. PredictFoot me permet de gagner du temps et de consulter les informations plus facilement.",
+    name: "Serge N'Guessan",
+  },
 ];
 
 /** French typography: no line break before % ! ? : ; */

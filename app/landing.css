@@ -290,7 +290,7 @@
 /* 2c. user reviews */
 .lp-reviews{padding-block:clamp(20px,4vw,48px) clamp(56px,8vw,96px)}
 .lp-reviews .lp-h2{font-size:clamp(26px,4.2vw,48px);max-width:20ch}
-.lp-rev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;max-width:900px;margin:clamp(24px,4vw,40px) auto 0}
+.lp-rev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;max-width:1080px;margin:clamp(24px,4vw,40px) auto 0}
 .lp-rev{margin:0;display:flex;flex-direction:column;gap:14px;padding:22px 22px 18px;border-radius:20px;background:linear-gradient(170deg,rgba(18,29,59,.9),rgba(10,18,38,.9));border:1px solid var(--line-2)}
 .lp-rev-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lp-rev-stars{color:#fbbf24;letter-spacing:2px;font-size:16px}
