@@ -7,6 +7,7 @@ import { Icon, Logo } from "./icons";
 import { Modals } from "./Modals";
 import { AssistantSheet } from "./AssistantSheet";
 import { InstallSideButton } from "./InstallApp";
+import { LegalLinks } from "./Legal";
 import { PLANS } from "@/lib/plans";
 import type { Locale } from "@/lib/i18n";
 
@@ -195,6 +196,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <option value="es">🇪🇸 Español</option>
               </select>
             </label>
+            <LegalLinks className="side-legal" />
           </div>
         </aside>
         <main className="main"><div key={path} className="page-in">{children}</div></main>

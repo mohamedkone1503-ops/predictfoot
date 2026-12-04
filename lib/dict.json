@@ -753,7 +753,14 @@
   "rel_how5": "Incertitudes (15 %) : début de saison, peu de matchs joués, match à élimination directe, forme qui change, équipes trop proches.",
   "rel_absent": "Les absences (blessés, suspendus) ne sont pas incluses : notre source de données actuelle ne les fournit pas. Vérifie les compositions avant le match.",
   "rel_warn": "Un indice élevé veut dire que l'analyse est solide, pas que le pari est gagné d'avance. Joue de façon responsable.",
-  "rel_markets": "Classement du jour"
+  "rel_markets": "Classement du jour",
+  "ag_pre": "J'ai 18 ans ou plus et j'accepte les",
+  "ag_terms": "conditions d'utilisation",
+  "ag_and": "et la",
+  "ag_privacy": "politique de confidentialité",
+  "ag_post": ". PredictFoot ne prend aucun pari.",
+  "ag_err": "Coche la case pour confirmer que tu as 18 ans et que tu acceptes les conditions.",
+  "ag_note": "En te connectant, tu confirmes avoir 18 ans et accepter les"
  },
  "en": {
   "tag": "AI match analysis",
@@ -1509,7 +1516,14 @@
   "rel_how5": "Doubts (15%): early season, few matches played, knockout tie, changing form, teams too close.",
   "rel_absent": "Absences (injuries, suspensions) are not included: our current data source doesn't provide them. Check the line-ups before the match.",
   "rel_warn": "A high index means the analysis is solid, not that the bet is won in advance. Play responsibly.",
-  "rel_markets": "Today's ranking"
+  "rel_markets": "Today's ranking",
+  "ag_pre": "I am 18 or older and I accept the",
+  "ag_terms": "terms of use",
+  "ag_and": "and the",
+  "ag_privacy": "privacy policy",
+  "ag_post": ". PredictFoot does not take any bets.",
+  "ag_err": "Tick the box to confirm you are 18 and accept the terms.",
+  "ag_note": "By signing in, you confirm you are 18 and accept the"
  },
  "es": {
   "tag": "Análisis IA de partidos",
@@ -2265,6 +2279,13 @@
   "rel_how5": "Incertidumbres (15 %): inicio de temporada, pocos partidos, eliminatoria directa, forma cambiante, equipos demasiado parejos.",
   "rel_absent": "Las ausencias (lesionados, sancionados) no están incluidas: nuestra fuente de datos actual no las proporciona. Revisa las alineaciones antes del partido.",
   "rel_warn": "Un índice alto significa que el análisis es sólido, no que la apuesta esté ganada. Juega con responsabilidad.",
-  "rel_markets": "Clasificación del día"
+  "rel_markets": "Clasificación del día",
+  "ag_pre": "Tengo 18 años o más y acepto las",
+  "ag_terms": "condiciones de uso",
+  "ag_and": "y la",
+  "ag_privacy": "política de privacidad",
+  "ag_post": ". PredictFoot no acepta apuestas.",
+  "ag_err": "Marca la casilla para confirmar que tienes 18 años y aceptas las condiciones.",
+  "ag_note": "Al iniciar sesión, confirmas tener 18 años y aceptar las"
  }
 }

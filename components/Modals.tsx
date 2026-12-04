@@ -4,6 +4,7 @@ import { useApp } from "./App";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { browserClient } from "@/lib/supabase/browser";
 import { refCode } from "@/lib/share";
+import Link from "next/link";
 
 /** The referral code this visitor arrived with, if any (see Shell); never their own. */
 const invitedBy = (mail: string) => {
@@ -32,6 +33,31 @@ export function ModalFrame({ children, wide, onClose }: { children: ReactNode; w
   );
 }
 
+/** Sign-up consent: 18+, terms and privacy policy (required to create an account). */
+function Agree({ on, set }: { on: boolean; set(v: boolean): void }) {
+  const { t } = useApp();
+  return (
+    <label className="agree">
+      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />
+      <span>
+        {t("ag_pre")} <Link href="/legal/cgu" target="_blank">{t("ag_terms")}</Link> {t("ag_and")}{" "}
+        <Link href="/legal/confidentialite" target="_blank">{t("ag_privacy")}</Link>
+        {t("ag_post")}
+      </span>
+    </label>
+  );
+}
+
+/** Line shown at sign-in: signing in (or creating an account with Google) means accepting the terms. */
+function AgreeNote() {
+  const { t } = useApp();
+  return (
+    <p className="faint" style={{ fontSize: 11.5, textAlign: "center", marginTop: 10 }}>
+      {t("ag_note")} <Link href="/legal/cgu" target="_blank">{t("ag_terms")}</Link> · <Link href="/legal/confidentialite" target="_blank">{t("ag_privacy")}</Link> · <Link href="/legal/jeu-responsable" target="_blank">18+</Link>
+    </p>
+  );
+}
+
 function LocalAuth({ mode: initial }: { mode: "login" | "signup" }) {
   const app = useApp();
   const { t } = app;
@@ -39,6 +65,7 @@ function LocalAuth({ mode: initial }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [err, setErr] = useState("");
+  const [agree, setAgree] = useState(false);
   const close = () => app.openModal(null);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +73,7 @@ function LocalAuth({ mode: initial }: { mode: "login" | "signup" }) {
       setErr(t("e_req"));
       return;
     }
+    if (mode === "signup" && !agree) return setErr(t("ag_err"));
     app.login(email.trim().toLowerCase(), name.trim() || undefined);
     app.toast(t("welcome", { n: name.trim() || email.split("@")[0] }));
     close();
@@ -63,6 +91,7 @@ function LocalAuth({ mode: initial }: { mode: "login" | "signup" }) {
         <div className="field">
           <input type="email" placeholder={t("email")} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </div>
+        {mode === "signup" && <Agree on={agree} set={setAgree} />}
         {err && <div className="err">{err}</div>}
         <button className="btn primary block" style={{ marginTop: 14 }}>{mode === "signup" ? t("doSignup") : t("doLogin")}</button>
       </form>
@@ -72,6 +101,7 @@ function LocalAuth({ mode: initial }: { mode: "login" | "signup" }) {
       <p style={{ textAlign: "center", marginTop: 8 }}>
         <button className="linkbtn" onClick={() => setMode(mode === "signup" ? "login" : "signup")}>{mode === "signup" ? t("haveAcc") : t("noAcc")}</button>
       </p>
+      {mode === "login" && <AgreeNote />}
     </ModalFrame>
   );
 }
@@ -90,6 +120,7 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
   const close = () => app.openModal(null);
   const redirect = () => `${window.location.origin}/auth/callback`;
   const mail = email.trim().toLowerCase();
@@ -114,6 +145,7 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
       }
       if (mode === "signup") {
         if (password.length < 8) return setErr(t("au_pwd8"));
+        if (!agree) return setErr(t("ag_err"));
         const { data, error } = await sb.auth.signUp({ email: mail, password, options: { data: { name: name.trim(), ref: invitedBy(mail) }, emailRedirectTo: redirect() } });
         if (error) return fail(error.message);
         if (data.session) return await done(); // email confirmation turned off
@@ -134,6 +166,7 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
 
   const google = async () => {
     setErr("");
+    if (mode === "signup" && !agree) return setErr(t("ag_err"));
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirect() } });
     if (error) fail(error.message);
   };
@@ -175,6 +208,7 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
                 </div>
               </div>
             )}
+            {mode === "signup" && <Agree on={agree} set={setAgree} />}
           </>
         ) : (
           <div className="field">
@@ -194,6 +228,7 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
           {mode === "otp" && <button className="linkbtn" onClick={() => { setMode("login"); setErr(""); }}>{t("au_backPwd")}</button>}
         </p>
       )}
+      {step === "form" && mode === "login" && <AgreeNote />}
     </ModalFrame>
   );
 }
