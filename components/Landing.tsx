@@ -554,7 +554,7 @@ export function Landing() {
             </ul>
             <div className="lp-value-cta" data-reveal>
               <Link className="btn primary" href="/value">💎 Voir les value bets du jour</Link>
-              <span className="faint">1 value bet offert chaque jour</span>
+              <span className="faint">Réservé aux abonnés</span>
             </div>
           </div>
           <div className="lp-ticket" data-reveal aria-label="Exemple de value bet">
