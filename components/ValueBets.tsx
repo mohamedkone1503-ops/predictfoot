@@ -82,15 +82,14 @@ export function useBankroll(): [number | null, (n: number | null) => void] {
 }
 
 /** One value bet: the market, the price against our fair price, the value and the stake. */
-export function ValueCard({ bet, simple, bankroll, free, rank }: { bet: ValueOut; simple: boolean; bankroll: number | null; free?: boolean; rank?: number }) {
+export function ValueCard({ bet, simple, bankroll, rank }: { bet: ValueOut; simple: boolean; bankroll: number | null; rank?: number }) {
   const { t, locale } = useApp();
   const m = marketName(t, bet.market, bet.home.name, bet.away.name);
   const href = `/app?a=${encodeURIComponent(bet.home.id)}&b=${encodeURIComponent(bet.away.id)}`;
   const confKey = bet.conf >= 1 ? "vb_conf1" : bet.conf >= 0.75 ? "vb_conf075" : "vb_conf05";
   const amount = bankroll ? Math.round((bankroll * bet.stake) / 50) * 50 : null;
   return (
-    <article className={`vcard ${bet.level}${free ? " free" : ""}`}>
-      {free && <div className="vfree">{t("vb_free")}</div>}
+    <article className={`vcard ${bet.level}`}>
       <div className="vhead">
         {rank != null && <span className="vrank num">#{rank}</span>}
         <span className="vteams">
@@ -147,7 +146,7 @@ export function LockedRow({ bet }: { bet: LockedBet }) {
   );
 }
 
-/** Home page card: how many value bets today, the best one (or the free one), and the way in. */
+/** Home page card: how many value bets today, the best one (subscribers), and the way in. */
 export function ValueTeaser() {
   const { t, locale } = useApp();
   const data = useValueData();
@@ -191,7 +190,7 @@ export function MatchValue({ fixtureId, kickoff }: { fixtureId: string | null; k
         <p className="muted">{t("vb_matchNone")}</p>
       ) : (
         <div className="vlist">
-          {open.map((b) => <ValueCard key={b.key} bet={b} simple={false} bankroll={bankroll} free={data.locked} />)}
+          {open.map((b) => <ValueCard key={b.key} bet={b} simple={false} bankroll={bankroll} />)}
           {mine.length > open.length && (
             <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
               <span className="muted">🔒 {t("vb_matchLocked")}</span>

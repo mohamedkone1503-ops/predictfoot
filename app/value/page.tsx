@@ -88,7 +88,7 @@ export default function ValuePage() {
             <p className="muted" style={{ fontSize: 12.5, margin: "0 0 10px" }}>{t("vb_scan", { b: data.bets.length, p: data.priced, s: data.scanned })}</p>
             <div className="vlist">
               {open.map((b, i) => (
-                <ValueCard key={b.key} bet={b} simple={simple} bankroll={bankroll} free={data.locked && b.key === data.free} rank={data.locked ? undefined : i + 1} />
+                <ValueCard key={b.key} bet={b} simple={simple} bankroll={bankroll} rank={i + 1} />
               ))}
             </div>
             {locked.length > 0 && (

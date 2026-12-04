@@ -660,8 +660,6 @@ a.btn{text-decoration:none}
 .vcard{position:relative;padding:14px;border-radius:14px;background:rgba(148,178,255,.04);border:1px solid var(--line);border-left:3px solid #93c5fd;animation:revealIn .5s cubic-bezier(.2,.7,.2,1) both}
 .vcard.good{border-left-color:var(--accent-2)}
 .vcard.strong{border-left-color:var(--gold);background:linear-gradient(100deg,rgba(245,196,81,.08),rgba(148,178,255,.03) 45%)}
-.vcard.free{border-color:rgba(56,189,248,.55);box-shadow:0 10px 30px -18px rgba(56,189,248,.8)}
-.vfree{font-size:11.5px;font-weight:700;color:var(--accent-2);margin-bottom:8px}
 .vhead{display:flex;align-items:center;gap:8px}
 .vrank{font-family:var(--font-display);color:var(--faint);font-size:13px}
 .vteams{display:flex;align-items:center;gap:6px;font-size:13.5px;min-width:0;flex-wrap:wrap}
