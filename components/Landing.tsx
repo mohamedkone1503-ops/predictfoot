@@ -551,7 +551,7 @@ export function Landing() {
           )}
         </h2>
         <p className="lp-lead" data-reveal>
-          Une seule équipe, un seul process pour lancer une app pensée conversion et rentabilité.
+          Championnats, coupes et ligues du monde entier : chaque match passé au crible des statistiques pour que tu paries en connaissance de cause.
         </p>
         <div className="lp-marquee" aria-label="Compétitions couvertes">
           <div className="lp-track">
