@@ -190,13 +190,14 @@ export async function dispatch(now = Date.now()) {
   const due = users.filter((u) => prefs.get(u)!.notif_daily && prefs.get(u)!.notif_daily_on !== today);
   if (hour >= 9 && due.length) {
     const w = await dailyWatch(now).catch(() => null);
-    if (w && w.day === today && w.matches.length) {
+    const coming = w ? w.matches.filter((x) => !x.live) : [];
+    if (w && w.day === today && coming.length) {
       await sb.from("profiles").update({ notif_daily_on: today }).in("id", due);
       const ok: string[] = [];
       for (const u of due) if (await take(u)) ok.push(u);
-      const m = w.matches[0];
+      const m = coming[0];
       const sent = await sendToUsers(ok, (l) => ({
-        title: translate(l, "pn_dayTitle", { n: w.matches.length }),
+        title: translate(l, "pn_dayTitle", { n: coming.length }),
         body: translate(l, "pn_dayBody", { h: m.home.name, a: m.away.name }),
         url: "/app",
         tag: `day-${today}`,
