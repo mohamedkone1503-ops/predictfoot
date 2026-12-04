@@ -4,7 +4,7 @@ import { useApp } from "@/components/App";
 import { Icon } from "@/components/icons";
 import { fmtDate, fmtTime } from "@/components/format";
 import { LockedRow, ValueCard, isLocked, marketName, odds2, useBankroll, useValueData, type LockedBet } from "@/components/ValueBets";
-import { LOCALE_TAG, pct } from "@/lib/i18n";
+import { LOCALE_TAG, pct } from "@/lib/locale";
 import type { ValueOut } from "@/lib/service";
 import type { ValueRecord } from "@/lib/valueStore";
 

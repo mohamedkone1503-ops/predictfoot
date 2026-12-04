@@ -6,7 +6,7 @@ import { useApp } from "@/components/App";
 import { CompBadge, Crest } from "@/components/Crest";
 import { FormDots } from "@/components/Result";
 import { compLabel, fmtDate, fmtTime } from "@/components/format";
-import { pct } from "@/lib/i18n";
+import { pct } from "@/lib/locale";
 import { PLANS } from "@/lib/plans";
 import { BracketView } from "@/components/Bracket";
 import { ValueBadge, useValueBadges } from "@/components/ValueBets";

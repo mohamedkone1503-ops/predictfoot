@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useApp } from "./App";
-import { LOCALE_TAG, pct } from "@/lib/i18n";
+import { LOCALE_TAG, pct } from "@/lib/locale";
 import { markets } from "@/lib/markets";
 import type { Prediction } from "@/lib/engine";
 

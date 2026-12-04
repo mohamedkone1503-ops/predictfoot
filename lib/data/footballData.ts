@@ -45,11 +45,23 @@ type TeamRef = { id: number; name?: string; shortName?: string; tla?: string; cr
 // cache costs 8 requests in total and stays under the free 10 requests/minute limit.
 // In-process memo so concurrent callers (teams + fixtures) share one in-flight request.
 const memo = new Map<string, { at: number; p: Promise<Json[]> }>();
+// Last good answer per competition, kept by this server for up to a day: when the API
+// refuses (request limit) or is down, the matches we already had are better than nothing.
+const lastGood = new Map<string, { at: number; list: Json[] }>();
 function compMatches(code: string): Promise<Json[]> {
   const hit = memo.get(code);
   if (hit && Date.now() - hit.at < 60_000) return hit.p;
-  const p = get(`/competitions/${code}/matches`, 600).then((j) =>
-    (j.matches ?? []).filter((m: Json) => m.homeTeam?.id && m.awayTeam?.id),
+  const p = get(`/competitions/${code}/matches`, 600).then(
+    (j) => {
+      const list = (j.matches ?? []).filter((m: Json) => m.homeTeam?.id && m.awayTeam?.id);
+      lastGood.set(code, { at: Date.now(), list });
+      return list;
+    },
+    (err) => {
+      const old = lastGood.get(code);
+      if (old && Date.now() - old.at < 864e5) return old.list;
+      throw err;
+    },
   );
   p.catch(() => memo.delete(code));
   memo.set(code, { at: Date.now(), p });

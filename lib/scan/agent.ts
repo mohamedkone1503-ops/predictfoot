@@ -3,7 +3,7 @@
 // injury or news. Without AI (or if the call fails) a written template says the same.
 
 import { aiEnabled, anthropic, BETAS, LANG_NAME, MODEL } from "../ai";
-import type { Locale } from "../i18n";
+import type { Locale } from "../locale";
 import type { ScanReport } from "./analyze";
 
 const RISK_FR = { low: "faible", moderate: "modéré", high: "élevé", insufficient: "données insuffisantes" };

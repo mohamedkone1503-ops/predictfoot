@@ -5,7 +5,7 @@ import { useApp, type HistoryItem } from "@/components/App";
 import { Crest } from "@/components/Crest";
 import { NeedLogin } from "@/components/Shell";
 import { fmtDate, fmtTime } from "@/components/format";
-import { pct } from "@/lib/i18n";
+import { pct } from "@/lib/locale";
 import { histStats, pickOf, verdictOf, type HistRow, type HistStats } from "@/lib/history";
 import type { Team } from "@/lib/types";
 

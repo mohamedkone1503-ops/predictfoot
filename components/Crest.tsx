@@ -40,7 +40,7 @@ export function Crest({ team, size = 28 }: { team: Pick<Team, "id" | "name" | "c
         {style === 0 ? <path d="M20 2v44" stroke={c2} strokeWidth="9" /> : style === 1 ? <path d="M2 24h36" stroke={c2} strokeWidth="8" /> : <path d="M2 8 38 40" stroke={c2} strokeWidth="8" />}
       </g>
       <path d={SHIELD} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.6" />
-      <text x="20" y="27" textAnchor="middle" fontFamily="Space Grotesk,Inter,sans-serif" fontWeight="700" fontSize={ini.length > 2 ? 10 : 12.5} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth=".6" paintOrder="stroke">
+      <text x="20" y="27" textAnchor="middle" style={{ fontFamily: "var(--font-display)" }} fontWeight="700" fontSize={ini.length > 2 ? 10 : 12.5} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth=".6" paintOrder="stroke">
         {ini}
       </text>
     </svg>
@@ -55,7 +55,7 @@ export function CompBadge({ comp, size = 34 }: { comp: Competition; size?: numbe
     <svg className="crest" data-comp={comp.short} width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
       <rect x="2" y="2" width="36" height="36" rx="10" fill={col} />
       <circle cx="20" cy="20" r="12" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.5" />
-      <text x="20" y="24.5" textAnchor="middle" fontFamily="Space Grotesk,Inter,sans-serif" fontWeight="700" fontSize={ini.length > 2 ? 10 : 12} fill="#fff">
+      <text x="20" y="24.5" textAnchor="middle" style={{ fontFamily: "var(--font-display)" }} fontWeight="700" fontSize={ini.length > 2 ? 10 : 12} fill="#fff">
         {ini}
       </text>
     </svg>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useApp, type HistoryItem } from "./App";
 import { CompBadge, Crest } from "./Crest";
@@ -10,18 +10,26 @@ import { WatchList } from "./WatchList";
 import { ValueBadge, ValueTeaser, useValueBadges } from "./ValueBets";
 import { RelBadge, RelTeaserCard, useRelScores } from "./Reliability";
 import { compLabel, fmtDate, fmtTime } from "./format";
-import { LOCALE_TAG, pct } from "@/lib/i18n";
+import { LOCALE_TAG, pct } from "@/lib/locale";
 import type { Competition, Fixture, Team } from "@/lib/types";
 
 type Pick = { fixture: Fixture; home: Team; away: Team; comp: Competition; pr: [number, number, number] };
 type Current = HistoryItem & { aiPending: boolean; archived: boolean };
+
+/** Passes the address's query (?a=…&b=…, ?h=…) up; only this empty piece waits for it. */
+function QueryParams({ onChange }: { onChange: (p: URLSearchParams) => void }) {
+  const params = useSearchParams();
+  useEffect(() => onChange(new URLSearchParams(params.toString())), [params, onChange]);
+  return null;
+}
 
 export function AnalyzeView() {
   const app = useApp();
   const { t, locale, user } = app;
   const badges = useValueBadges();
   const rel = useRelScores();
-  const params = useSearchParams();
+  // Read through <QueryParams> so the page itself is built ahead of time and shows at once.
+  const [params, setParams] = useState<URLSearchParams>(() => new URLSearchParams());
   const router = useRouter();
   const [A, setA] = useState<Team | null>(null);
   const [B, setB] = useState<Team | null>(null);
@@ -143,6 +151,9 @@ export function AnalyzeView() {
 
   return (
     <div className="col">
+      <Suspense fallback={null}>
+        <QueryParams onChange={setParams} />
+      </Suspense>
       <header className="page-head">
         <h1>{t("an_title")}</h1>
         <p>{t("an_sub")}</p>

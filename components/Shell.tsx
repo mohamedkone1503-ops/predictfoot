@@ -8,7 +8,7 @@ import { Modals } from "./Modals";
 import { AssistantSheet } from "./AssistantSheet";
 import { InstallSideButton } from "./InstallApp";
 import { PLANS } from "@/lib/plans";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale";
 
 export function Shell({ children }: { children: ReactNode }) {
   const app = useApp();

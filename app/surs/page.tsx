@@ -2,7 +2,7 @@
 import { useApp } from "@/components/App";
 import { fmtTime } from "@/components/format";
 import { RelCard, RelLock, RelLockedRow, useRelData } from "@/components/Reliability";
-import { LOCALE_TAG } from "@/lib/i18n";
+import { LOCALE_TAG } from "@/lib/locale";
 import { REL } from "@/lib/reliability";
 
 /** The safest matches of the day: ranked by the reliability index. Subscribers only. */

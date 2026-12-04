@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useApp } from "./App";
-import { LOCALE_TAG, pct } from "@/lib/i18n";
+import { LOCALE_TAG, pct } from "@/lib/locale";
 import type { Prediction } from "@/lib/engine";
 import type { MatchProps, PlayerProp } from "@/lib/props";
 

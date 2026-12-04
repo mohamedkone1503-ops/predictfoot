@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { compLabel, fmtTime } from "./format";
-import { LOCALE_TAG, pct } from "@/lib/i18n";
+import { LOCALE_TAG, pct } from "@/lib/locale";
 import type { WatchOut } from "@/lib/service";
 import type { WatchTag } from "@/lib/watch";
 import { ValueBadge, useValueBadges } from "./ValueBets";

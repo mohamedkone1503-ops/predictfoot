@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { unstable_cache } from "next/cache";
 import type { Prediction } from "./engine";
-import { pct, type Locale } from "./i18n";
+import { pct, type Locale } from "./locale";
 import { templateAnalysis, type Analysis } from "./narrative";
 import { parseSections } from "./sections";
 import { legLabelEn, suggestCombos } from "./combos";

@@ -6,7 +6,7 @@ import { Icon } from "./icons";
 import { ShareButton } from "./ShareButton";
 import { Confetti } from "./Confetti";
 import { compLabel, fmtTime } from "./format";
-import { LOCALE_TAG, pct } from "@/lib/i18n";
+import { LOCALE_TAG, pct } from "@/lib/locale";
 import { PLANS } from "@/lib/plans";
 import type { DayComboOut } from "@/lib/service";
 

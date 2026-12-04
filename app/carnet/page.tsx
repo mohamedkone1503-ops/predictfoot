@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/App";
 import { NeedLogin } from "@/components/Shell";
 import { CountUp } from "@/components/CountUp";
-import { LOCALE_TAG } from "@/lib/i18n";
+import { LOCALE_TAG } from "@/lib/locale";
 import { betStats, budgetLevel, levelAfter, money, parisDay, parisMonth, parseCoupon, type Bet, type BetStatus, type Currency } from "@/lib/betlog";
 
 type Log = { bets: Bet[]; budget: number | null; currency: Currency };

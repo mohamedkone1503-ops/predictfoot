@@ -1,5 +1,5 @@
 import type { Prediction } from "./engine";
-import type { Locale } from "./i18n";
+import type { Locale } from "./locale";
 import type { Team } from "./types";
 
 export function strengthsOf(P: Prediction, side: "h" | "a", locale: Locale): ["+" | "-" | "=", string][] {

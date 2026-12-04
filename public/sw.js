@@ -1,7 +1,16 @@
-// PredictFoot service worker: keeps the app's own files on the phone so pages open fast
-// and with less data. Pages and API answers always come from the network first.
-const CACHE = "pf-v3";
+// PredictFoot service worker: keeps the app's own files on the phone so pages open fast,
+// with less data, and still show something when the network is slow or gone.
+// - Built files, icons, fonts, landing images, club crests: from the phone (they never change).
+// - Pages and public lists: from the network, kept as a spare copy for when it fails.
+// - Anything tied to an account (/api/me, analyses, value bets...): network only, never kept.
+const CACHE = "pf-v4";
+const PAGES = "pf-pages-v1";
+const IMAGES = "pf-img-v1";
 const OFFLINE = "/offline.html";
+const KEEP = [CACHE, PAGES, IMAGES];
+// Same answer for every visitor (see publicJson in lib/http.ts): a spare copy is safe.
+const PUBLIC_API = ["/api/fixtures/week", "/api/competitions/active", "/api/status", "/api/accuracy", "/api/track", "/api/landing/logos"];
+const CREST_HOSTS = ["crests.football-data.org", "media.api-sports.io"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png"])).then(() => self.skipWaiting()));
@@ -9,29 +18,67 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
+
+/** Cache first: for files whose content never changes under the same address. */
+function fromCache(req, name, max) {
+  return caches.match(req).then(
+    (hit) =>
+      hit ||
+      fetch(req).then((res) => {
+        if (res.ok || res.type === "opaque") {
+          const copy = res.clone();
+          caches.open(name).then((c) => c.put(req, copy).then(() => (max ? trim(c, max) : null))).catch(() => {});
+        }
+        return res;
+      }),
+  );
+}
+
+/** Network first, keeping the last good answer for when the network fails or the server errs. */
+function fromNetwork(req, name, fallback) {
+  return fetch(req)
+    .then((res) => {
+      if (res.ok) {
+        // A redirected answer can't stand in for a page later: only keep direct ones.
+        if (!res.redirected) {
+          const copy = res.clone();
+          caches.open(name).then((c) => c.put(req, copy).then(() => trim(c, 60))).catch(() => {});
+        }
+        return res;
+      }
+      if (res.status >= 500) return caches.match(req).then((hit) => hit || res);
+      return res;
+    })
+    .catch(() => caches.match(req).then((hit) => hit || (fallback ? caches.match(fallback) : Response.error())));
+}
+
+/** Keeps at most `max` entries (oldest out first). */
+function trim(cache, max) {
+  return cache.keys().then((keys) => (keys.length > max ? Promise.all(keys.slice(0, keys.length - max).map((k) => cache.delete(k))) : null));
+}
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
-  // Built files never change under the same name: cache first.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
-    e.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
-        return res;
-      })),
-    );
+  if (url.origin !== location.origin) {
+    // Club crests and competition logos: small images shown again and again.
+    if (CREST_HOSTS.includes(url.hostname) && req.destination === "image") e.respondWith(fromCache(req, IMAGES, 400));
     return;
   }
-  // Pages: network, and a small offline page when there is no connection.
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
+  const path = url.pathname;
+  if (path.startsWith("/_next/static/") || path.startsWith("/icons/") || path.startsWith("/landing/")) {
+    e.respondWith(fromCache(req, CACHE, 0));
+    return;
   }
+  if (req.mode === "navigate") {
+    e.respondWith(fromNetwork(req, PAGES, OFFLINE));
+    return;
+  }
+  if (PUBLIC_API.includes(path)) e.respondWith(fromNetwork(req, PAGES, null));
 });
 
 // Phone notifications sent by PredictFoot (see lib/push.ts).

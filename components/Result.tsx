@@ -14,7 +14,7 @@ import { Combos } from "./Combos";
 import { PlayerMarkets } from "./PlayerMarkets";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { factorsOf, strengthsOf } from "@/lib/insights";
-import { pct } from "@/lib/i18n";
+import { pct } from "@/lib/locale";
 import type { Form, Prediction } from "@/lib/engine";
 import { decoyAnalysis, decoyOf } from "@/lib/decoy";
 import type { Analysis } from "@/lib/narrative";

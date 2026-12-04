@@ -23,6 +23,35 @@ import { reliabilityOf, type Reliability } from "./reliability";
 import { unstable_cache } from "next/cache";
 import type { Competition, Fixture, Team } from "./types";
 
+/**
+ * A result shared by every visitor, kept `ttl` seconds in the server cache and refreshed in
+ * the background (visitors never wait for a refresh once it exists).
+ *
+ * `compute(true)` must throw when a competition failed to load (the free football-data plan
+ * allows 10 requests a minute), so an incomplete answer is never stored for everyone. The
+ * visitor then gets the best answer available right now, not stored, and if even that
+ * fails, the previous result (`prev` key) rather than an error page.
+ */
+async function shared<T>(key: string[], ttl: number, compute: (strict: boolean) => Promise<T>, prev?: string[]): Promise<T> {
+  try {
+    return await unstable_cache(() => compute(true), key, { revalidate: ttl })();
+  } catch (err) {
+    console.error(`${key[0]}: incomplete, answering without storing`, err);
+    try {
+      return await compute(false);
+    } catch (err2) {
+      if (!prev) throw err2;
+      return unstable_cache(() => Promise.reject(err2), prev, { revalidate: ttl })();
+    }
+  }
+}
+
+/** Throws when one of the competitions did not load (see `shared`). */
+function complete(label: string, strict: boolean, loaded: unknown[]) {
+  const failed = loaded.filter((x) => !x).length;
+  if (strict && failed) throw new Error(`${label}: ${failed} competition(s) failed to load`);
+}
+
 export async function predictFor(team1Id: string, team2Id: string): Promise<Prediction | null> {
   return (await loadMatch(team1Id, team2Id))?.P ?? null;
 }
@@ -57,9 +86,21 @@ export interface WeekPick {
   pr: [number, number, number];
 }
 
+/** Matches of the week to show on the home page; computed every 15 minutes for everyone. */
 export async function weekPicks(limit = 10): Promise<WeekPick[]> {
-  const p = provider();
+  const all = await shared(["week-picks-v1"], 900, (strict) => computeWeekPicks(Date.now(), strict));
+  // Kick-off passed since the shared list was made: drop those matches.
   const now = Date.now();
+  return all
+    .filter((x) => Date.parse(x.fixture.date) >= now)
+    .slice(0, limit)
+    .sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1))
+    .map(({ weight: _w, ...x }) => x);
+}
+
+/** Upcoming matches of the week, most interesting first (the 60 best are kept). */
+async function computeWeekPicks(now: number, strict: boolean): Promise<(WeekPick & { weight: number })[]> {
+  const p = provider();
   const end = now + 7 * 864e5;
   const out: (WeekPick & { weight: number })[] = [];
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
@@ -67,6 +108,7 @@ export async function weekPicks(limit = 10): Promise<WeekPick[]> {
   const loaded = await Promise.all(
     comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)),
   );
+  complete("week picks", strict, loaded);
   for (const [i, comp] of comps.entries()) {
     if (!loaded[i]) continue;
     const [fx, teams] = loaded[i];
@@ -83,11 +125,7 @@ export async function weekPicks(limit = 10): Promise<WeekPick[]> {
       out.push({ fixture: f, home, away, comp, pr: quick1x2(home, away, fx, base), weight: sh.att / sh.def + sa.att / sa.def });
     }
   }
-  return out
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, limit)
-    .sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1))
-    .map(({ weight: _w, ...x }) => x);
+  return out.sort((a, b) => b.weight - a.weight).slice(0, 60);
 }
 
 export async function competitionData(id: string) {
@@ -100,7 +138,13 @@ export async function competitionData(id: string) {
   return { comp: { ...comp, knockout }, teams, fixtures, table: standings(teams, fixtures) };
 }
 
+/** Season simulation (3,000 runs): computed once an hour per competition, not per visitor. */
 export async function competitionProjection(id: string, runs = 3000) {
+  const r = await unstable_cache(() => computeProjection(id, runs), ["comp-projection-v1", id, String(runs)], { revalidate: 3600 })();
+  return r && structuredClone(r);
+}
+
+async function computeProjection(id: string, runs: number) {
   const d = await competitionData(id);
   if (!d) return null;
   const sim = simulateSeason(d.teams, d.fixtures, runs, id);
@@ -109,6 +153,11 @@ export async function competitionProjection(id: string, runs = 3000) {
 
 /** Knockout bracket of a cup, down to the final, with the model's chances. */
 export async function competitionBracket(id: string) {
+  const r = await unstable_cache(() => computeBracket(id), ["comp-bracket-v1", id], { revalidate: 3600 })();
+  return r && structuredClone(r);
+}
+
+async function computeBracket(id: string) {
   const d = await competitionData(id);
   if (!d || d.comp.type !== "cup") return null;
   const league = d.fixtures.filter((f) => f.round !== null);
@@ -136,19 +185,29 @@ export async function competitionBracket(id: string) {
  * Real hit counts for the unlock window: how many matches the model called right
  * yesterday, or over the last 7 days when yesterday had few matches. Never invented.
  */
-export async function recentHits(now = Date.now()) {
+export function recentHits(now = Date.now()) {
+  return shared(["recent-hits-v1", parisDayOf(now)], 3600, (strict) => computeHits(now, strict));
+}
+
+async function computeHits(now: number, strict: boolean) {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  complete("recent hits", strict, loaded);
   const rows = loaded.flatMap((x) => (x ? backtest(x[0], x[1]) : []));
   return hitsWindow(rows, now);
 }
 
 /** Landing page: real weekly accuracy of confident safe picks + matches analysed. */
-export async function landingAccuracy(now = Date.now()) {
+export function landingAccuracy(now = Date.now()) {
+  return shared(["landing-accuracy-v1", parisDayOf(now)], 3600, (strict) => computeAccuracy(now, strict));
+}
+
+async function computeAccuracy(now: number, strict: boolean) {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  complete("landing accuracy", strict, loaded);
   const rows = loaded.flatMap((x) => (x ? backtest(x[0], x[1]) : []));
   return weeklyAccuracy(rows, now);
 }
@@ -163,10 +222,17 @@ export interface DayComboOut extends DayCombo {
  * main competitions (Paris time). When today has fewer than 4 matches left, the next
  * day that has enough, within a week.
  */
-export async function dailyCombos(now = Date.now()): Promise<{ combos: DayComboOut[]; day: string | null }> {
+export function dailyCombos(now = Date.now()): Promise<{ combos: DayComboOut[]; day: string | null }> {
+  // Every 30 minutes: started matches leave the combos soon after kick-off.
+  const slot = Math.floor(now / 1800e3);
+  return shared(["daily-combos-v1", String(slot)], 1800, (strict) => computeCombos(now, strict));
+}
+
+async function computeCombos(now: number, strict: boolean): Promise<{ combos: DayComboOut[]; day: string | null }> {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  complete("daily combos", strict, loaded);
   const parisDay = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
   const byDay = new Map<string, { fixture: Fixture; home: Team; away: Team; comp: Competition; lh: number; la: number }[]>();
   for (const [i, comp] of comps.entries()) {
@@ -222,10 +288,10 @@ const parisDayOf = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "
  */
 export function dailyWatch(now = Date.now()): Promise<{ day: string | null; matches: WatchOut[]; scanned: number; odds: boolean }> {
   const today = parisDayOf(now);
-  return unstable_cache(() => computeWatch(now), ["daily-watch-v2", today], { revalidate: 6 * 3600 })();
+  return shared(["daily-watch-v2", today], 6 * 3600, (strict) => computeWatch(now, strict));
 }
 
-async function computeWatch(now: number) {
+async function computeWatch(now: number, strict = false) {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(
@@ -258,6 +324,7 @@ async function computeWatch(now: number) {
   // Nothing found while some competitions failed to load (rate limit): throw, so the empty
   // answer is not cached for the whole day.
   if (!day && loaded.some((x) => !x)) throw new Error("daily watch: competitions failed to load");
+  complete("daily watch", strict, loaded);
   if (!day) return { day: null, matches: [], scanned: 0, odds: false };
   const rows = byDay.get(day)!;
   // Bookmaker odds, one competition at a time; any failure just leaves the value tag out.
@@ -302,13 +369,14 @@ function quickMatrix(lh: number, la: number): [number, number, number] {
  * Nothing is filtered out after the fact.
  */
 export function modelRecord(days = 30, now = Date.now()) {
-  return unstable_cache(() => computeRecord(days, now), ["model-record-v1", String(days), parisDayOf(now)], { revalidate: 6 * 3600 })();
+  return shared(["model-record-v1", String(days), parisDayOf(now)], 6 * 3600, (strict) => computeRecord(days, now, strict), ["model-record-v1", String(days), parisDayOf(now - 864e5)]);
 }
 
-async function computeRecord(days: number, now: number) {
+async function computeRecord(days: number, now: number, strict = false) {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  complete("model record", strict, loaded);
   const from = now - days * 864e5;
   const rows = loaded.flatMap((x) => (x ? backtest(x[0], x[1]) : [])).filter((r) => {
     const t = Date.parse(r.fixture.date);
@@ -363,10 +431,10 @@ const sampleMode = () => process.env.VALUE_SAMPLE === "1" && process.env.VERCEL_
  */
 export function dailyValue(now = Date.now()): Promise<DailyValue> {
   const slot = Math.floor(now / (2 * 3600e3));
-  return unstable_cache(() => computeValue(now), ["daily-value-v3", String(slot)], { revalidate: 2 * 3600 })();
+  return shared(["daily-value-v3", String(slot)], 2 * 3600, (strict) => computeValue(now, strict));
 }
 
-async function computeValue(now: number): Promise<DailyValue> {
+async function computeValue(now: number, strict = false): Promise<DailyValue> {
   const p = provider();
   const sample = sampleMode();
   const empty: DailyValue = { odds: false, scanned: 0, priced: 0, bets: [], at: new Date(now).toISOString() };
@@ -395,6 +463,7 @@ async function computeValue(now: number): Promise<DailyValue> {
     }
   }
   if (!rows.length && loaded.some((x) => !x)) throw new Error("daily value: competitions failed to load");
+  complete("daily value", strict, loaded);
   if (!rows.length) return { ...empty, comps: comps.length, failed: 0, fixtures: loaded.reduce((n, x) => n + (x ? x[0].length : 0), 0) } as DailyValue;
 
   // Prices: one call per competition and day; a failure just leaves those matches out.
@@ -501,10 +570,10 @@ export async function matchReliability(fixture: Fixture, home: Team, away: Team)
  */
 export function dailyReliability(now = Date.now()): Promise<DailyReliability> {
   const slot = Math.floor(now / (2 * 3600e3));
-  return unstable_cache(() => computeReliability(now), ["daily-reliability-v2", String(slot)], { revalidate: 2 * 3600 })();
+  return shared(["daily-reliability-v2", String(slot)], 2 * 3600, (strict) => computeReliability(now, strict), ["daily-reliability-v2", String(slot - 1)]);
 }
 
-async function computeReliability(now: number): Promise<DailyReliability> {
+async function computeReliability(now: number, strict = false): Promise<DailyReliability> {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(
@@ -538,6 +607,7 @@ async function computeReliability(now: number): Promise<DailyReliability> {
   const days = [...byDay.keys()].sort();
   const day = days.find((d) => byDay.get(d)!.length >= 3) ?? days[0] ?? null;
   if (!day && loaded.some((x) => !x)) throw new Error("daily reliability: competitions failed to load");
+  complete("daily reliability", strict, loaded);
   const rows = day ? byDay.get(day)! : [];
   const matches = rows
     .filter((r): r is RelOut => !!r.rel)
