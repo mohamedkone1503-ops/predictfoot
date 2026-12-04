@@ -1,4 +1,4 @@
-// Scanner IA texts (French, English; Spanish reads English). Kept apart from lib/dict.json.
+// Scanner IA texts (French, English; Spanish reads English). Kept apart from lib/dict/.
 import type { Locale } from "@/lib/locale";
 
 const FR = {
