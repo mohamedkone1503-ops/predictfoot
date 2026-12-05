@@ -7,6 +7,7 @@ import { CompBadge, Crest } from "@/components/Crest";
 import { FormDots } from "@/components/Result";
 import { compLabel, fmtDate, fmtTime } from "@/components/format";
 import { pct } from "@/lib/i18n";
+import { phaseOf } from "@/lib/phase";
 import { PLANS } from "@/lib/plans";
 import { BracketView } from "@/components/Bracket";
 import { ValueBadge, useValueBadges } from "@/components/ValueBets";
@@ -142,18 +143,19 @@ export default function CompetitionPage() {
           {!fixtures ? <p className="muted">…</p> : (
             <div className="fx-list">
               {(fxSeg === "upcoming"
-                ? fixtures.filter((f) => f.hs == null).sort((a, b) => (a.date < b.date ? -1 : 1))
+                ? fixtures.filter((f) => phaseOf(f) !== "over").sort((a, b) => (a.date < b.date ? -1 : 1))
                 : fixtures.filter((f) => f.hs != null).sort((a, b) => (a.date < b.date ? 1 : -1))
               ).slice(0, 30).map((f) => {
                 const H = byId[f.homeId];
                 const A = byId[f.awayId];
                 if (!H || !A) return null;
+                const live = phaseOf(f) === "live";
                 return (
-                  <button key={f.id} className="fx" onClick={() => goAnalyze(H, A)} title={t("analyzeArrow")}>
+                  <button key={f.id} className={`fx${live ? " is-live" : ""}`} onClick={() => goAnalyze(H, A)} title={t("analyzeArrow")}>
                     <span className="d num">{fmtDate(locale, f.date)}<br />{fmtTime(locale, f.date)}</span>
                     <span className="h"><span>{H.name}</span><Crest team={H} size={22} /></span>
-                    <span className="x num">{f.hs != null ? <b style={{ color: "var(--fg)", fontSize: 13 }}>{f.hs} - {f.as}</b> : "VS"}</span>
-                    <span className="a"><Crest team={A} size={22} /><span>{A.name}</span><RelBadge score={rel[f.id]} /><ValueBadge bet={badges[f.id]} /></span>
+                    <span className="x num">{f.hs != null ? <b style={{ color: "var(--fg)", fontSize: 13 }}>{f.hs} - {f.as}</b> : live ? <span className="live-tag"><span className="live-dot" aria-hidden="true" />{t("wl_live")}</span> : "VS"}</span>
+                    <span className="a"><Crest team={A} size={22} /><span>{A.name}</span>{!live && <><RelBadge score={rel[f.id]} /><ValueBadge bet={badges[f.id]} /></>}</span>
                   </button>
                 );
               })}

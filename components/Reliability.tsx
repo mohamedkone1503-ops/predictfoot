@@ -14,6 +14,7 @@ import type { RelOut } from "@/lib/service";
 import type { Criteria, RelLevel, Reliability, SolidPick } from "@/lib/reliability";
 import { levelOfScore } from "@/lib/reliability";
 import { phaseOf } from "@/lib/phase";
+import { FRESH_MS, keepFresh } from "./fresh";
 import type { Competition, Fixture, Team } from "@/lib/types";
 
 type T = (k: string, v?: Record<string, string | number>) => string;
@@ -33,7 +34,6 @@ export interface RelData {
 
 // Kept 5 minutes, then downloaded again: on a new visit to a page, when the app comes back
 // to the screen, and every 5 minutes while it stays open, so started matches drop out.
-const FRESH_MS = 5 * 60e3;
 let shared: { who: string; at: number; p: Promise<RelData | null> } | null = null;
 function loadRel(who: string): Promise<RelData | null> {
   if (!shared || shared.who !== who || Date.now() - shared.at > FRESH_MS) {
@@ -69,12 +69,8 @@ export function useRelData(): RelData | null | undefined {
   useEffect(() => {
     if (!app.ready) return;
     let alive = true;
-    const pull = () => loadRel(who).then((d) => alive && setData(current(d)));
-    pull();
-    const onShow = () => { if (document.visibilityState === "visible") pull(); };
-    document.addEventListener("visibilitychange", onShow);
-    const timer = setInterval(onShow, FRESH_MS + 1000);
-    return () => { alive = false; document.removeEventListener("visibilitychange", onShow); clearInterval(timer); };
+    const stop = keepFresh(() => loadRel(who).then((d) => alive && setData(current(d))));
+    return () => { alive = false; stop(); };
   }, [who, app.ready]);
   return data;
 }

@@ -9,6 +9,7 @@ import type { WatchTag } from "@/lib/watch";
 import { ValueBadge, useValueBadges } from "./ValueBets";
 import { RelBadge, useRelScores } from "./Reliability";
 import { phaseOf } from "@/lib/phase";
+import { keepFresh } from "./fresh";
 
 type Data = { day: string | null; matches: WatchOut[]; scanned: number; locked: boolean };
 const ICON: Record<WatchTag["kind"], string> = { attack: "🔥", goals: "⚽", tight: "🔒", leaky: "🧱", value: "💎" };
@@ -24,18 +25,12 @@ export function WatchList({ onPick }: { onPick: (homeId: string, awayId: string)
   // stays open: finished matches leave, started ones turn "in progress".
   useEffect(() => {
     let alive = true;
-    let last = 0;
-    const pull = () => {
-      last = Date.now();
+    const stop = keepFresh(() =>
       fetch("/api/watch", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((j) => alive && setData(j ?? { day: null, matches: [], scanned: 0, locked: true }), () => alive && setData((d) => d ?? { day: null, matches: [], scanned: 0, locked: true }));
-    };
-    pull();
-    const onShow = () => { if (document.visibilityState === "visible" && Date.now() - last > 60e3) pull(); };
-    document.addEventListener("visibilitychange", onShow);
-    const timer = setInterval(() => { if (document.visibilityState === "visible") pull(); }, 5 * 60e3);
-    return () => { alive = false; document.removeEventListener("visibilitychange", onShow); clearInterval(timer); };
+        .then((j) => alive && setData(j ?? { day: null, matches: [], scanned: 0, locked: true }), () => alive && setData((d) => d ?? { day: null, matches: [], scanned: 0, locked: true })),
+    );
+    return () => { alive = false; stop(); };
   }, [app.plan, app.user]);
   // Also cut on the phone: what kicked off or ended since the server answered.
   const now = Date.now();

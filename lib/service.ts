@@ -35,7 +35,8 @@ export async function loadMatch(team1Id: string, team2Id: string): Promise<{ P: 
   if (!t1 || !t2 || t1.id === t2.id) return null;
   const [f1, f2] = await Promise.all([p.getTeamFixtures(t1.id), p.getTeamFixtures(t2.id)]);
   const meet = (f: Fixture) => (f.homeId === t1.id && f.awayId === t2.id) || (f.homeId === t2.id && f.awayId === t1.id);
-  const upcoming = f1.filter((f) => meet(f) && !isPlayed(f)).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+  // Next meeting still to come or in progress (a past one without its score is not "next").
+  const upcoming = f1.filter((f) => meet(f) && phaseOf(f) !== "over").sort((a, b) => (a.date < b.date ? -1 : 1))[0];
   const last = f1.filter((f) => meet(f) && isPlayed(f)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const fixture = upcoming ?? last ?? null;
   // Home team follows the fixture; on neutral ground the first pick is listed first.
