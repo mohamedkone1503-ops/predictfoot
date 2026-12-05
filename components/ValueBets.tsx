@@ -165,7 +165,7 @@ export function ValueTeaser() {
         <h2 className="sec-title" style={{ margin: 0 }}>{t("vb_cardTitle")} <span className="pill new">{t("new")}</span></h2>
         <span className="vt-n num">{n}</span>
       </div>
-      <p className="muted" style={{ margin: "4px 0 10px", fontSize: 13 }}>{n ? t("vb_cardSub", { n }) : t("vb_cardNone")}</p>
+      <p className="muted" style={{ margin: "4px 0 10px", fontSize: 13 }}>{n ? t("vb_cardSub", { n }) : data && !data.odds ? t("vb_cardNoOdds") : t("vb_cardNone")}</p>
       {top && (
         <div className={`vt-top ${top.level}`}>
           <span className="vteams"><Crest team={top.home} size={16} />{top.home.name} – {top.away.name}<Crest team={top.away} size={16} /></span>

@@ -672,6 +672,7 @@
  "vb_cardSub": "{n} cotes trop généreuses repérées",
  "vb_cardCta": "Voir les value bets",
  "vb_cardNone": "Le détecteur surveille les cotes des bookmakers en continu.",
+ "vb_cardNoOdds": "Les cotes des bookmakers ne sont pas encore disponibles : aucun value bet pour l'instant.",
  "vb_match": "💎 Value bets sur ce match",
  "vb_matchNone": "Pas de value sur ce match pour l'instant : les cotes sont justes.",
  "vb_matchLater": "Les cotes sont publiées 1 à 2 jours avant le match. Reviens plus tard.",

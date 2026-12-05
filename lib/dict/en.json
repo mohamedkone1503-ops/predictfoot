@@ -672,6 +672,7 @@
  "vb_cardSub": "{n} generous odds spotted",
  "vb_cardCta": "See value bets",
  "vb_cardNone": "The detector watches bookmaker odds all day.",
+ "vb_cardNoOdds": "Bookmaker odds are not available yet: no value bets for now.",
  "vb_match": "💎 Value bets on this match",
  "vb_matchNone": "No value on this match for now: the odds are fair.",
  "vb_matchLater": "Odds come out 1 to 2 days before the match. Check back later.",

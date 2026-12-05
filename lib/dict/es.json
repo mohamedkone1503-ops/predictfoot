@@ -672,6 +672,7 @@
  "vb_cardSub": "{n} cuotas generosas detectadas",
  "vb_cardCta": "Ver los value bets",
  "vb_cardNone": "El detector vigila las cuotas todo el día.",
+ "vb_cardNoOdds": "Las cuotas de las casas aún no están disponibles: ningún value bet por ahora.",
  "vb_match": "💎 Value bets en este partido",
  "vb_matchNone": "Sin value en este partido por ahora: las cuotas son justas.",
  "vb_matchLater": "Las cuotas salen 1 o 2 días antes del partido. Vuelve más tarde.",
