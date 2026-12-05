@@ -225,6 +225,117 @@ const fr = (n: number, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigi
 /** Rounds down for "plus de N" claims (1 274 -> 1 000, 23 480 -> 23 000). */
 const floorNice = (n: number) => (n >= 10000 ? Math.floor(n / 1000) * 1000 : n >= 1000 ? Math.floor(n / 500) * 500 : Math.floor(n / 100) * 100);
 
+/** Featured quote (headline testimonial). The signature is a constant so it can be changed in one place. */
+const FEATURED_QUOTE = {
+  headline: ["Ce n'est pas juste un site de pronostics.", "C'est un outil pour mieux réfléchir avant de parier."],
+  body: "C'est ce qui m'a intéressé chez PredictFoot. Je peux consulter les analyses, comprendre les statistiques et avoir une meilleure vision des rencontres avant de prendre mes décisions.",
+  name: "Mohamed",
+  role: "Utilisateur PredictFoot",
+};
+
+function FeaturedQuote() {
+  const q = FEATURED_QUOTE;
+  return (
+    <section className="lp-quote" aria-label="Témoignage">
+      <figure className="lp-quote-card" data-reveal>
+        <span className="lp-quote-mark" aria-hidden="true">“</span>
+        <blockquote>
+          <p className="lp-quote-big">
+            {q.headline[0]} <em>{q.headline[1]}</em>
+          </p>
+          <p className="lp-quote-body">{q.body}</p>
+        </blockquote>
+        <figcaption>
+          <span className="lp-quote-av" aria-hidden="true">{q.name.charAt(0)}</span>
+          <span className="lp-quote-who">
+            <b>{q.name}</b>
+            <small>{q.role}</small>
+          </span>
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
+/** Real user reviews (sent by Mohamed). To add one, append an entry and place <Review category="…" /> where it fits on the page. */
+const REVIEWS: { stars: number; category: string; title: string; text: string; name: string }[] = [
+  {
+    stars: 5,
+    category: "Analyse",
+    title: "Je ne joue plus comme avant !",
+    text: "Avant, je prenais mes décisions un peu au hasard. Maintenant, je prends le temps de regarder les analyses et les statistiques avant de faire mes tickets. PredictFoot m'aide vraiment à mieux préparer mes paris.",
+    name: "Christian",
+  },
+  {
+    stars: 5,
+    category: "Gain de temps",
+    title: "Tout est regroupé au même endroit",
+    text: "Je passais beaucoup de temps à chercher les statistiques sur plusieurs sites. Avec PredictFoot, j'ai les informations essentielles au même endroit. C'est beaucoup plus pratique.",
+    name: "Ibrahim",
+  },
+  {
+    stars: 5,
+    category: "Expérience",
+    title: "Une autre manière d'aborder les matchs",
+    text: "Ce que j'aime, c'est de pouvoir consulter les analyses avant de prendre une décision. On ne peut jamais prévoir le football à 100 %, mais avoir des données pour réfléchir, ça change beaucoup de choses.",
+    name: "Kevin Kouamé",
+  },
+  {
+    stars: 5,
+    category: "Statistiques",
+    title: "Enfin des analyses faciles à comprendre",
+    text: "Je ne suis pas un expert en statistiques. Pourtant, j'arrive facilement à comprendre les informations proposées. L'interface est simple et je retrouve rapidement ce que je cherche.",
+    name: "Jean-Philippe",
+  },
+  {
+    stars: 5,
+    category: "Discipline",
+    title: "J'apprends à être plus sélectif",
+    text: "Avant, je voulais absolument jouer plusieurs matchs chaque jour. Maintenant, je prends davantage le temps de comparer et je préfère parfois ne pas miser quand les informations ne sont pas convaincantes.",
+    name: "Céline",
+  },
+  {
+    stars: 5,
+    category: "Simplicité",
+    title: "Un outil intéressant pour les passionnés",
+    text: "Je suis beaucoup de championnats et je cherchais un moyen de mieux organiser mes analyses. PredictFoot me permet de gagner du temps et de consulter les informations plus facilement.",
+    name: "Serge N'Guessan",
+  },
+];
+
+/** French typography: no line break before % ! ? : ; */
+const nb = (t: string) => t.replace(/ ([%!?:;])/g, "\u00a0$1");
+
+/** One review card, placed next to the landing section that matches its theme (looked up by category). */
+function Review({ category, side = "c" }: { category: string; side?: "l" | "r" | "c" }) {
+  const r = REVIEWS.find((x) => x.category === category);
+  if (!r) return null;
+  return (
+    <section className={`lp-rev-solo ${side}`} aria-label={`Avis de ${r.name}`}>
+      <figure className="lp-rev" data-reveal>
+        <div className="lp-rev-top">
+          <span className="lp-rev-stars" aria-label={`${r.stars} étoiles sur 5`}>
+            {"★".repeat(r.stars)}
+            <i>{"★".repeat(5 - r.stars)}</i>
+          </span>
+          <span className="lp-rev-cat">{r.category}</span>
+        </div>
+        <blockquote>
+          <b>« {nb(r.title)} »</b>
+          <p>« {nb(r.text)} »</p>
+        </blockquote>
+        <figcaption>
+          <span className="lp-rev-av" aria-hidden="true">{r.name.charAt(0)}</span>
+          <span className="lp-quote-who">
+            <b>{r.name}</b>
+            <small>Utilisateur PredictFoot</small>
+          </span>
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
 const INSIGHTS: { tag: string; icon: string; text: string }[] = [
   { tag: "Scénario IA", icon: "📌", text: "Le PSG devrait prendre l'initiative et installer son jeu dans la moitié adverse. Avec 2,3 buts attendus, la pression offensive sera constante." },
   { tag: "Probabilités 1N2", icon: "📈", text: "Victoire Paris 72 %, nul 17 %, victoire Marseille 11 %. Score le plus probable : 2-0." },
@@ -439,6 +550,9 @@ export function Landing() {
         </div>
       </section>
 
+      {/* 2b. Featured testimonial, right under the scrolling phone */}
+      <FeaturedQuote />
+
       {/* 3. Competitions + marquee */}
       <section className="lp-comps">
         <h2 className="lp-h2" data-reveal>
@@ -470,6 +584,8 @@ export function Landing() {
           </div>
         </div>
       </section>
+
+      <Review category="Gain de temps" side="l" />
 
       {/* 4. Big example score */}
       <section className="lp-score lp-stadium alt">
@@ -503,6 +619,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Analyse" side="r" />
+
       {/* 5. What the analysis gives you (card wall) */}
       <section className="lp-wall">
         <div className="lp-avatars" aria-hidden="true">
@@ -535,6 +653,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Statistiques" side="l" />
+
       {/* 6. Split: AI analyses + competitions phone */}
       <section className="lp-split">
         <div className="lp-split-txt">
@@ -550,6 +670,8 @@ export function Landing() {
           <Phone shot="competitions" logos={logos} alt="Liste des compétitions dans PredictFoot" />
         </div>
       </section>
+
+      <Review category="Simplicité" side="r" />
 
       {/* 6a. Safest matches of the day (reliability index) */}
       <section className="lp-value lp-safe" id="plus-surs">
@@ -637,6 +759,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Discipline" side="l" />
+
       {/* 7. What PredictFoot does on top */}
       <section className="lp-plus">
         <div className="lp-plus-head">
@@ -671,6 +795,8 @@ export function Landing() {
           </div>
         ))}
       </section>
+
+      <Review category="Expérience" side="r" />
 
       {/* 8. Data banner */}
       <section className="lp-data lp-stadium pitch">
