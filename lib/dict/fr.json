@@ -814,5 +814,17 @@
  "pw_done": "Mot de passe changé.",
  "pw_mismatch": "Les deux mots de passe ne sont pas identiques.",
  "pw_same": "Choisis un mot de passe différent de l'ancien.",
- "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute."
+ "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute.",
+ "pk_title": "Bilan public des pronostics",
+ "pk_sub": "Chaque pronostic est enregistré avec son heure AVANT le coup d'envoi, puis noté juste ou faux après le match. Rien n'est retiré.",
+ "pk_r_select90": "Sélection 90",
+ "pk_r_sure": "Les plus sûrs",
+ "pk_rule_select90": "Sélection 90 : un seul pari par match, seulement quand l'indice de fiabilité est d'au moins 70 et que notre modèle donne au moins 90 % (double chance ou plus de 1,5 but). Peu de matchs passent ce filtre, et ce sont des paris à petite cote.",
+ "pk_rule_sure": "Les plus sûrs : les marchés conseillés sur la page « Les plus sûrs », tels qu'ils étaient affichés avant le match.",
+ "pk_rate": "{pct} % de réussite · {h}/{n} sur {d} jours",
+ "pk_empty": "Pas encore de pronostic noté",
+ "pk_pending": "{n} en attente du résultat",
+ "pk_since": "Bilan tenu depuis le {d}",
+ "pk_frozen": "Enregistré le {d} à {t} · coup d'envoi {k}",
+ "pk_none": "Bilan indisponible pour le moment."
 }

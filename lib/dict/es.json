@@ -814,5 +814,17 @@
  "pw_done": "Contraseña cambiada.",
  "pw_mismatch": "Las dos contraseñas no coinciden.",
  "pw_same": "Elige una contraseña distinta de la anterior.",
- "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto."
+ "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto.",
+ "pk_title": "Balance público de pronósticos",
+ "pk_sub": "Cada pronóstico se guarda con su hora ANTES del inicio y se marca como acierto o fallo después del partido. No se borra nada.",
+ "pk_r_select90": "Selección 90",
+ "pk_r_sure": "Los más seguros",
+ "pk_rule_select90": "Selección 90: como máximo una apuesta por partido, solo cuando el índice de fiabilidad es de al menos 70 y nuestro modelo da al menos un 90 % (doble oportunidad o más de 1,5 goles). Pocos partidos pasan este filtro, y son apuestas de cuota baja.",
+ "pk_rule_sure": "Los más seguros: los mercados aconsejados en la página «Los más seguros», tal como se mostraban antes del partido.",
+ "pk_rate": "{pct} % de aciertos · {h}/{n} en {d} días",
+ "pk_empty": "Aún no hay pronósticos resueltos",
+ "pk_pending": "{n} esperando el resultado",
+ "pk_since": "Balance desde el {d}",
+ "pk_frozen": "Guardado el {d} a las {t} · inicio {k}",
+ "pk_none": "Balance no disponible por ahora."
 }
