@@ -294,7 +294,7 @@
  "w_lambda": "Goles esperados calculados",
  "w_formula": "Goles esperados = media de goles × ataque del equipo × defensa rival × forma. Las probabilidades salen de una ley de Poisson sobre todos los marcadores de 0-0 a 8-8.",
  "ai_pending": "La IA está redactando…",
- "ai_done": "Redactado por Claude",
+ "ai_done": "Por la IA de PredictFoot",
  "w_base": "Medias de la competición: {h} (local) / {a} (visitante) en {n} partidos.",
  "fictional": "nombres ficticios",
  "years": "años",
@@ -763,5 +763,6 @@
  "ag_privacy": "política de privacidad",
  "ag_post": ". PredictFoot no acepta apuestas.",
  "ag_err": "Marca la casilla para confirmar que tienes 18 años y aceptas las condiciones.",
- "ag_note": "Al iniciar sesión, confirmas tener 18 años y aceptar las"
+ "ag_note": "Al iniciar sesión, confirmas tener 18 años y aceptar las",
+ "ai_name": "IA de PredictFoot"
 }

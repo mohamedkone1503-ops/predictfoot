@@ -294,7 +294,7 @@
  "w_lambda": "Computed expected goals",
  "w_formula": "Expected goals = average goals × team attack × opponent defence × form. Probabilities then come from a Poisson law over every score from 0-0 to 8-8.",
  "ai_pending": "AI is writing…",
- "ai_done": "Written by Claude",
+ "ai_done": "By PredictFoot AI",
  "w_base": "Competition averages: {h} (home) / {a} (away) over {n} matches.",
  "fictional": "fictional names",
  "years": "yrs",
@@ -763,5 +763,6 @@
  "ag_privacy": "privacy policy",
  "ag_post": ". PredictFoot does not take any bets.",
  "ag_err": "Tick the box to confirm you are 18 and accept the terms.",
- "ag_note": "By signing in, you confirm you are 18 and accept the"
+ "ag_note": "By signing in, you confirm you are 18 and accept the",
+ "ai_name": "PredictFoot AI"
 }

@@ -96,7 +96,7 @@ export function AssistantSheet({ onClose }: { onClose(): void }) {
           <span className="ai-orb">{Icon.spark()}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b>{t("as_title")}</b>
-            <div className="faint" style={{ fontSize: 12 }}>{app.status?.ai ? "Claude" : ""}</div>
+            <div className="faint" style={{ fontSize: 12 }}>{app.status?.ai ? t("ai_name") : ""}</div>
           </div>
           {msgs.length > 0 && (
             <button className="linkbtn" style={{ fontSize: 12 }} onClick={() => setMsgs([])}>↺</button>
