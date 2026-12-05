@@ -7,7 +7,7 @@ import { useApp } from "./App";
 import { FRESH_MS, keepFresh, notStarted } from "./fresh";
 import { CompBadge, Crest } from "./Crest";
 import { compLabel, fmtDate, fmtTime } from "./format";
-import { LOCALE_TAG, pct, type Locale } from "@/lib/i18n";
+import { LOCALE_TAG, pct, type Locale } from "@/lib/locale";
 import type { ValueOut } from "@/lib/service";
 import type { Level } from "@/lib/value";
 import type { Competition, Fixture, Team } from "@/lib/types";

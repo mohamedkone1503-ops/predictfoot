@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "./App";
 import { PLANS, type PlanId } from "@/lib/plans";
-import { browserClient } from "@/lib/supabase/browser";
+import { supabase } from "@/lib/supabase/lazy";
 import { refCode } from "@/lib/share";
 
 /** The referral code this visitor arrived with, if any (see Shell); never their own. */
@@ -80,7 +80,6 @@ function LocalAuth({ mode: initial }: { mode: "login" | "signup" }) {
 function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
   const app = useApp();
   const { t } = app;
-  const sb = browserClient()!;
   const [mode, setMode] = useState<"login" | "signup" | "otp">(initial);
   const [step, setStep] = useState<"form" | "code">("form");
   const [email, setEmail] = useState("");
@@ -107,6 +106,8 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return setErr(t("e_req"));
     setBusy(true);
     try {
+      const sb = await supabase();
+      if (!sb) return fail();
       if (step === "code") {
         const { error } = await sb.auth.verifyOtp({ email: mail, token: code.trim(), type: mode === "signup" ? "signup" : "email" });
         if (error) return fail(t("au_badCode"));
@@ -127,6 +128,8 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
         if (error) return fail(error.message);
         setStep("code");
       }
+    } catch {
+      fail();
     } finally {
       setBusy(false);
     }
@@ -134,6 +137,8 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
 
   const google = async () => {
     setErr("");
+    const sb = await supabase().catch(() => null);
+    if (!sb) return fail();
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirect() } });
     if (error) fail(error.message);
   };

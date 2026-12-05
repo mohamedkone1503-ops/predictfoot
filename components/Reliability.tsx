@@ -8,7 +8,7 @@ import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { compLabel, fmtTime } from "./format";
 import { Icon } from "./icons";
-import { pct } from "@/lib/i18n";
+import { pct } from "@/lib/locale";
 import type { Prediction } from "@/lib/engine";
 import type { RelOut } from "@/lib/service";
 import type { Criteria, RelLevel, Reliability, SolidPick } from "@/lib/reliability";

@@ -2,6 +2,13 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppProvider } from "@/components/App";
 import { Shell } from "@/components/Shell";
+import { Inter, Space_Grotesk } from "next/font/google";
+
+// Fonts are served by the site itself (no request to Google when a page opens) and are not
+// preloaded, so on a slow connection the page and its code come first; text shows at once
+// in the system font and switches when the font arrives.
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap", preload: false, variable: "--ff-inter" });
+const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "600", "700"], display: "swap", preload: false, variable: "--ff-grotesk" });
 
 export const metadata: Metadata = {
   title: "PredictFoot",
@@ -23,11 +30,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" suppressHydrationWarning>
+    <html lang="fr" className={`${inter.variable} ${grotesk.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LITE }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
       </head>
       <body>
         <AppProvider>

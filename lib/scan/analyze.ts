@@ -8,7 +8,7 @@ import { marginKeep, type CheckLeg } from "../comboCheck";
 import { jointChance, type LegKey } from "../combos";
 import { flipKey, isLegKey, legLabel, scorersFor } from "../comboService";
 import type { Prediction } from "../engine";
-import type { Locale } from "../i18n";
+import type { Locale } from "../locale";
 import { loadMatch } from "../service";
 import type { Fixture, Team } from "../types";
 import { alternativesFor, comboChance, variants, type RecLeg, type RecMatch, type Profile } from "./recommend";

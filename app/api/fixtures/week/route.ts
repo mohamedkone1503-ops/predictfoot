@@ -1,6 +1,6 @@
-import { guard, json } from "@/lib/http";
+import { guard, publicJson } from "@/lib/http";
 import { weekPicks } from "@/lib/service";
 
 export async function GET() {
-  return guard(async () => json({ picks: await weekPicks(15) }));
+  return guard(async () => publicJson({ picks: await weekPicks(15) }, 300));
 }

@@ -1,7 +1,7 @@
 // Template narrative (original wording). Used when Claude is not configured,
 // and as an instant first draft while the AI analysis streams in.
 import { hashStr, type Form, type Prediction } from "./engine";
-import { pct, type Locale } from "./i18n";
+import { pct, type Locale } from "./locale";
 
 export interface Analysis {
   summary: string;

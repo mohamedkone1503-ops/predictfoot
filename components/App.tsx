@@ -3,13 +3,14 @@
 // With Supabase configured, the account, plan and quotas come from the server (/api/me);
 // otherwise a local demo account is kept in the browser. Persisted in localStorage with try/catch.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { translate, type Locale, isLocale } from "@/lib/i18n";
+import { fill, type Dict, type Locale, isLocale } from "@/lib/locale";
+import fr from "@/lib/dict/fr.json";
 import { PLANS, type PlanId } from "@/lib/plans";
 import type { Prediction } from "@/lib/engine";
 import type { Analysis } from "@/lib/narrative";
 import type { Reliability } from "@/lib/reliability";
 import type { Competition, Team } from "@/lib/types";
-import { browserClient } from "@/lib/supabase/browser";
+import { accountsConfigured, supabase } from "@/lib/supabase/lazy";
 
 export interface User {
   email: string;
@@ -97,15 +98,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [modal, openModal] = useState<Modal>(null);
   const [status, setStatus] = useState<Ctx["status"]>(null);
 
-  const sb = useMemo(() => (typeof window === "undefined" ? null : browserClient()), []);
-  const accounts = sb !== null;
+  const accounts = useMemo(() => typeof window !== "undefined" && accountsConfigured(), []);
+  // French ships with every page; English or Spanish is downloaded only for those who use it.
+  const [dict, setDict] = useState<Dict>(fr);
+
+  /** Shows the app in `l` once its texts are here (French stays on screen meanwhile). */
+  const switchLocale = useCallback((l: Locale) => {
+    if (l === "fr") {
+      setDict(fr);
+      setLocaleS("fr");
+      return;
+    }
+    (l === "en" ? import("@/lib/dict/en.json") : import("@/lib/dict/es.json")).then(
+      (m) => {
+        setDict(m.default as Dict);
+        setLocaleS(l);
+      },
+      () => {},
+    );
+  }, []);
 
   const loadLocal = useCallback((email: string) => {
     setFavs(store.get(`fav_${email}`, []));
     setHistory(store.get(`hist_${email}`, []));
   }, []);
   const refresh = useCallback(async () => {
-    if (!sb) return;
+    if (!accounts) return;
     const j = await fetch("/api/me", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     const u = j?.user as (User & { usage: Usage }) | null | undefined;
     if (u) {
@@ -117,21 +135,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFavs([]);
       setHistory([]);
     }
-  }, [sb, loadLocal]);
+  }, [accounts, loadLocal]);
 
   useEffect(() => {
-    if (!sb) return;
+    if (!accounts) return;
     refresh().finally(() => setReady(true));
-    const { data } = sb.auth.onAuthStateChange((event: string) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
-    });
-    return () => data.subscription.unsubscribe();
-  }, [sb, refresh]);
+    // The account library comes after the page is usable: it keeps the session fresh.
+    let stop = false;
+    let unsub = () => {};
+    const load = () =>
+      supabase().then((sb) => {
+        if (!sb || stop) return;
+        const { data } = sb.auth.onAuthStateChange((event: string) => {
+          if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") refresh();
+        });
+        unsub = () => data.subscription.unsubscribe();
+      }, () => {});
+    const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(load, { timeout: 4000 });
+    else setTimeout(load, 2000);
+    return () => {
+      stop = true;
+      unsub();
+    };
+  }, [accounts, refresh]);
 
   useEffect(() => {
     const l = store.get<string>("lang", (navigator.language || "fr").slice(0, 2));
-    setLocaleS(isLocale(l) ? l : "fr");
-    if (sb) {
+    switchLocale(isLocale(l) ? l : "fr");
+    if (accounts) {
       fetch("/api/status").then((r) => r.json()).then(setStatus, () => setStatus(null));
       return;
     }
@@ -150,7 +182,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const t = useCallback((k: string, v?: Record<string, string | number>) => translate(locale, k, v), [locale]);
+  const t = useCallback((k: string, v?: Record<string, string | number>) => fill(dict, fr, k, v), [dict]);
   const toast = useCallback((msg: string) => {
     const id = Date.now() + Math.random();
     setToasts((x) => [...x, { id, msg }]);
@@ -167,7 +199,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ready,
       locale,
       setLocale(l) {
-        setLocaleS(l);
+        switchLocale(l);
         store.set("lang", l);
       },
       t,
@@ -187,8 +219,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setHistory(store.get(`hist_${email}`, []));
       },
       logout() {
-        if (sb) {
-          sb.auth.signOut().finally(() => refresh());
+        if (accounts) {
+          supabase()
+            .then((sb) => sb?.auth.signOut())
+            .catch(() => {})
+            .finally(() => refresh());
           return;
         }
         saveUser(null);
@@ -197,7 +232,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       updateUser(p) {
         if (!user) return;
-        if (sb) {
+        if (accounts) {
           // Only the name can be changed by the user; the plan comes from payments.
           if (p.name) fetch("/api/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: p.name }) }).then(() => refresh());
           return;
@@ -217,7 +252,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return !!user && P.full && (ignoreQuota || usage.used < P.daily);
       },
       bump(f) {
-        if (!user || sb) return; // real accounts: counted by the server
+        if (!user || accounts) return; // real accounts: counted by the server
         const u = { ...usage, day: today(), [f]: usage[f] + 1 };
         setUsage(u);
         store.set(`usage_${user.email}`, u);
@@ -252,7 +287,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openModal,
       status,
     };
-  }, [ready, locale, t, user, usage, favs, history, toast, modal, status, sb, accounts, refresh]);
+  }, [ready, locale, t, user, usage, favs, history, toast, modal, status, accounts, refresh]);
 
   return (
     <C.Provider value={value}>

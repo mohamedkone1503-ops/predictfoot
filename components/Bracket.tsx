@@ -1,7 +1,7 @@
 "use client";
 import { useApp } from "./App";
 import { Crest } from "./Crest";
-import { pct } from "@/lib/i18n";
+import { pct } from "@/lib/locale";
 import type { Bracket as BracketData, RoundKey, Slot, SlotSide } from "@/lib/bracket";
 import type { Team } from "@/lib/types";
 

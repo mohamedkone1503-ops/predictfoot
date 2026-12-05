@@ -361,19 +361,19 @@ export function Landing() {
       {/* 1. Hero */}
       <section className="lp-hero lp-stadium">
         <div className="lp-hero-in">
-          <div className="lp-badge" data-reveal>
+          <div className="lp-badge lp-intro">
             <span>⚡</span> Analyse IA · 1N2, buts, buteurs, combinés
           </div>
-          <h1 className="lp-h1" data-reveal>
+          <h1 className="lp-h1 lp-intro">
             Prédis chaque match avant le <em>coup d&apos;envoi.</em>
           </h1>
-          <p className="lp-lead" data-reveal>
+          <p className="lp-lead lp-intro">
             Une IA entraînée et calibrée sur des milliers de matchs réels pour te donner les analyses les plus fiables possibles : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
           </p>
-          <div className="lp-search" data-reveal>
+          <div className="lp-search lp-intro">
             <TeamField floating id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
           </div>
-          <p className="lp-proof" data-reveal>
+          <p className="lp-proof lp-intro">
             {acc && acc.safe.pct != null && acc.matches > 0 ? (
               <>
                 <b>{fr(acc.safe.pct, 1)} %</b> de précision sur nos pronostics sûrs · <b>{fr(acc.matches)}</b> matchs analysés la semaine dernière

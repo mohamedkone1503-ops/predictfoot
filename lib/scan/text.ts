@@ -1,5 +1,5 @@
 // Scanner IA: sentences built from real numbers (French and English; Spanish reads English).
-import type { Locale } from "../i18n";
+import type { Locale } from "../locale";
 
 const FR = {
   form: "Forme (5 derniers)",

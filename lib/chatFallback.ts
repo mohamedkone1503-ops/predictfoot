@@ -1,6 +1,6 @@
 // Rule-based answers used when Claude is not configured.
 import type { Prediction } from "./engine";
-import { pct, type Locale } from "./i18n";
+import { pct, type Locale } from "./locale";
 
 export function fallbackAnswer(P: Prediction, q: string, locale: Locale): string {
   const H = P.home.name;

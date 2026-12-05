@@ -1,5 +1,5 @@
-// Scanner IA texts (French, English; Spanish reads English). Kept apart from lib/dict.json.
-import type { Locale } from "@/lib/i18n";
+// Scanner IA texts (French, English; Spanish reads English). Kept apart from lib/dict/.
+import type { Locale } from "@/lib/locale";
 
 const FR = {
   title: "Scanner IA",
