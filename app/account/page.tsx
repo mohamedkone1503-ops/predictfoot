@@ -7,8 +7,56 @@ import { ModalFrame } from "@/components/Modals";
 import { NeedLogin } from "@/components/Shell";
 import { fmtDate } from "@/components/format";
 import { NotifSettings } from "@/components/NotifSettings";
+import { supabase } from "@/lib/supabase/lazy";
 
 const SUPPORT = "support@predictfoot.app";
+
+/** New password for the signed-in account (after "forgot password" or any time). */
+function PasswordForm() {
+  const app = useApp();
+  const { t } = app;
+  const [pwd, setPwd] = useState("");
+  const [pwd2, setPwd2] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    if (pwd.length < 8) return setMsg({ ok: false, text: t("au_pwd8") });
+    if (pwd !== pwd2) return setMsg({ ok: false, text: t("pw_mismatch") });
+    setBusy(true);
+    try {
+      const sb = await supabase();
+      if (!sb) return setMsg({ ok: false, text: t("pw_fail") });
+      const { error } = await sb.auth.updateUser({ password: pwd });
+      if (error) {
+        const same = /different|same/i.test(error.message);
+        return setMsg({ ok: false, text: same ? t("pw_same") : t("pw_fail") });
+      }
+      setPwd("");
+      setPwd2("");
+      setMsg({ ok: true, text: t("pw_done") });
+      app.toast(t("pw_done"));
+    } catch {
+      setMsg({ ok: false, text: t("pw_fail") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form id="password" onSubmit={save} style={{ display: "grid", gap: 8, marginTop: 12 }}>
+      <b>{t("pw_title")}</b>
+      <input type={show ? "text" : "password"} placeholder={t("pw_new")} aria-label={t("pw_new")} value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} minLength={8} required />
+      <input type={show ? "text" : "password"} placeholder={t("pw_again")} aria-label={t("pw_again")} value={pwd2} onChange={(e) => setPwd2(e.target.value)} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} minLength={8} required />
+      <label className="muted" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+        <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> {t("pw_show")}
+      </label>
+      {msg && <p role="status" style={{ margin: 0, color: msg.ok ? "var(--win)" : "var(--loss)" }}>{msg.text}</p>}
+      <button className="btn primary" type="submit" disabled={busy}>{busy ? "…" : t("pw_save")}</button>
+    </form>
+  );
+}
 
 function Support() {
   const app = useApp();
@@ -85,6 +133,7 @@ export default function Account() {
       <section className="card">
         <h2 className="sec-title">🔐 {t("a_security")}</h2>
         <p className="muted" style={{ margin: 0 }}>{app.accounts ? t("au_secure") : t("localAcc")}</p>
+        {app.accounts && <PasswordForm />}
       </section>
       <Support />
       {step === "retain" && (

@@ -143,7 +143,10 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
       if (step === "code") {
         const { error } = await sb.auth.verifyOtp({ email: mail, token: code.trim(), type: mode === "signup" ? "signup" : "email" });
         if (error) return fail(t("au_badCode"));
-        return await done();
+        await done();
+        // Signed in with a code because the password was forgotten: choose a new one now.
+        if (mode === "otp") window.location.assign("/account?pwd=1#password");
+        return;
       }
       if (mode === "signup") {
         if (password.length < 8) return setErr(t("au_pwd8"));

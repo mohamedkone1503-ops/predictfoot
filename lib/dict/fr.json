@@ -405,7 +405,7 @@
  "au_badCode": "Code incorrect ou expiré.",
  "au_error": "Une erreur est survenue. Réessaie.",
  "paySoon": "Le paiement en ligne arrive très bientôt.",
- "au_secure": "Ton compte est protégé par ton mot de passe ou ton compte Google. Pour changer de mot de passe, déconnecte-toi puis utilise « Mot de passe oublié ».",
+ "au_secure": "Ton compte est protégé par ton mot de passe ou ton compte Google. Mot de passe oublié ? Connecte-toi avec un code reçu par e-mail, puis choisis-en un nouveau ici.",
  "r_32": "Seizièmes",
  "r_64": "32es de finale",
  "r_128": "64es de finale",
@@ -805,5 +805,14 @@
  "o_noCommit": "Sans engagement · paiement Mobile Money et carte bientôt disponible",
  "o_popular": "Le plus populaire",
  "o_withCode": "{p} par mois avec un code partenaire",
- "o_bestPrice": "Meilleur prix"
+ "o_bestPrice": "Meilleur prix",
+ "pw_title": "Changer mon mot de passe",
+ "pw_new": "Nouveau mot de passe (8 caractères min.)",
+ "pw_again": "Confirme le nouveau mot de passe",
+ "pw_show": "Afficher",
+ "pw_save": "Enregistrer le mot de passe",
+ "pw_done": "Mot de passe changé.",
+ "pw_mismatch": "Les deux mots de passe ne sont pas identiques.",
+ "pw_same": "Choisis un mot de passe différent de l'ancien.",
+ "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute."
 }
