@@ -785,3 +785,4 @@ a.btn{text-decoration:none}
 
 /* Free safe pick of the day (free accounts) */
 .rfree-tag { margin: 0 0 8px; font-weight: 700; color: var(--accent-2); font-size: 14px; }
+.rteaser .vt-head .pill { white-space: nowrap; }
