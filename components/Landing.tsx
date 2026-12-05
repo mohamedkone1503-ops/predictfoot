@@ -299,14 +299,25 @@ const MORE: { kicker: string; title: string; text: string; bullets: string[]; im
 
 const FAQ: [string, string][] = [
   ["PredictFoot est-il gratuit ?", "Oui, tu peux créer un compte et découvrir les analyses gratuitement. Les offres payantes débloquent les probabilités détaillées, tous les marchés, les combinés et l'assistant IA."],
-  ["Comment fonctionnent les analyses IA ?", "Notre IA a été entraînée sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Elle croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
-  ["C'est quoi un value bet ?", "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. PredictFoot compare chaque jour les cotes de plusieurs bookmakers à son modèle, te conseille une mise prudente et publie le bilan réel de tous ses value bets."],
+  ["Comment fonctionnent les analyses IA ?", "Notre modèle statistique est calibré sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Il croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
+  ["C'est quoi un value bet ?", "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. Quand une cote dépasse nettement la cote juste du modèle, PredictFoot la signale, te conseille une mise prudente et publie le bilan réel de tous ses value bets."],
   ["Est-ce que PredictFoot permet de parier ?", "Non. PredictFoot n'est pas un site de paris : on ne prend aucune mise. On t'aide à comprendre un match et à juger un pari, et le carnet t'aide à garder un budget."],
   ["Les données sont-elles fiables ?", "Les matchs, classements et statistiques viennent de fournisseurs de données football reconnus et sont mis à jour en continu. Notre précision est recalculée chaque semaine sur les vrais résultats, et affichée telle quelle en haut de cette page."],
-  ["Quelles compétitions sont couvertes ?", "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres."],
+  ["Quelles compétitions sont couvertes ?", "Aujourd'hui : la Ligue des champions et les grands championnats européens (Premier League, Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal). D'autres compétitions arriveront ensuite."],
   ["Puis-je payer en FCFA ?", "Le carnet de paris fonctionne déjà en euros et en FCFA. Le paiement par Mobile Money arrive bientôt."],
   ["Et le jeu responsable ?", "Un pronostic n'est jamais une certitude. Ne mise que ce que tu peux te permettre de perdre et fixe-toi une limite mensuelle dans le carnet de paris. Les paris sont interdits aux mineurs."],
 ];
+
+/**
+ * Promises that need paid data. They show up by themselves once the data is really loaded
+ * (extra competitions in /api/competitions/active, bookmaker odds in /api/value/status),
+ * and stay hidden until then, so the page never promises what the app can't show.
+ */
+const EXTRA_COMP_RE = /botola|saudi|major league soccer|\bmls\b/i;
+const FAQ_ODDS = "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. PredictFoot compare chaque jour les cotes de plusieurs bookmakers à son modèle, te conseille une mise prudente et publie le bilan réel de tous ses value bets.";
+const FAQ_COMPS_EXTRA = "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres.";
+const SPLIT_COMPS = "Ligue des champions et grands championnats européens : tout est au même endroit.";
+const SPLIT_COMPS_EXTRA = "Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.";
 
 export function Landing() {
   const app = useApp();
@@ -315,6 +326,7 @@ export function Landing() {
   const p = useStageProgress(stage);
   const [comps, setComps] = useState<Competition[] | null>(null);
   const [acc, setAcc] = useState<Accuracy | null>(null);
+  const [odds, setOdds] = useState(false);
   const logos = useOfficialLogos();
   const club = useClubs([...FLOAT_CRESTS, { id: "s-psg", name: "Paris Saint-Germain", q: "Paris Saint-Germain" }, { id: "s-om", name: "Olympique de Marseille", q: "Marseille" }]);
   const [allInsights, setAllInsights] = useState(false);
@@ -325,10 +337,13 @@ export function Landing() {
   useEffect(() => {
     fetch("/api/competitions/active").then((r) => r.json()).then((j) => setComps(j.competitions ?? []), () => setComps([]));
     fetch("/api/accuracy").then((r) => r.json()).then((j) => (typeof j?.matches === "number" ? setAcc(j) : null), () => null);
+    fetch("/api/value/status").then((r) => r.json()).then((j) => setOdds(j?.odds === true), () => null);
   }, []);
 
   const login = () => (app.user ? router.push("/app") : app.openModal({ kind: "auth", mode: "login" }));
   const marquee = comps && comps.length ? comps : null;
+  const extraComps = Boolean(comps?.some((c) => EXTRA_COMP_RE.test(c.name)));
+  const faq = FAQ.map(([q, a]): [string, string] => [q, odds && q.startsWith("C'est quoi un value bet") ? FAQ_ODDS : extraComps && q.startsWith("Quelles compétitions") ? FAQ_COMPS_EXTRA : a]);
   const replayed = acc && acc.replayed >= 100 ? fr(floorNice(acc.replayed)) : null;
 
   // Hero phone: rises, then its screen scrolls through a real analysis.
@@ -369,7 +384,7 @@ export function Landing() {
             Prédis chaque match avant le <em>coup d&apos;envoi.</em>
           </h1>
           <p className="lp-lead lp-intro">
-            Une IA entraînée et calibrée sur des milliers de matchs réels pour te donner les analyses les plus fiables possibles : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
+            Un modèle statistique calibré sur des milliers de matchs réels, expliqué par l'IA, pour te donner des analyses claires : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
           </p>
           <div className="lp-search lp-intro">
             <TeamField floating id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
@@ -438,7 +453,7 @@ export function Landing() {
           )}
         </h2>
         <p className="lp-lead" data-reveal>
-          Une seule équipe, un seul process pour lancer une app pensée conversion et rentabilité.
+          Chaque match est rejoué avec les seules données connues avant le coup d&apos;envoi, pour vérifier le modèle sur de vrais résultats.
         </p>
         <div className="lp-marquee" aria-label="Compétitions couvertes">
           <div className="lp-track">
@@ -527,7 +542,7 @@ export function Landing() {
             Des analyses IA pour <em>anticiper chaque match.</em>
           </h2>
           <p className="lp-lead left" data-reveal>
-            Notre IA a été entraînée et développée pour produire les meilleurs résultats possibles : chaque match de la saison est rejoué un par un, avec seulement les données connues avant le coup d&apos;envoi, pour ajuster le modèle. Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.
+            Notre modèle est vérifié match après match : chaque match de la saison est rejoué un par un, avec seulement les données connues avant le coup d&apos;envoi, pour ajuster le modèle. {extraComps ? SPLIT_COMPS_EXTRA : SPLIT_COMPS}
           </p>
           <ReadyPill />
         </div>
@@ -555,7 +570,7 @@ export function Landing() {
             </ul>
             <div className="lp-value-cta" data-reveal>
               <Link className="btn primary" href="/surs">🛡️ Voir les plus sûrs du jour</Link>
-              <span className="faint">Réservé aux abonnés</span>
+              <span className="faint">1 offert chaque jour avec un compte gratuit · classement complet pour les abonnés</span>
             </div>
           </div>
           <div className="lp-ticket lp-safe-ticket" data-reveal aria-label="Exemple d'indice de fiabilité">
@@ -660,7 +675,7 @@ export function Landing() {
       {/* 8. Data banner */}
       <section className="lp-data lp-stadium pitch">
         <span className="lp-chip" data-reveal>
-          {replayed ? `${replayed} matchs rejoués par notre IA` : "Forme · attaque · défense · face-à-face"}
+          {replayed ? `${replayed} matchs rejoués par notre modèle` : "Forme · attaque · défense · face-à-face"}
         </span>
         <h2 className="lp-h2" data-reveal>
           3 000 simulations <em>par compétition</em>
@@ -699,7 +714,7 @@ export function Landing() {
           Questions <em>fréquentes</em>
         </h2>
         <div className="lp-faq-list">
-          {FAQ.map(([q, a], i) => (
+          {faq.map(([q, a], i) => (
             <div className={`lp-q ${open === i ? "open" : ""}`} key={q}>
               <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
                 <span className="lp-plus-ic" aria-hidden="true" />
@@ -747,7 +762,6 @@ const FALLBACK_COMPS: Pick<Competition, "id" | "name" | "flag" | "short" | "embl
   { id: "ll", name: "La Liga", flag: "🇪🇸", short: "LL" },
   { id: "sa", name: "Serie A", flag: "🇮🇹", short: "SA" },
   { id: "bl", name: "Bundesliga", flag: "🇩🇪", short: "BL" },
-  { id: "bp", name: "Botola Pro", flag: "🇲🇦", short: "BP" },
-  { id: "spl", name: "Saudi Pro League", flag: "🇸🇦", short: "SPL" },
-  { id: "mls", name: "MLS", flag: "🇺🇸", short: "MLS" },
+  { id: "ppl", name: "Primeira Liga", flag: "🇵🇹", short: "PPL" },
+  { id: "ded", name: "Eredivisie", flag: "🇳🇱", short: "DED" },
 ];

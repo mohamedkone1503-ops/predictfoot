@@ -811,3 +811,7 @@ a.btn{text-decoration:none}
 .agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:12.5px;line-height:1.45;color:var(--muted);cursor:pointer;text-align:left}
 .agree input{flex:none;width:18px;height:18px;margin-top:1px;accent-color:var(--accent)}
 .agree a{color:var(--accent-2)}
+
+/* Free safe pick of the day (free accounts) */
+.rfree-tag { margin: 0 0 8px; font-weight: 700; color: var(--accent-2); font-size: 14px; }
+.rteaser .vt-head .pill { white-space: nowrap; }
