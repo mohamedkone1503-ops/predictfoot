@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useApp, type HistoryItem } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { TeamField } from "./TeamField";
+import { MATCH_VIEW } from "./BackNav";
 import { Result } from "./Result";
 import { DayCombos } from "./DayCombos";
 import { WatchList } from "./WatchList";
@@ -53,7 +54,7 @@ export function AnalyzeView() {
       setB(item.prediction.away);
       setCur({ ...item, aiPending: false, archived: true });
     }
-    router.replace("/app");
+    router.replace(item ? MATCH_VIEW : "/app");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, app.ready]);
 
@@ -68,8 +69,28 @@ export function AnalyzeView() {
       if (tb) setB(tb);
       setCur(null);
     });
-    router.replace("/app");
+    router.replace(MATCH_VIEW);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
+
+  // An open match (teams picked, analysis shown) has its own address, so the back arrow and the
+  // phone's back button return to the list instead of leaving the page.
+  const open = Boolean(A || B || cur || running);
+  useEffect(() => {
+    if (open && !["vue", "a", "b", "h"].some((k) => params.has(k))) window.history.pushState(null, "", MATCH_VIEW);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const hadView = useRef(false);
+  useEffect(() => {
+    const v = params.has("vue");
+    if (hadView.current && !v && !["a", "b", "h"].some((k) => params.has(k))) {
+      setA(null);
+      setB(null);
+      setCur(null);
+      setErr("");
+      window.scrollTo(0, 0);
+    }
+    hadView.current = v;
   }, [params]);
 
   useEffect(() => {
