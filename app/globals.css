@@ -735,6 +735,15 @@ a.btn{text-decoration:none}
 .rcard{position:relative;padding:14px;border-radius:14px;background:rgba(148,178,255,.04);border:1px solid var(--line);border-left:3px solid var(--line-2);animation:revealIn .5s cubic-bezier(.2,.7,.2,1) both}
 .rcard.top{border-left-color:var(--accent-2);background:linear-gradient(100deg,rgba(56,189,248,.09),rgba(148,178,255,.03) 45%)}
 .rcard.solid{border-left-color:#7dd3fc}
+.rlive{margin-top:14px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line-2);background:rgba(239,68,68,.04)}
+.rlive h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+.rlive h3 small{font-weight:600;color:var(--muted)}
+.rlive>p{margin:4px 0 8px;font-size:12px}
+.rlive .live-dot,.live-tag .live-dot{background:#ef4444;box-shadow:0 0 8px #ef4444;display:inline-block}
+.rlive-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line);font-size:13px;opacity:.8}
+.rlive-row .vteams{display:flex;align-items:center;gap:6px}
+.wk.is-live,.fx.is-live{opacity:.75}
+.live-tag{display:inline-flex;align-items:center;gap:5px;color:#f87171;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.04em}
 .rcard.medium{border-left-color:#a5b4fc}
 .rcard.locked{animation:none}
 .rc-head{display:flex;align-items:center;gap:8px}

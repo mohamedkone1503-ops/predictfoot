@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useApp } from "./App";
+import { keepFresh, notStarted } from "./fresh";
 import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
 import { ShareButton } from "./ShareButton";
@@ -22,8 +23,17 @@ export function DayCombos({ onPick }: { onPick: (homeId: string, awayId: string)
   useEffect(() => {
     // Free users never download the real combos: they only see the decoy below.
     if (!paid) return;
-    fetch("/api/combos/day").then((r) => (r.ok ? r.json() : { combos: [] })).then((j) => { setData(j.combos ?? []); setDay(j.day ?? null); }, () => setData([]));
+    let alive = true;
+    const stop = keepFresh(() =>
+      fetch("/api/combos/day", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : { combos: [] }))
+        .then((j) => { if (alive) { setData(j.combos ?? []); setDay(j.day ?? null); } }, () => alive && setData((d) => d ?? [])),
+    );
+    return () => { alive = false; stop(); };
   }, [paid]);
+  // A combo with a match that has kicked off can no longer be played as a whole: hide it
+  // until the next download rebuilds the combos from the matches still to come.
+  const combos = data?.filter((c) => c.legs.every((l) => notStarted(c.matches[l.matchId].fixture))) ?? null;
   const odds = (x: number) => x.toLocaleString(LOCALE_TAG[locale], { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // The day is a Paris calendar date; noon UTC keeps it on the same date everywhere.
@@ -55,14 +65,14 @@ export function DayCombos({ onPick }: { onPick: (homeId: string, awayId: string)
     );
   }
 
-  if (!data) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">…</p></section>;
-  if (!data.length) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">{t("dc_none")}</p></section>;
+  if (!combos) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">…</p></section>;
+  if (!combos.length) return <section className="card" style={{ marginTop: 14 }}>{title}<p className="muted">{t("dc_none")}</p></section>;
   return (
     <section className="card" style={{ marginTop: 14, position: "relative" }}>
       {title}
-      {data[0] && data[0].p > 0.75 && <Confetti id={`combo-${day}`} />}
+      {combos[0] && combos[0].p > 0.75 && <Confetti id={`combo-${day}`} />}
       <div className="col" style={{ gap: 10 }}>
-        {data.map((c, i) => (
+        {combos.map((c, i) => (
           <div className="subcard" key={c.size}>
             <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
               <b>{NAMES[i] ?? "🎟️"} {t("dc_size", { n: c.size })}</b>

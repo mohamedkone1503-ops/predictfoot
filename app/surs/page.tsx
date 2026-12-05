@@ -1,7 +1,7 @@
 "use client";
 import { useApp } from "@/components/App";
 import { fmtTime } from "@/components/format";
-import { RelCard, RelLock, RelLockedRow, useRelData } from "@/components/Reliability";
+import { RelCard, RelLiveList, RelLock, RelLockedRow, useRelData } from "@/components/Reliability";
 import { LOCALE_TAG } from "@/lib/locale";
 import { REL } from "@/lib/reliability";
 
@@ -55,6 +55,7 @@ export default function SafestPage() {
             </div>
           </>
         )}
+        {data && <RelLiveList list={data.live ?? []} />}
       </section>
 
       <section className="card" style={{ marginTop: 14 }}>

@@ -19,6 +19,7 @@ import type { Form, Prediction } from "@/lib/engine";
 import { decoyAnalysis, decoyOf } from "@/lib/decoy";
 import type { Analysis } from "@/lib/narrative";
 import type { Competition } from "@/lib/types";
+import { phaseOf } from "@/lib/phase";
 
 const LAB = { W: { fr: "V", en: "W", es: "G" }, D: { fr: "N", en: "D", es: "E" }, L: { fr: "D", en: "L", es: "P" }, N: { fr: "–", en: "–", es: "–" } } as const;
 
@@ -268,7 +269,13 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
             {app.status?.provider === "demo" && <span className="demo-badge">{t("demo")}</span>}
           </div>
         </section>
-        {!P.finished && P.fixture && <MatchReliability rel={full ? rel ?? null : null} locked={!full} P={P} />}
+        {!P.finished && P.fixture && phaseOf(P.fixture) === "live" && (
+          <section className="card rlive" style={{ marginTop: 0 }}>
+            <h3><span className="live-dot" aria-hidden="true" /> {t("live_match_title")}</h3>
+            <p className="faint" style={{ margin: "4px 0 0" }}>{t("live_match_sub")}</p>
+          </section>
+        )}
+        {!P.finished && P.fixture && phaseOf(P.fixture) === "upcoming" && <MatchReliability rel={full ? rel ?? null : null} locked={!full} P={P} />}
         {!P.finished && <MatchValue fixtureId={P.fixture?.id ?? null} kickoff={P.fixture?.date ?? null} />}
         {P.finished && (
           <section className="card">

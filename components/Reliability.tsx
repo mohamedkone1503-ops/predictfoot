@@ -1,5 +1,5 @@
 "use client";
-// Reliability index on the client: one shared download of /api/reliability per page load,
+// Reliability index on the client: one shared download of /api/reliability, kept fresh,
 // the badge on match lists, the explanation sentence, the card of one match and the
 // block shown in the analysis. Subscribers only: everyone else sees a lock.
 import { useEffect, useState } from "react";
@@ -13,6 +13,8 @@ import type { Prediction } from "@/lib/engine";
 import type { RelOut } from "@/lib/service";
 import type { Criteria, RelLevel, Reliability, SolidPick } from "@/lib/reliability";
 import { levelOfScore } from "@/lib/reliability";
+import { phaseOf } from "@/lib/phase";
+import { FRESH_MS, keepFresh } from "./fresh";
 import type { Competition, Fixture, Team } from "@/lib/types";
 
 type T = (k: string, v?: Record<string, string | number>) => string;
@@ -22,24 +24,53 @@ export interface RelData {
   scanned: number;
   matches: RelOut[];
   scores: Record<string, number>;
+  /** Matches in progress: out of the ranking. */
+  live?: RelTeaser[];
   locked: boolean;
   count?: number;
   teaser?: RelTeaser[];
   at: string;
 }
 
-let shared: { who: string; p: Promise<RelData | null> } | null = null;
-/** The safest matches of the day, fetched once per page load and per account. */
+// Kept 5 minutes, then downloaded again: on a new visit to a page, when the app comes back
+// to the screen, and every 5 minutes while it stays open, so started matches drop out.
+let shared: { who: string; at: number; p: Promise<RelData | null> } | null = null;
+function loadRel(who: string): Promise<RelData | null> {
+  if (!shared || shared.who !== who || Date.now() - shared.at > FRESH_MS) {
+    shared = { who, at: Date.now(), p: fetch("/api/reliability", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) };
+  }
+  return shared.p;
+}
+
+/** Drops what kicked off since the server answered (the page may have stayed open). */
+function current(d: RelData | null): RelData | null {
+  if (!d) return d;
+  const now = Date.now();
+  const up = (f: Fixture) => phaseOf(f, now) === "upcoming";
+  const started = [...d.matches, ...(d.teaser ?? [])].filter((m) => phaseOf(m.fixture, now) === "live");
+  const live = [...(d.live ?? []), ...started.map(({ fixture, home, away, comp }) => ({ fixture, home, away, comp }))]
+    .filter((m, i, a) => phaseOf(m.fixture, now) === "live" && a.findIndex((x) => x.fixture.id === m.fixture.id) === i);
+  const scores = { ...d.scores };
+  for (const m of [...d.matches, ...live]) if (!up(m.fixture)) delete scores[m.fixture.id];
+  return {
+    ...d,
+    matches: d.matches.filter((m) => up(m.fixture)),
+    teaser: d.teaser?.filter((m) => up(m.fixture)),
+    live,
+    scores,
+  };
+}
+
+/** The safest matches of the day, shared by every component of the page and kept fresh. */
 export function useRelData(): RelData | null | undefined {
   const app = useApp();
   const who = `${app.user?.email ?? "-"}:${app.plan}`;
   const [data, setData] = useState<RelData | null | undefined>(undefined);
   useEffect(() => {
     if (!app.ready) return;
-    if (!shared || shared.who !== who) shared = { who, p: fetch("/api/reliability").then((r) => (r.ok ? r.json() : null)).catch(() => null) };
-    let live = true;
-    shared.p.then((d) => live && setData(d));
-    return () => { live = false; };
+    let alive = true;
+    const stop = keepFresh(() => loadRel(who).then((d) => alive && setData(current(d))));
+    return () => { alive = false; stop(); };
   }, [who, app.ready]);
   return data;
 }
@@ -177,6 +208,24 @@ export function RelLockedRow({ m }: { m: RelTeaser }) {
       <div className="vmeta faint"><CompBadge comp={m.comp} size={14} /> {compLabel(locale, m.comp)} · {fmtTime(locale, m.fixture.date)}</div>
       <div className="rpicks"><div className="rpick"><span className="vmarket">██████ ████</span><span className="rp-n num"><b>██%</b></span></div></div>
       <p className="vwhy">████████ ██████ ████ ███████████ ██████ ████ ██████.</p>
+    </div>
+  );
+}
+
+/** Matches that kicked off: shown apart, without index or market, since betting before the match is over. */
+export function RelLiveList({ list }: { list: RelTeaser[] }) {
+  const { t, locale } = useApp();
+  if (!list.length) return null;
+  return (
+    <div className="rlive">
+      <h3><span className="live-dot" aria-hidden="true" /> {t("rel_live_title")} <small className="num">{list.length}</small></h3>
+      <p className="faint">{t("rel_live_sub")}</p>
+      {list.map((m) => (
+        <div key={m.fixture.id} className="rlive-row">
+          <span className="vteams"><Crest team={m.home} size={16} />{m.home.name} – {m.away.name}<Crest team={m.away} size={16} /></span>
+          <span className="faint num"><CompBadge comp={m.comp} size={12} /> {compLabel(locale, m.comp)} · {fmtTime(locale, m.fixture.date)}</span>
+        </div>
+      ))}
     </div>
   );
 }

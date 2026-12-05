@@ -1,9 +1,10 @@
 "use client";
-// Value bets on the client: one shared download of /api/value per page load, the badge
+// Value bets on the client: one shared download of /api/value, kept fresh, the badge
 // shown on match lists, the market names and the card of one value bet.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useApp } from "./App";
+import { FRESH_MS, keepFresh, notStarted } from "./fresh";
 import { CompBadge, Crest } from "./Crest";
 import { compLabel, fmtDate, fmtTime } from "./format";
 import { LOCALE_TAG, pct, type Locale } from "@/lib/locale";
@@ -25,18 +26,23 @@ export interface ValueData {
 }
 export const isLocked = (b: AnyBet): b is LockedBet => "locked" in b && b.locked === true;
 
-let shared: { who: string; p: Promise<ValueData | null> } | null = null;
-/** The value bets of the next 36 hours, fetched once per page load and per account. */
+let shared: { who: string; at: number; p: Promise<ValueData | null> } | null = null;
+function loadValue(who: string): Promise<ValueData | null> {
+  if (!shared || shared.who !== who || Date.now() - shared.at > FRESH_MS) {
+    shared = { who, at: Date.now(), p: fetch("/api/value", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) };
+  }
+  return shared.p;
+}
+/** The value bets of the next 36 hours, shared by the page and kept fresh; a bet leaves at kick-off. */
 export function useValueData(): ValueData | null | undefined {
   const app = useApp();
   const who = `${app.user?.email ?? "-"}:${app.plan}`;
   const [data, setData] = useState<ValueData | null | undefined>(undefined);
   useEffect(() => {
     if (!app.ready) return;
-    if (!shared || shared.who !== who) shared = { who, p: fetch("/api/value").then((r) => (r.ok ? r.json() : null)).catch(() => null) };
     let live = true;
-    shared.p.then((d) => live && setData(d));
-    return () => { live = false; };
+    const stop = keepFresh(() => loadValue(who).then((d) => live && setData(d && { ...d, bets: d.bets.filter((b) => notStarted(b.fixture)) })));
+    return () => { live = false; stop(); };
   }, [who, app.ready]);
   return data;
 }
