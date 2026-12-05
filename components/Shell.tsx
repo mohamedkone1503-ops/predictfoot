@@ -95,6 +95,11 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
     </>
   );
+  // Signed-out visitors can use nothing in the app (Mohamed 2026-12-05): only the offers,
+  // the legal pages, support (/account shows it) and shared combo links stay open. The page
+  // itself is not mounted, so it fetches nothing; after signing in it shows where they were.
+  const OPEN = ["/pricing", "/legal", "/account", "/s/"];
+  const gated = app.accounts && !user && !OPEN.some((r) => path === r || path.startsWith(r.endsWith("/") ? r : r + "/"));
   // The marketing landing has its own full-width layout (no sidebar, no assistant button).
   if (path === "/" || path?.startsWith("/decouvrir")) {
     return (
@@ -205,7 +210,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </aside>
         <main className="main">
           <Suspense fallback={null}><BackButton variant="bar" label={t("nav_back")} /></Suspense>
-          <div key={path} className="page-in">{children}</div>
+          <div key={path} className="page-in">{gated ? (app.ready ? <LoginWall /> : null) : children}</div>
         </main>
       </div>
       <button className="btn primary ai-fab" onClick={() => setAsk(true)} aria-label={t("as_fab")}>
@@ -215,6 +220,30 @@ export function Shell({ children }: { children: ReactNode }) {
       {ask && <AssistantSheet onClose={() => setAsk(false)} />}
       <Modals />
     </>
+  );
+}
+
+/** Full-page invitation shown instead of any app page to signed-out visitors. */
+function LoginWall() {
+  const { t, openModal } = useApp();
+  return (
+    <div className="col">
+      <div className="card empty" style={{ padding: "28px 18px" }}>
+        <p style={{ fontSize: 34, margin: 0 }}>⚽</p>
+        <h1 style={{ fontSize: 22, margin: "8px 0 6px" }}>{t("wall_title")}</h1>
+        <p className="muted" style={{ margin: "0 auto", maxWidth: 420 }}>{t("wall_text")}</p>
+        <ul className="muted" style={{ textAlign: "left", margin: "14px auto 0", maxWidth: 360, fontSize: 14, lineHeight: 1.7 }}>
+          <li>{t("wall_b1")}</li>
+          <li>{t("wall_b2")}</li>
+          <li>{t("wall_b3")}</li>
+        </ul>
+        <div className="row" style={{ justifyContent: "center", marginTop: 16, gap: 10, flexWrap: "wrap" }}>
+          <button className="btn primary" onClick={() => openModal({ kind: "auth", mode: "signup" })}>{t("wall_signup")}</button>
+          <button className="btn" onClick={() => openModal({ kind: "auth", mode: "login" })}>{t("login")}</button>
+        </div>
+        <p className="faint" style={{ fontSize: 12.5, marginTop: 12 }}><Link href="/pricing">{t("wall_offers")}</Link></p>
+      </div>
+    </div>
   );
 }
 

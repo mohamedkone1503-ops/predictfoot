@@ -12,7 +12,7 @@ import { supabase } from "@/lib/supabase/lazy";
 const SUPPORT = "support@predictfoot.app";
 
 /** New password for the signed-in account (after "forgot password" or any time). */
-function PasswordForm() {
+function PasswordForm({ focus }: { focus?: boolean }) {
   const app = useApp();
   const { t } = app;
   const [pwd, setPwd] = useState("");
@@ -47,7 +47,7 @@ function PasswordForm() {
   return (
     <form id="password" onSubmit={save} style={{ display: "grid", gap: 8, marginTop: 12 }}>
       <b>{t("pw_title")}</b>
-      <input type={show ? "text" : "password"} placeholder={t("pw_new")} aria-label={t("pw_new")} value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} minLength={8} required />
+      <input autoFocus={focus} type={show ? "text" : "password"} placeholder={t("pw_new")} aria-label={t("pw_new")} value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} minLength={8} required />
       <input type={show ? "text" : "password"} placeholder={t("pw_again")} aria-label={t("pw_again")} value={pwd2} onChange={(e) => setPwd2(e.target.value)} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} minLength={8} required />
       <label className="muted" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
         <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> {t("pw_show")}
@@ -84,6 +84,15 @@ export default function Account() {
   const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<null | "retain" | "confirm">(null);
+  // Arrived from "forgot password" (code or e-mail link): the new-password form comes first.
+  const [reset, setReset] = useState(false);
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("pwd") !== "1") return;
+    setReset(true);
+    u.searchParams.delete("pwd");
+    window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+  }, []);
   // Links such as "Support" point to /account#support: scroll there once the page has rendered.
   useEffect(() => {
     if (app.ready && location.hash === "#support") document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -100,6 +109,13 @@ export default function Account() {
   return (
     <div className="col">
       <header className="page-head"><h1>{t("a_title")}</h1><p>{t("a_sub")}</p></header>
+      {reset && app.accounts && (
+        <section className="card" style={{ borderColor: "var(--accent, #3b82f6)" }}>
+          <h2 className="sec-title">🔑 {t("pw_resetTitle")}</h2>
+          <p className="muted" style={{ margin: 0 }}>{t("pw_resetText")}</p>
+          <PasswordForm focus />
+        </section>
+      )}
       <section className="card">
         <h2 className="sec-title">👤 {t("a_info")}</h2>
         <div className="kv">
@@ -133,7 +149,7 @@ export default function Account() {
       <section className="card">
         <h2 className="sec-title">🔐 {t("a_security")}</h2>
         <p className="muted" style={{ margin: 0 }}>{app.accounts ? t("au_secure") : t("localAcc")}</p>
-        {app.accounts && <PasswordForm />}
+        {app.accounts && !reset && <PasswordForm />}
       </section>
       <Support />
       {step === "retain" && (

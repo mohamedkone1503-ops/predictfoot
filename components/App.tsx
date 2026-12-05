@@ -191,6 +191,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), 3800);
   }, []);
 
+  // Back from an e-mail link (/auth/callback): say whether it worked, then clean the address bar.
+  useEffect(() => {
+    if (!ready || !accounts) return;
+    const url = new URL(window.location.href);
+    const r = url.searchParams.get("auth");
+    if (r !== "ok" && r !== "error") return;
+    url.searchParams.delete("auth");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    if (r === "ok") toast(t("au_linkOk"));
+    else {
+      toast(t("au_linkErr"));
+      if (!user) openModal({ kind: "auth", mode: "login" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, accounts]);
+
   const value = useMemo<Ctx>(() => {
     const plan: PlanId = user?.plan ?? "free";
     const saveUser = (u: User | null) => {

@@ -15,7 +15,7 @@ import { keepFresh, notStarted } from "./fresh";
 import { LOCALE_TAG, pct } from "@/lib/locale";
 import type { Competition, Fixture, Team } from "@/lib/types";
 
-type Pick = { fixture: Fixture; home: Team; away: Team; comp: Competition; pr: [number, number, number] };
+type Pick = { fixture: Fixture; home: Team; away: Team; comp: Competition; pr: [number, number, number] | null };
 type Current = HistoryItem & { aiPending: boolean; archived: boolean };
 
 /** Passes the address's query (?a=…&b=…, ?h=…) up; only this empty piece waits for it. */
@@ -190,11 +190,11 @@ export function AnalyzeView() {
       {comingWeek && comingWeek.length > 0 && (
         <div className="ticker" aria-hidden="true">
           <div className="ticker-track">
-            {[...comingWeek.slice(0, 12), ...comingWeek.slice(0, 12)].map(({ fixture: f, home: H, away: W, pr: [h, d, a] }, i) => (
+            {[...comingWeek.slice(0, 12), ...comingWeek.slice(0, 12)].map(({ fixture: f, home: H, away: W, pr }, i) => (
               <button key={f.id + "-" + i} tabIndex={-1} className="tick" onClick={() => { setA(H); setB(W); }}>
                 <span className="live-dot" />
                 <Crest team={H} size={16} />{H.name}<span className="vsx">vs</span>{W.name}<Crest team={W} size={16} />
-                <b className="num">1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</b>
+                <b className="num">{pr ? `1 ${pct(pr[0])}% · N ${pct(pr[1])}% · 2 ${pct(pr[2])}%` : `🔒 ${t("pr_locked")}`}</b>
               </button>
             ))}
           </div>
@@ -319,11 +319,11 @@ export function AnalyzeView() {
               {weekDays.map(([day, list]) => (
                 <div key={day}>
                   <div className="day-head">{new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { weekday: "long", day: "numeric", month: "long" })}<span>{list.length}</span></div>
-                  {list.map(({ fixture: f, home: H, away: W, comp, pr: [h, d, a] }) => (
+                  {list.map(({ fixture: f, home: H, away: W, comp, pr }) => (
                     <button key={f.id} className="wk" onClick={() => { setA(H); setB(W); }}>
                       <div className="top"><Crest team={H} size={18} /><span>{H.name}</span><span className="vsx">vs</span><span>{W.name}</span><Crest team={W} size={18} /><span className="badges"><RelBadge score={rel[f.id]} /><ValueBadge bet={badges[f.id]} /></span></div>
-                      <div className="mini1x2"><i style={{ width: `${h * 100}%` }} /><i style={{ width: `${d * 100}%` }} /><i style={{ width: `${a * 100}%` }} /></div>
-                      <div className="meta num"><span><CompBadge comp={comp} size={14} /> {compLabel(locale, comp)} · {fmtTime(locale, f.date)}</span><span>1 {pct(h)}% · N {pct(d)}% · 2 {pct(a)}%</span></div>
+                      {pr && <div className="mini1x2"><i style={{ width: `${pr[0] * 100}%` }} /><i style={{ width: `${pr[1] * 100}%` }} /><i style={{ width: `${pr[2] * 100}%` }} /></div>}
+                      <div className="meta num"><span><CompBadge comp={comp} size={14} /> {compLabel(locale, comp)} · {fmtTime(locale, f.date)}</span><span>{pr ? `1 ${pct(pr[0])}% · N ${pct(pr[1])}% · 2 ${pct(pr[2])}%` : `🔒 ${t("pr_locked")}`}</span></div>
                     </button>
                   ))}
                 </div>

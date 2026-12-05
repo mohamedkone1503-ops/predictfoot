@@ -7,7 +7,8 @@ import { REL } from "@/lib/reliability";
 
 /** The safest matches of the day: ranked by the reliability index. Subscribers only. */
 export default function SafestPage() {
-  const { t, locale } = useApp();
+  const app = useApp();
+  const { t, locale } = app;
   const data = useRelData();
   const dayLabel = data?.day ? new Date(`${data.day}T12:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { weekday: "long", day: "numeric", month: "long" }) : "";
 
@@ -44,6 +45,15 @@ export default function SafestPage() {
               <p className="rfree-tag">🎁 {t("rel_freeTitle")}</p>
               <div className="vlist"><RelCard m={data.free} rank={1} /></div>
               <p className="faint" style={{ fontSize: 12.5, margin: "8px 0 14px" }}>{t("rel_freeNext")}</p>
+            </div>
+          )}
+          {!data.free && data.freeDone && (
+            <div className="rfree">
+              <p className="rfree-tag">🎁 {t("rel_freeTitle")}</p>
+              <p className="muted" style={{ fontSize: 13.5, margin: "4px 0 10px" }}>
+                {t("rel_freeDone", { m: `${data.freeDone.home.name} – ${data.freeDone.away.name}` })}
+              </p>
+              <button className="btn primary sm" style={{ marginBottom: 14 }} onClick={() => app.openModal({ kind: "plans" })}>🔓 {t("rel_unlock")}</button>
             </div>
           )}
           <div className="lock-wrap" style={{ minHeight: 320 }}>

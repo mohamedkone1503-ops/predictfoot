@@ -30,6 +30,8 @@ export interface RelData {
   count?: number;
   /** Free accounts: the one safe pick of the day, in full (null for signed-out visitors). */
   free?: RelOut | null;
+  /** Free accounts: today's offered match once it has kicked off (no other pick before tomorrow). */
+  freeDone?: RelTeaser | null;
   teaser?: RelTeaser[];
   at: string;
 }
@@ -59,6 +61,7 @@ function current(d: RelData | null): RelData | null {
     matches: d.matches.filter((m) => up(m.fixture)),
     teaser: d.teaser?.filter((m) => up(m.fixture)),
     free: d.free && up(d.free.fixture) ? d.free : null,
+    freeDone: d.free && !up(d.free.fixture) ? { fixture: d.free.fixture, home: d.free.home, away: d.free.away, comp: d.free.comp } : d.freeDone ?? null,
     live,
     scores,
   };
@@ -265,7 +268,7 @@ export function RelTeaserCard() {
     <Link href="/surs" className="card vteaser rteaser">
       <div className="vt-head">
         <h2 className="sec-title" style={{ margin: 0 }}>{t("rel_cardTitle")} <span className="pill new">{t("new")}</span></h2>
-        {data.locked && data.free ? <span className="pill new">🎁 {t("rel_freeTag")}</span> : data.locked ? <span className="rt-lock">🔒 {t("rel_subOnly")}</span> : <span className="vt-n num">{n}</span>}
+        {data.locked && data.free ? <span className="pill new">🎁 {t("rel_freeTag")}</span> : data.locked && data.freeDone ? <span className="rt-lock">🎁 {t("rel_freeTomorrow")}</span> : data.locked ? <span className="rt-lock">🔒 {t("rel_subOnly")}</span> : <span className="vt-n num">{n}</span>}
       </div>
       <p className="muted" style={{ margin: "4px 0 10px", fontSize: 13 }}>{n ? t("rel_cardSub", { n }) : t("rel_cardNone")}</p>
       {top && (
