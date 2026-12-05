@@ -408,6 +408,16 @@ const MORE: { kicker: string; title: string; text: string; bullets: string[]; im
   },
 ];
 
+/** "Nous vs les autres": only what PredictFoot really does today (no odds comparison, no price claims). */
+const VERSUS: { topic: string; them: string; us: string }[] = [
+  { topic: "Les résultats", them: "Captures des gains, les pertes disparaissent.", us: "Réussite calculée sur tous les matchs, ratés compris." },
+  { topic: "Le pourquoi", them: "« Fais-moi confiance », sans explication.", us: "Probabilités et scénario expliqués par l'IA PredictFoot." },
+  { topic: "Le choix du jour", them: "Le même « 100 % sûr » chaque jour.", us: "Indice de fiabilité 0‑100 pour chaque match." },
+  { topic: "Ton combiné", them: "Grosse cote pour faire rêver.", us: "Vraie chance que tout passe + alternative plus sûre." },
+  { topic: "Ton coupon", them: "Ils te vendent le leur.", us: "Scanner IA : ton ticket vérifié, maillon faible repéré." },
+  { topic: "Le timing", them: "« Pronos » sur des matchs déjà commencés.", us: "Matchs commencés retirés automatiquement." },
+];
+
 const FAQ: [string, string][] = [
   ["PredictFoot est-il gratuit ?", "Oui, tu peux créer un compte et découvrir les analyses gratuitement. Les offres payantes débloquent les probabilités détaillées, tous les marchés, les combinés et l'assistant IA."],
   ["Comment fonctionnent les analyses IA ?", "Notre modèle statistique est calibré sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Il croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
@@ -550,7 +560,39 @@ export function Landing() {
         </div>
       </section>
 
-      {/* 2b. Featured testimonial, right under the scrolling phone */}
+      {/* 2b. Us vs them: why PredictFoot instead of a Telegram group */}
+      <section className="lp-vs" id="pourquoi">
+        <div className="lp-vs-in">
+          <span className="lp-kicker" data-reveal>PredictFoot vs groupes Telegram &amp; pronostiqueurs</span>
+          <h2 className="lp-h2" data-reveal>
+            Eux vendent un coupon. <em>Nous montrons les chiffres.</em>
+          </h2>
+          <div className="lp-vs-table" role="table" aria-label="Comparaison entre PredictFoot et les groupes de pronostics" data-reveal>
+            <div className="lp-vs-head" role="row">
+              <span role="columnheader" className="lp-vs-topic-h" />
+              <span role="columnheader" className="lp-vs-them-h">Groupes &amp; pronostiqueurs</span>
+              <span role="columnheader" className="lp-vs-us-h">
+                <Logo size={18} /> PredictFoot
+              </span>
+            </div>
+            {VERSUS.map((r) => (
+              <div className="lp-vs-row" role="row" key={r.topic}>
+                <span role="rowheader" className="lp-vs-topic">{r.topic}</span>
+                <span role="cell" className="lp-vs-them"><i aria-hidden="true">✕</i>{r.them}</span>
+                <span role="cell" className="lp-vs-us"><i aria-hidden="true">✓</i>{r.us}</span>
+              </div>
+            ))}
+          </div>
+          <p className="lp-vs-note" data-reveal>
+            Pas de « 100 % sûr » chez nous : des chances chiffrées, et les ratés comptent autant que les gains.
+          </p>
+          <div className="lp-vs-cta" data-reveal>
+            <Link className="btn primary" href="/app">Essayer gratuitement</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 2c. Featured testimonial, right after the comparison */}
       <FeaturedQuote />
 
       {/* 3. Competitions + marquee */}
