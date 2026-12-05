@@ -7,7 +7,7 @@ import { adminClient } from "./supabase/server";
 export async function isAdmin(acc: Account | null | undefined) {
   if (!acc) return false;
   const list = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-  if (acc.email && list.includes(acc.email.toLowerCase())) return true;
+  if (acc.email && acc.emailConfirmed && list.includes(acc.email.toLowerCase())) return true;
   const { data, error } = await adminClient().from("profiles").select("is_admin").eq("id", acc.id).maybeSingle();
   return !error && data?.is_admin === true;
 }
