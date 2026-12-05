@@ -1,6 +1,6 @@
 // Admin space: access check and the real numbers shown on /admin. Server only.
 import type { Account } from "./account";
-import { PLANS, type PlanId } from "./plans";
+import { PLANS, PRICES, fcfa, planActive, type PlanId } from "./plans";
 import { adminClient } from "./supabase/server";
 
 /** Admins: profiles.is_admin = true, or an email listed in ADMIN_EMAILS (comma-separated). */
@@ -21,6 +21,7 @@ interface ProfileRow {
   email: string | null;
   name: string | null;
   plan: PlanId;
+  plan_until?: string | null;
   created_at: string;
   usage_day: string;
   used: number;
@@ -44,7 +45,7 @@ async function allProfiles() {
   for (let from = 0; ; from += 1000) {
     const { data, error } = await adminClient()
       .from("profiles")
-      .select("id,email,name,plan,created_at,usage_day,used,chat,referred_by")
+      .select("*")
       .order("created_at", { ascending: false })
       .range(from, from + 999);
     if (error) throw error;
@@ -80,8 +81,16 @@ export async function adminStats(now = Date.now()): Promise<AdminStats> {
   const countSince = (d: string) => created.filter((c) => c >= d).length;
 
   const signups = days.map((day) => ({ day, n: created.filter((c) => c === day).length }));
-  const planCount = (plan: PlanId) => profiles.filter((p) => p.plan === plan).length;
-  const plans = (Object.keys(PLANS) as PlanId[]).map((plan) => ({ plan, count: planCount(plan), price: PLANS[plan].price }));
+  // A monthly or annual plan past its end date counts as free.
+  const live = (p: ProfileRow): PlanId => (planActive(p.plan, p.plan_until, now) ? p.plan : "free");
+  const planCount = (plan: PlanId) => profiles.filter((p) => live(p) === plan).length;
+  const PRICE: Partial<Record<PlanId, string>> = {
+    monthly: `${fcfa(PRICES.monthly)} (${fcfa(PRICES.affiliate)} via partenaire)`,
+    annual: fcfa(PRICES.annual),
+  };
+  const plans = (Object.keys(PLANS) as PlanId[])
+    .map((plan) => ({ plan, count: planCount(plan), price: PRICE[plan] }))
+    .filter((p) => p.plan === "free" || p.plan === "monthly" || p.plan === "annual" || p.count > 0);
   const todays = profiles.filter((p) => p.usage_day === today);
 
   let activity: AdminStats["activity"] = null;
@@ -117,7 +126,7 @@ export async function adminStats(now = Date.now()): Promise<AdminStats> {
     latest: profiles.slice(0, 12).map((p) => ({
       name: p.name ?? (p.email ?? "").split("@")[0],
       email: p.email ?? "",
-      plan: p.plan,
+      plan: live(p),
       since: p.created_at,
       referred: Boolean(p.referred_by),
     })),

@@ -41,7 +41,7 @@ export default function Confidentialite() {
           <b>Notifications push</b> (si tu les actives) : l&apos;adresse technique d&apos;abonnement fournie par ton navigateur, ta
           langue et tes réglages (rappels avant match, résultats, nombre maximal par jour).
         </li>
-        <li><b>Parrainage</b> : le code de la personne qui t&apos;a invité, le cas échéant.</li>
+        <li><b>Parrainage et partenaires</b> : le code de la personne qui t&apos;a invité ou du partenaire dont tu as suivi le lien (gardé 30 jours dans un cookie puis lié à ton compte), et tes paiements (offre, montant, moyen, date), pour attribuer les commissions.</li>
         <li>
           <b>Contenus envoyés à l&apos;IA</b> : tes questions à l&apos;assistant et les captures de coupons que tu scannes sont
           envoyées au fournisseur d&apos;IA pour produire la réponse. Nous ne conservons pas les images des coupons.
@@ -91,7 +91,8 @@ export default function Confidentialite() {
       <h2>6. Stockage sur ton appareil</h2>
       <p>
         PredictFoot n&apos;utilise pas de cookies publicitaires ni de traceurs tiers. Nous utilisons seulement des cookies de
-        connexion (pour rester connecté) et le stockage local de ton navigateur pour tes préférences : langue, mode léger,
+        connexion (pour rester connecté), un cookie qui retient pendant 30 jours le code du partenaire dont tu as suivi le
+        lien, et le stockage local de ton navigateur pour tes préférences : langue, mode léger,
         bankroll, code de parrainage reçu, installation de l&apos;application.
       </p>
 

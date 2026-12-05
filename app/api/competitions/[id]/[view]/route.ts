@@ -7,7 +7,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string; vi
   const { id, view } = await ctx.params;
   return guard(async () => {
     if (view === "projection") {
-      if (!isPremium(await currentAccount())) return bad("Réservé aux abonnés Pro et Lifetime", 403);
+      if (!isPremium(await currentAccount())) return bad("Réservé aux abonnés", 403);
       const p = await competitionProjection(id);
       return p ? json(p) : bad("Compétition inconnue", 404);
     }

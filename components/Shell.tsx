@@ -131,7 +131,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <Link key={r} href={r} className={on(r) ? "on" : ""}>
                 {Icon[i]()}
                 <span>{l}</span>
-                {r === "/pricing" && (plan === "free" || plan === "starter") && <span className="pill">Pro</span>}
+                {r === "/pricing" && (plan === "free" || plan === "starter") && <span className="pill">Premium</span>}
                 {r === "/surs" && <span className="pill new">{t("new")}</span>}
               </Link>
             ))}

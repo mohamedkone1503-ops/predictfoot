@@ -56,16 +56,14 @@ export default function Cgu() {
           <Link href="/pricing">Offres</Link>.
         </li>
         <li>
-          Les prix sont affichés toutes taxes comprises, dans la devise indiquée (FCFA pour l&apos;Afrique de l&apos;Ouest). Un
-          abonnement mensuel ne dépasse pas <b>10 000 FCFA par mois</b>. Le prix applicable est celui affiché au moment de
-          l&apos;achat.
+          Les prix sont affichés toutes taxes comprises, dans la devise indiquée (FCFA pour l&apos;Afrique de l&apos;Ouest). Le
+          mensuel est à <b>12 000 FCFA par mois</b>, ou <b>10 000 FCFA</b> avec le lien ou le code d&apos;un partenaire
+          PredictFoot ; l&apos;annuel est à <b>75 000 FCFA pour 12 mois</b>. Des offres spéciales limitées dans le temps peuvent
+          être proposées. Le prix applicable est celui affiché au moment de l&apos;achat.
         </li>
         <li>
           Les offres « illimitées » restent soumises à un usage raisonnable (par exemple un nombre maximal d&apos;analyses IA
           ou de messages par jour) afin de protéger le service contre les abus.
-        </li>
-        <li>
-          L&apos;offre à paiement unique donne accès aux fonctions prévues tant que le service PredictFoot est exploité.
         </li>
       </ul>
 
@@ -79,9 +77,9 @@ export default function Cgu() {
 
       <h2>6. Durée, renouvellement et résiliation</h2>
       <ul>
-        <li>Un abonnement mensuel démarre au paiement et dure un mois.</li>
+        <li>Un abonnement mensuel démarre au paiement et dure un mois ; l&apos;annuel dure douze mois.</li>
         <li>
-          S&apos;il est renouvelable, il se renouvelle pour un mois à chaque échéance, sauf résiliation. Avec Mobile Money, le
+          S&apos;il est renouvelable, il se renouvelle pour la même durée à chaque échéance, sauf résiliation. Avec Mobile Money, le
           renouvellement peut demander une nouvelle validation de ta part : sans paiement, l&apos;accès abonné s&apos;arrête à la
           fin de la période payée.
         </li>
