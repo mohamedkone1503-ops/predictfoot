@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { guard, json } from "@/lib/http";
+import { bad, guard, json } from "@/lib/http";
 import { currentAccount, isPaid } from "@/lib/account";
 import { dailyValue } from "@/lib/service";
 import { recordValueBets } from "@/lib/valueStore";
@@ -14,6 +14,7 @@ export async function GET() {
     const [data, acc] = await Promise.all([dailyValue(), currentAccount()]);
     // Save new bets for the public record even if the scheduled job is late.
     try { after(() => recordValueBets(data.bets).catch(() => 0)); } catch { /* outside a request */ }
+    if (acc === null) return bad("Connecte-toi pour accéder à PredictFoot.", 401);
     if (isPaid(acc)) return json({ ...data, locked: false, free: null });
     return json({
       ...data,

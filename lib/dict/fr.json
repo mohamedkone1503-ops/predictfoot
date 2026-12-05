@@ -826,5 +826,12 @@
  "pw_resetTitle": "Choisis ton nouveau mot de passe",
  "pw_resetText": "Tu es connecté. Choisis maintenant un nouveau mot de passe pour tes prochaines connexions.",
  "rel_freeDone": "Le match offert aujourd'hui ({m}) a commencé. Ton prochain pronostic sûr offert arrive demain. Abonne-toi pour voir tout le classement dès maintenant.",
- "rel_freeTomorrow": "Prochain offert demain"
+ "rel_freeTomorrow": "Prochain offert demain",
+ "wall_title": "Crée ton compte gratuit pour accéder à PredictFoot",
+ "wall_text": "Les matchs, les analyses et les pronostics sont réservés aux membres. L'inscription est gratuite et prend une minute.",
+ "wall_b1": "🎁 1 pronostic sûr offert chaque jour",
+ "wall_b2": "👀 Les matchs à surveiller et l'aperçu de chaque analyse",
+ "wall_b3": "📒 Ton carnet de paris et tes alertes",
+ "wall_signup": "Créer mon compte gratuit",
+ "wall_offers": "Voir les offres"
 }

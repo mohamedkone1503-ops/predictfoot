@@ -826,5 +826,12 @@
  "pw_resetTitle": "Choose your new password",
  "pw_resetText": "You're signed in. Now choose a new password for next time.",
  "rel_freeDone": "Today's free match ({m}) has kicked off. Your next free safe pick comes tomorrow. Subscribe to see the full ranking now.",
- "rel_freeTomorrow": "Next free pick tomorrow"
+ "rel_freeTomorrow": "Next free pick tomorrow",
+ "wall_title": "Create your free account to use PredictFoot",
+ "wall_text": "Matches, analyses and picks are for members. Signing up is free and takes a minute.",
+ "wall_b1": "🎁 1 free safe pick every day",
+ "wall_b2": "👀 Matches to watch and a preview of every analysis",
+ "wall_b3": "📒 Your bet log and alerts",
+ "wall_signup": "Create my free account",
+ "wall_offers": "See the plans"
 }

@@ -1,4 +1,4 @@
-import { guard, json } from "@/lib/http";
+import { bad, guard, json } from "@/lib/http";
 import { currentAccount, isPaid } from "@/lib/account";
 import { dailyReliability } from "@/lib/service";
 import { freePickOfDay } from "@/lib/freePick";
@@ -14,6 +14,8 @@ import { freePickOfDay } from "@/lib/freePick";
 export async function GET() {
   return guard(async () => {
     const [data, acc] = await Promise.all([dailyReliability(), currentAccount()]);
+    // Nothing for signed-out visitors (Mohamed 2026-12-05): an account is needed.
+    if (acc === null) return bad("Connecte-toi pour accéder à PredictFoot.", 401);
     if (isPaid(acc)) return json({ ...data, locked: false });
     const { free, done } = acc ? await freePickOfDay(data) : { free: null, done: null };
     return json({

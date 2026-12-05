@@ -145,7 +145,12 @@ function RealAuth({ mode: initial }: { mode: "login" | "signup" }) {
   const googleOk = useGoogle();
   const close = () => app.openModal(null);
   // A forgotten-password e-mail link must end on the new-password form, like the code does.
-  const redirect = (next?: string) => `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+  // Other links bring the visitor back to the page they were on (the app page they wanted).
+  const redirect = (next?: string) => {
+    const here = window.location.pathname === "/" ? "" : window.location.pathname + window.location.search;
+    const to = next ?? here;
+    return `${window.location.origin}/auth/callback${to ? `?next=${encodeURIComponent(to)}` : ""}`;
+  };
   const [resent, setResent] = useState(0);
   const mail = email.trim().toLowerCase();
   const fail = (m?: string) =>

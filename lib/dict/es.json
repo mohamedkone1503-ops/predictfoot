@@ -826,5 +826,12 @@
  "pw_resetTitle": "Elige tu nueva contraseña",
  "pw_resetText": "Has iniciado sesión. Elige ahora una contraseña nueva para la próxima vez.",
  "rel_freeDone": "El partido gratis de hoy ({m}) ya empezó. Tu próximo pronóstico seguro gratis llega mañana. Suscríbete para ver toda la clasificación ahora.",
- "rel_freeTomorrow": "Próximo gratis mañana"
+ "rel_freeTomorrow": "Próximo gratis mañana",
+ "wall_title": "Crea tu cuenta gratis para usar PredictFoot",
+ "wall_text": "Los partidos, análisis y pronósticos son para miembros. Registrarse es gratis y lleva un minuto.",
+ "wall_b1": "🎁 1 pronóstico seguro gratis cada día",
+ "wall_b2": "👀 Partidos a seguir y vista previa de cada análisis",
+ "wall_b3": "📒 Tu registro de apuestas y alertas",
+ "wall_signup": "Crear mi cuenta gratis",
+ "wall_offers": "Ver las ofertas"
 }

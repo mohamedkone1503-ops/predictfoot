@@ -1,4 +1,4 @@
-import { guard, json } from "@/lib/http";
+import { bad, guard, json } from "@/lib/http";
 import { currentAccount, isPaid } from "@/lib/account";
 import { dailyWatch } from "@/lib/service";
 
@@ -9,6 +9,7 @@ import { dailyWatch } from "@/lib/service";
 export async function GET() {
   return guard(async () => {
     const [data, acc] = await Promise.all([dailyWatch(), currentAccount()]);
+    if (acc === null) return bad("Connecte-toi pour accéder à PredictFoot.", 401);
     if (isPaid(acc)) return json({ ...data, locked: false });
     return json({
       ...data,
