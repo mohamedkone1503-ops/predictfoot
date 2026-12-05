@@ -271,3 +271,7 @@
 .lp-safe-ticket{border-color:rgba(56,189,248,.45);box-shadow:0 30px 80px -30px rgba(56,189,248,.45),0 0 0 1px rgba(56,189,248,.08) inset;transform:rotate(2deg)}
 .lp-safe-ticket .lp-ticket-rows .hl{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.1)}
 .lp-safe-ticket .lp-ticket-rows .hl b{color:var(--accent-2)}
+.lp-rg p a{color:var(--accent-2);white-space:nowrap}
+.lp-foot-legal{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;padding-top:18px;margin-top:18px;border-top:1px solid var(--line)}
+.lp-foot-legal a{color:var(--faint);font-size:13px;text-decoration:none}
+.lp-foot-legal a:hover{color:var(--fg)}

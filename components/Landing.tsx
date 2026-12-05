@@ -14,6 +14,7 @@ import { TeamField } from "./TeamField";
 import type { Competition, Team } from "@/lib/types";
 import LOGO_SPOTS from "@/public/landing/logos.json";
 import { InstallButtons } from "./InstallApp";
+import { LegalLinks } from "./Legal";
 
 const IMG = (n: string) => `/landing/${n}.webp`;
 
@@ -716,7 +717,7 @@ export function Landing() {
         <div className="lp-rg">
           <b>18+</b>
           <p>
-            Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé, France). Un pronostic n&apos;est jamais une certitude : ne mise que ce que tu peux te permettre de perdre.
+            PredictFoot ne prend aucun pari. Jouer comporte des risques : endettement, isolement, dépendance. Un pronostic n&apos;est jamais une certitude : ne mise que ce que tu peux te permettre de perdre. <Link href="/legal/jeu-responsable">Jeu responsable</Link>
           </p>
         </div>
         <div className="lp-foot-row">
@@ -733,6 +734,7 @@ export function Landing() {
           </nav>
           <small>© {new Date().getFullYear()} PredictFoot. Tous droits réservés.</small>
         </div>
+        <LegalLinks className="lp-foot-legal" />
       </footer>
     </div>
   );

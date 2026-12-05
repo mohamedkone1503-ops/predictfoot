@@ -756,5 +756,12 @@
  "rel_how5": "Doubts (15%): early season, few matches played, knockout tie, changing form, teams too close.",
  "rel_absent": "Absences (injuries, suspensions) are not included: our current data source doesn't provide them. Check the line-ups before the match.",
  "rel_warn": "A high index means the analysis is solid, not that the bet is won in advance. Play responsibly.",
- "rel_markets": "Today's ranking"
+ "rel_markets": "Today's ranking",
+ "ag_pre": "I am 18 or older and I accept the",
+ "ag_terms": "terms of use",
+ "ag_and": "and the",
+ "ag_privacy": "privacy policy",
+ "ag_post": ". PredictFoot does not take any bets.",
+ "ag_err": "Tick the box to confirm you are 18 and accept the terms.",
+ "ag_note": "By signing in, you confirm you are 18 and accept the"
 }

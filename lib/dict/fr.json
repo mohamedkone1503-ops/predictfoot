@@ -756,5 +756,12 @@
  "rel_how5": "Incertitudes (15 %) : début de saison, peu de matchs joués, match à élimination directe, forme qui change, équipes trop proches.",
  "rel_absent": "Les absences (blessés, suspendus) ne sont pas incluses : notre source de données actuelle ne les fournit pas. Vérifie les compositions avant le match.",
  "rel_warn": "Un indice élevé veut dire que l'analyse est solide, pas que le pari est gagné d'avance. Joue de façon responsable.",
- "rel_markets": "Classement du jour"
+ "rel_markets": "Classement du jour",
+ "ag_pre": "J'ai 18 ans ou plus et j'accepte les",
+ "ag_terms": "conditions d'utilisation",
+ "ag_and": "et la",
+ "ag_privacy": "politique de confidentialité",
+ "ag_post": ". PredictFoot ne prend aucun pari.",
+ "ag_err": "Coche la case pour confirmer que tu as 18 ans et que tu acceptes les conditions.",
+ "ag_note": "En te connectant, tu confirmes avoir 18 ans et accepter les"
 }

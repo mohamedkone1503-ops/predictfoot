@@ -782,3 +782,24 @@ a.btn{text-decoration:none}
   .rc-head{flex-wrap:wrap}
   .rc-head .vteams{flex:1 1 60%}
 }
+
+/* Legal pages (terms, privacy, legal notice, responsible gambling) */
+.legal .legal-nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 14px}
+.legal .legal-nav a{font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--muted);text-decoration:none}
+.legal .legal-nav a:hover{color:var(--fg);border-color:var(--accent-2)}
+.legal-warn{margin:0 0 14px;padding:12px 16px;border-radius:12px;border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.08);font-size:14px;line-height:1.5}
+.legal-body{line-height:1.65;font-size:15px}
+.legal-body h2{font-size:18px;margin:22px 0 8px}
+.legal-body h2:first-child{margin-top:0}
+.legal-body p,.legal-body li{color:var(--fg);opacity:.92}
+.legal-body ul{padding-left:20px;margin:6px 0}
+.legal-body li{margin:5px 0}
+.legal-body a{color:var(--accent-2)}
+.legal-todo{background:rgba(245,158,11,.18);color:#fbbf24;border:1px dashed rgba(245,158,11,.6);border-radius:6px;padding:0 5px;font-weight:600}
+.legal-foot{text-align:center;font-size:12px;margin:14px 0 30px}
+.side-legal{display:flex;flex-wrap:wrap;gap:4px 10px;padding:8px 4px 2px}
+.side-legal a{font-size:11px;color:var(--faint);text-decoration:none}
+.side-legal a:hover{color:var(--fg)}
+.agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:12.5px;line-height:1.45;color:var(--muted);cursor:pointer;text-align:left}
+.agree input{flex:none;width:18px;height:18px;margin-top:1px;accent-color:var(--accent)}
+.agree a{color:var(--accent-2)}
