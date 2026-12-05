@@ -298,7 +298,7 @@ const MORE: { kicker: string; title: string; text: string; bullets: string[]; im
 
 const FAQ: [string, string][] = [
   ["PredictFoot est-il gratuit ?", "Oui, tu peux créer un compte et découvrir les analyses gratuitement. Les offres payantes débloquent les probabilités détaillées, tous les marchés, les combinés et l'assistant IA."],
-  ["Comment fonctionnent les analyses IA ?", "Notre modèle statistique est calibré sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Elle croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
+  ["Comment fonctionnent les analyses IA ?", "Notre modèle statistique est calibré sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Il croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
   ["C'est quoi un value bet ?", "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. Quand une cote dépasse nettement la cote juste du modèle, PredictFoot la signale, te conseille une mise prudente et publie le bilan réel de tous ses value bets."],
   ["Est-ce que PredictFoot permet de parier ?", "Non. PredictFoot n'est pas un site de paris : on ne prend aucune mise. On t'aide à comprendre un match et à juger un pari, et le carnet t'aide à garder un budget."],
   ["Les données sont-elles fiables ?", "Les matchs, classements et statistiques viennent de fournisseurs de données football reconnus et sont mis à jour en continu. Notre précision est recalculée chaque semaine sur les vrais résultats, et affichée telle quelle en haut de cette page."],
@@ -307,6 +307,17 @@ const FAQ: [string, string][] = [
   ["Et le jeu responsable ?", "Un pronostic n'est jamais une certitude. Ne mise que ce que tu peux te permettre de perdre et fixe-toi une limite mensuelle dans le carnet de paris. Les paris sont interdits aux mineurs."],
 ];
 
+/**
+ * Promises that need paid data. They show up by themselves once the data is really loaded
+ * (extra competitions in /api/competitions/active, bookmaker odds in /api/value/status),
+ * and stay hidden until then, so the page never promises what the app can't show.
+ */
+const EXTRA_COMP_RE = /botola|saudi|major league soccer|\bmls\b/i;
+const FAQ_ODDS = "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. PredictFoot compare chaque jour les cotes de plusieurs bookmakers à son modèle, te conseille une mise prudente et publie le bilan réel de tous ses value bets.";
+const FAQ_COMPS_EXTRA = "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres.";
+const SPLIT_COMPS = "Ligue des champions et grands championnats européens : tout est au même endroit.";
+const SPLIT_COMPS_EXTRA = "Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.";
+
 export function Landing() {
   const app = useApp();
   const router = useRouter();
@@ -314,6 +325,7 @@ export function Landing() {
   const p = useStageProgress(stage);
   const [comps, setComps] = useState<Competition[] | null>(null);
   const [acc, setAcc] = useState<Accuracy | null>(null);
+  const [odds, setOdds] = useState(false);
   const logos = useOfficialLogos();
   const club = useClubs([...FLOAT_CRESTS, { id: "s-psg", name: "Paris Saint-Germain", q: "Paris Saint-Germain" }, { id: "s-om", name: "Olympique de Marseille", q: "Marseille" }]);
   const [allInsights, setAllInsights] = useState(false);
@@ -324,10 +336,13 @@ export function Landing() {
   useEffect(() => {
     fetch("/api/competitions/active").then((r) => r.json()).then((j) => setComps(j.competitions ?? []), () => setComps([]));
     fetch("/api/accuracy").then((r) => r.json()).then((j) => (typeof j?.matches === "number" ? setAcc(j) : null), () => null);
+    fetch("/api/value/status").then((r) => r.json()).then((j) => setOdds(j?.odds === true), () => null);
   }, []);
 
   const login = () => (app.user ? router.push("/app") : app.openModal({ kind: "auth", mode: "login" }));
   const marquee = comps && comps.length ? comps : null;
+  const extraComps = Boolean(comps?.some((c) => EXTRA_COMP_RE.test(c.name)));
+  const faq = FAQ.map(([q, a]): [string, string] => [q, odds && q.startsWith("C'est quoi un value bet") ? FAQ_ODDS : extraComps && q.startsWith("Quelles compétitions") ? FAQ_COMPS_EXTRA : a]);
   const replayed = acc && acc.replayed >= 100 ? fr(floorNice(acc.replayed)) : null;
 
   // Hero phone: rises, then its screen scrolls through a real analysis.
@@ -526,7 +541,7 @@ export function Landing() {
             Des analyses IA pour <em>anticiper chaque match.</em>
           </h2>
           <p className="lp-lead left" data-reveal>
-            Notre modèle est vérifié match après match : chaque match de la saison est rejoué un par un, avec seulement les données connues avant le coup d&apos;envoi, pour ajuster le modèle. Ligue des champions et grands championnats européens : tout est au même endroit.
+            Notre modèle est vérifié match après match : chaque match de la saison est rejoué un par un, avec seulement les données connues avant le coup d&apos;envoi, pour ajuster le modèle. {extraComps ? SPLIT_COMPS_EXTRA : SPLIT_COMPS}
           </p>
           <ReadyPill />
         </div>
@@ -698,7 +713,7 @@ export function Landing() {
           Questions <em>fréquentes</em>
         </h2>
         <div className="lp-faq-list">
-          {FAQ.map(([q, a], i) => (
+          {faq.map(([q, a], i) => (
             <div className={`lp-q ${open === i ? "open" : ""}`} key={q}>
               <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
                 <span className="lp-plus-ic" aria-hidden="true" />
