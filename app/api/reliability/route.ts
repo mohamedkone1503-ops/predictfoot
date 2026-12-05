@@ -15,6 +15,7 @@ export async function GET() {
       day: data.day,
       scanned: data.scanned,
       at: data.at,
+      live: data.live,
       locked: true,
       count: data.matches.length,
       matches: [],

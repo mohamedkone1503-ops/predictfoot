@@ -10,6 +10,7 @@ import { WatchList } from "./WatchList";
 import { ValueBadge, ValueTeaser, useValueBadges } from "./ValueBets";
 import { RelBadge, RelTeaserCard, useRelScores } from "./Reliability";
 import { compLabel, fmtDate, fmtTime } from "./format";
+import { keepFresh, notStarted } from "./fresh";
 import { LOCALE_TAG, pct } from "@/lib/i18n";
 import type { Competition, Fixture, Team } from "@/lib/types";
 
@@ -64,7 +65,11 @@ export function AnalyzeView() {
   }, [params]);
 
   useEffect(() => {
-    fetch("/api/fixtures/week").then((r) => r.json()).then((j) => setWeek(j.picks ?? []), () => setWeek([]));
+    let alive = true;
+    const stop = keepFresh(() =>
+      fetch("/api/fixtures/week", { cache: "no-store" }).then((r) => r.json()).then((j) => alive && setWeek(j.picks ?? []), () => alive && setWeek((w) => w ?? [])),
+    );
+    return () => { alive = false; stop(); };
   }, []);
   useEffect(() => {
     setUpcoming(null);
@@ -130,8 +135,10 @@ export function AnalyzeView() {
   const steps = ["st1", "st2", "st3", "st4", "st5"];
   const C = 2 * Math.PI * 42;
   const byId = Object.fromEntries((upcoming?.teams ?? []).map((x) => [x.id, x]));
-  const weekComps = week ? [...new Map(week.map((w) => [w.comp.id, w.comp])).values()] : [];
-  const shownWeek = (week ?? []).filter((w) => !weekComp || w.comp.id === weekComp);
+  // Matches of the week still to come (one may have kicked off since the download).
+  const comingWeek = week?.filter((w) => notStarted(w.fixture)) ?? null;
+  const weekComps = comingWeek ? [...new Map(comingWeek.map((w) => [w.comp.id, w.comp])).values()] : [];
+  const shownWeek = (comingWeek ?? []).filter((w) => !weekComp || w.comp.id === weekComp);
   // Group by Paris calendar day, in date order.
   const weekDays = Object.entries(
     shownWeek.reduce<Record<string, Pick[]>>((g, w) => {
@@ -148,10 +155,10 @@ export function AnalyzeView() {
         <p>{t("an_sub")}</p>
         <div className="sub">{t("an_ai")}</div>
       </header>
-      {week && week.length > 0 && (
+      {comingWeek && comingWeek.length > 0 && (
         <div className="ticker" aria-hidden="true">
           <div className="ticker-track">
-            {[...week.slice(0, 12), ...week.slice(0, 12)].map(({ fixture: f, home: H, away: W, pr: [h, d, a] }, i) => (
+            {[...comingWeek.slice(0, 12), ...comingWeek.slice(0, 12)].map(({ fixture: f, home: H, away: W, pr: [h, d, a] }, i) => (
               <button key={f.id + "-" + i} tabIndex={-1} className="tick" onClick={() => { setA(H); setB(W); }}>
                 <span className="live-dot" />
                 <Crest team={H} size={16} />{H.name}<span className="vsx">vs</span>{W.name}<Crest team={W} size={16} />
@@ -244,11 +251,12 @@ export function AnalyzeView() {
                   const H = byId[f.homeId];
                   const W = byId[f.awayId];
                   if (!H || !W) return null;
+                  const live = !notStarted(f);
                   return (
-                    <button key={f.id} className="fx" onClick={() => { setA(H); setB(W); }}>
+                    <button key={f.id} className={`fx${live ? " is-live" : ""}`} onClick={() => { setA(H); setB(W); }}>
                       <span className="d num">{fmtDate(locale, f.date)}<br />{fmtTime(locale, f.date)}</span>
                       <span className="h"><span className={H.id === A.id ? "me" : ""}>{H.name}</span><Crest team={H} size={22} /></span>
-                      <span className="x num">VS</span>
+                      <span className="x num">{live ? <span className="live-tag"><span className="live-dot" aria-hidden="true" />{t("wl_live")}</span> : "VS"}</span>
                       <span className="a"><Crest team={W} size={22} /><span className={W.id === A.id ? "me" : ""}>{W.name}</span></span>
                     </button>
                   );
@@ -264,7 +272,7 @@ export function AnalyzeView() {
           <ValueTeaser />
           <WatchList onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           <DayCombos onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
-          {week && week.length ? (
+          {comingWeek && comingWeek.length ? (
           <section className="card" style={{ marginTop: 14 }}>
             <h2 className="sec-title">🗓️ {t("weekPicks")}<small>{t("weekCount", { n: shownWeek.length })}</small></h2>
             <div className="chipsel week-filter">

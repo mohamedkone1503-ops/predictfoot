@@ -21,6 +21,7 @@ import { confOf, findValues, MAIN_MARKETS, modelChances, scorerValues, type Main
 import { matchProps } from "./props";
 import { reliabilityOf, type Reliability } from "./reliability";
 import { unstable_cache } from "next/cache";
+import { LIVE_MS, phaseOf } from "./phase";
 import type { Competition, Fixture, Team } from "./types";
 
 export async function predictFor(team1Id: string, team2Id: string): Promise<Prediction | null> {
@@ -34,7 +35,8 @@ export async function loadMatch(team1Id: string, team2Id: string): Promise<{ P: 
   if (!t1 || !t2 || t1.id === t2.id) return null;
   const [f1, f2] = await Promise.all([p.getTeamFixtures(t1.id), p.getTeamFixtures(t2.id)]);
   const meet = (f: Fixture) => (f.homeId === t1.id && f.awayId === t2.id) || (f.homeId === t2.id && f.awayId === t1.id);
-  const upcoming = f1.filter((f) => meet(f) && !isPlayed(f)).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+  // Next meeting still to come or in progress (a past one without its score is not "next").
+  const upcoming = f1.filter((f) => meet(f) && phaseOf(f) !== "over").sort((a, b) => (a.date < b.date ? -1 : 1))[0];
   const last = f1.filter((f) => meet(f) && isPlayed(f)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const fixture = upcoming ?? last ?? null;
   // Home team follows the fixture; on neutral ground the first pick is listed first.
@@ -211,21 +213,58 @@ export interface WatchOut {
   comp: Competition;
   pr: [number, number, number];
   tags: WatchTag[];
+  /** Kicked off and not over yet: shown as "in progress", no longer a pre-match bet. */
+  live?: boolean;
+}
+
+export interface DailyWatch {
+  day: string | null;
+  matches: WatchOut[];
+  scanned: number;
+  odds: boolean;
 }
 
 const parisDayOf = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
 
 /**
  * Matches to watch: the matches of the day (Paris time) that our statistics flag, in the
- * main competitions. Computed once per day and shared by every visitor (no AI involved).
- * When today has fewer than 3 matches, the next day that has some, within 3 days.
+ * main competitions. The heavy part is computed every 2 hours and shared by every visitor
+ * (no AI involved); what is shown is then decided on each request: finished matches are
+ * dropped, matches in progress are marked live (top of the list, no bookmaker gap), and
+ * once today has no match left to come, the next day takes over.
  */
-export function dailyWatch(now = Date.now()): Promise<{ day: string | null; matches: WatchOut[]; scanned: number; odds: boolean }> {
-  const today = parisDayOf(now);
-  return unstable_cache(() => computeWatch(now), ["daily-watch-v2", today], { revalidate: 6 * 3600 })();
+export async function dailyWatch(now = Date.now()): Promise<DailyWatch> {
+  const slot = Math.floor(now / (2 * 3600e3));
+  const pool = await unstable_cache(() => computeWatch(now), ["daily-watch-v3", String(slot)], { revalidate: 2 * 3600 })();
+  return watchAt(pool, now);
 }
 
-async function computeWatch(now: number) {
+type WatchPool = { odds: boolean; days: { day: string; scanned: number; matches: WatchOut[] }[] };
+
+/** What the watch list shows at `now`, from the shared pool. */
+export function watchAt(pool: WatchPool, now: number): DailyWatch {
+  const live: WatchOut[] = [];
+  let pick: { day: string; scanned: number; matches: WatchOut[] } | null = null;
+  for (const d of pool.days) {
+    const upcoming: WatchOut[] = [];
+    for (const m of d.matches) {
+      const ph = phaseOf(m.fixture, now);
+      if (ph === "live") live.push({ ...m, live: true, tags: m.tags.filter((t) => t.kind !== "value") });
+      else if (ph === "upcoming") upcoming.push(m);
+    }
+    if (!pick && upcoming.length) pick = { ...d, matches: upcoming };
+  }
+  if (!pick && !live.length) return { day: null, matches: [], scanned: 0, odds: false };
+  const sort = (a: WatchOut, b: WatchOut) => (a.fixture.date < b.fixture.date ? -1 : 1);
+  return {
+    day: pick?.day ?? parisDayOf(now),
+    scanned: pick?.scanned ?? live.length,
+    odds: pool.odds,
+    matches: [...live.sort(sort), ...(pick?.matches ?? []).sort(sort)],
+  };
+}
+
+async function computeWatch(now: number): Promise<WatchPool> {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(
@@ -236,7 +275,6 @@ async function computeWatch(now: number) {
       }),
     ),
   );
-  const today = parisDayOf(now);
   type Row = { fixture: Fixture; home: Team; away: Team; comp: Competition; fx: Fixture[] };
   const byDay = new Map<string, Row[]>();
   for (const [i, comp] of comps.entries()) {
@@ -244,51 +282,63 @@ async function computeWatch(now: number) {
     const [fx, teams] = loaded[i];
     const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
     for (const f of fx) {
-      const day = parisDayOf(Date.parse(f.date));
-      if (day < today || Date.parse(f.date) > now + 4 * 864e5) continue;
+      // Finished matches never enter; matches in progress do (they are shown as live).
+      if (phaseOf(f, now) === "over" || Date.parse(f.date) > now + 4 * 864e5) continue;
       const home = byId[f.homeId];
       const away = byId[f.awayId];
       if (!home || !away) continue;
+      const day = parisDayOf(Date.parse(f.date));
       const list = byDay.get(day) ?? [];
       list.push({ fixture: f, home, away, comp, fx });
       byDay.set(day, list);
     }
   }
-  const day = [...byDay.keys()].sort().find((d) => byDay.get(d)!.length >= 3) ?? null;
+  // Today (with whatever is left of it) and the next day with at least 3 matches, so the list
+  // can move on to tomorrow as soon as today's last match kicks off.
+  const today = parisDayOf(now);
+  const sorted = [...byDay.keys()].sort();
+  const keep = [...new Set([...sorted.filter((d) => d <= today), ...sorted.filter((d) => d > today && byDay.get(d)!.length >= 3).slice(0, 1)])];
+  if (!keep.length && sorted.length) keep.push(sorted[0]);
   // Nothing found while some competitions failed to load (rate limit): throw, so the empty
-  // answer is not cached for the whole day.
-  if (!day && loaded.some((x) => !x)) throw new Error("daily watch: competitions failed to load");
-  if (!day) return { day: null, matches: [], scanned: 0, odds: false };
-  const rows = byDay.get(day)!;
-  // Bookmaker odds, one competition at a time; any failure just leaves the value tag out.
-  const odds: Record<string, [number, number, number]> = {};
-  if (p.getDayOdds) {
-    const compIds = [...new Set(rows.map((r) => r.comp.id))];
-    const all = await Promise.all(compIds.map((id) => p.getDayOdds!(id, day).catch(() => ({}))));
-    for (const o of all) Object.assign(odds, o);
+  // answer is not cached.
+  if (!keep.length && loaded.some((x) => !x)) throw new Error("daily watch: competitions failed to load");
+
+  let anyOdds = false;
+  const days: WatchPool["days"] = [];
+  for (const day of keep) {
+    const rows = byDay.get(day)!;
+    // Bookmaker odds, one competition at a time; any failure just leaves the value tag out.
+    const odds: Record<string, [number, number, number]> = {};
+    if (p.getDayOdds) {
+      const compIds = [...new Set(rows.map((r) => r.comp.id))];
+      const all = await Promise.all(compIds.map((id) => p.getDayOdds!(id, day).catch(() => ({}))));
+      for (const o of all) Object.assign(odds, o);
+    }
+    if (Object.keys(odds).length) anyOdds = true;
+    const picked = pickWatch(
+      rows.map((r) => {
+        // Only the matches played before this one: the numbers never see its own result.
+        const past = r.fx.filter((f) => f.date < r.fixture.date);
+        const base = leagueBase(past);
+        const eh = strength(r.home, past, base);
+        const ea = strength(r.away, past, base);
+        return {
+          row: r,
+          id: r.fixture.id,
+          lh: base.mh * eh.att * ea.def,
+          la: base.ma * ea.att * eh.def,
+          home: recentRecord(r.home.id, past),
+          away: recentRecord(r.away.id, past),
+          odds: odds[r.fixture.id] ?? null,
+        };
+      }),
+    );
+    const matches: WatchOut[] = picked
+      .map((m) => ({ fixture: m.row.fixture, home: m.row.home, away: m.row.away, comp: m.row.comp, pr: quickMatrix(m.lh, m.la), tags: m.tags }))
+      .sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1));
+    days.push({ day, scanned: rows.length, matches });
   }
-  const picked = pickWatch(
-    rows.map((r) => {
-      // Only the matches played before this one: the numbers never see its own result.
-      const past = r.fx.filter((f) => f.date < r.fixture.date);
-      const base = leagueBase(past);
-      const eh = strength(r.home, past, base);
-      const ea = strength(r.away, past, base);
-      return {
-        row: r,
-        id: r.fixture.id,
-        lh: base.mh * eh.att * ea.def,
-        la: base.ma * ea.att * eh.def,
-        home: recentRecord(r.home.id, past),
-        away: recentRecord(r.away.id, past),
-        odds: odds[r.fixture.id] ?? null,
-      };
-    }),
-  );
-  const matches: WatchOut[] = picked
-    .map((m) => ({ fixture: m.row.fixture, home: m.row.home, away: m.row.away, comp: m.row.comp, pr: quickMatrix(m.lh, m.la), tags: m.tags }))
-    .sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1));
-  return { day, scanned: rows.length, odds: Object.keys(odds).length > 0, matches };
+  return { odds: anyOdds, days };
 }
 
 function quickMatrix(lh: number, la: number): [number, number, number] {
@@ -361,9 +411,11 @@ const sampleMode = () => process.env.VALUE_SAMPLE === "1" && process.env.VERCEL_
  * prices, compared with the model on 1X2, total goals, both teams score and anytime
  * scorers. Computed every 2 hours and shared by every visitor (no AI involved).
  */
-export function dailyValue(now = Date.now()): Promise<DailyValue> {
+export async function dailyValue(now = Date.now()): Promise<DailyValue> {
   const slot = Math.floor(now / (2 * 3600e3));
-  return unstable_cache(() => computeValue(now), ["daily-value-v3", String(slot)], { revalidate: 2 * 3600 })();
+  const data = await unstable_cache(() => computeValue(now), ["daily-value-v3", String(slot)], { revalidate: 2 * 3600 })();
+  // Computed up to 2 hours ago: a match that has kicked off since is no longer a pre-match bet.
+  return { ...data, bets: data.bets.filter((b) => phaseOf(b.fixture, now) === "upcoming") };
 }
 
 async function computeValue(now: number): Promise<DailyValue> {
@@ -474,12 +526,21 @@ export interface RelOut {
 export interface DailyReliability {
   /** The Paris day shown (today, or the next day with matches). */
   day: string | null;
-  /** Matches looked at that day, and how many had enough data for an index. */
+  /** Matches still to come that day, and how many had enough data for an index. */
   scanned: number;
   matches: RelOut[];
-  /** Index of every match of the next 7 days, by fixture id (badges on match lists). */
+  /** Matches in progress: out of the ranking (a pre-match bet is no longer possible). */
+  live: RelTeaserOut[];
+  /** Index of every match still to come in the next 7 days, by fixture id (badges on match lists). */
   scores: Record<string, number>;
   at: string;
+}
+
+export interface RelTeaserOut {
+  fixture: Fixture;
+  home: Team;
+  away: Team;
+  comp: Competition;
 }
 
 /** Knockout tie: a cup round with no league table behind it. */
@@ -494,17 +555,47 @@ export async function matchReliability(fixture: Fixture, home: Team, away: Team)
   return reliabilityOf({ home, away, fixture, compFixtures: fx, knockout: isKnockout(comp, fixture) });
 }
 
+type RelRow = { fixture: Fixture; home: Team; away: Team; comp: Competition; rel: Reliability | null };
+type RelPool = { rows: RelRow[]; scores: Record<string, number>; at: string };
+
 /**
  * The matches of the day ranked by how solid their analysis is, in the main competitions
  * (Paris time). When today has fewer than 3 matches left, the next day that has some.
- * Computed every 2 hours and shared by every visitor (no AI involved).
+ * The indexes are computed every 2 hours and shared by every visitor (no AI involved); the
+ * list itself is cut on each request: a match leaves the ranking at kick-off and is shown
+ * apart as "in progress" until it is over.
  */
-export function dailyReliability(now = Date.now()): Promise<DailyReliability> {
+export async function dailyReliability(now = Date.now()): Promise<DailyReliability> {
   const slot = Math.floor(now / (2 * 3600e3));
-  return unstable_cache(() => computeReliability(now), ["daily-reliability-v2", String(slot)], { revalidate: 2 * 3600 })();
+  const pool = await unstable_cache(() => computeReliability(now), ["daily-reliability-v3", String(slot)], { revalidate: 2 * 3600 })();
+  return reliabilityAt(pool, now);
 }
 
-async function computeReliability(now: number): Promise<DailyReliability> {
+/** What the ranking shows at `now`, from the shared pool. */
+export function reliabilityAt(pool: RelPool, now: number): DailyReliability {
+  const byDay = new Map<string, RelRow[]>();
+  const live: RelTeaserOut[] = [];
+  for (const r of pool.rows) {
+    const ph = phaseOf(r.fixture, now);
+    if (ph === "live") live.push({ fixture: r.fixture, home: r.home, away: r.away, comp: r.comp });
+    if (ph !== "upcoming") continue;
+    const day = parisDayOf(Date.parse(r.fixture.date));
+    const list = byDay.get(day) ?? [];
+    list.push(r);
+    byDay.set(day, list);
+  }
+  const days = [...byDay.keys()].sort();
+  const day = days.find((d) => byDay.get(d)!.length >= 3) ?? days[0] ?? null;
+  const rows = day ? byDay.get(day)! : [];
+  const matches = rows
+    .filter((r): r is RelOut => !!r.rel)
+    .sort((a, b) => b.rel.score - a.rel.score || (a.fixture.date < b.fixture.date ? -1 : 1));
+  const scores = { ...pool.scores };
+  for (const r of pool.rows) if (phaseOf(r.fixture, now) !== "upcoming") delete scores[r.fixture.id];
+  return { day, scanned: rows.length, matches, live: live.sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1)), scores, at: pool.at };
+}
+
+async function computeReliability(now: number): Promise<RelPool> {
   const p = provider();
   const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
   const loaded = await Promise.all(
@@ -515,7 +606,7 @@ async function computeReliability(now: number): Promise<DailyReliability> {
       }),
     ),
   );
-  const byDay = new Map<string, { fixture: Fixture; home: Team; away: Team; comp: Competition; rel: Reliability | null }[]>();
+  const rows: RelRow[] = [];
   const scores: Record<string, number> = {};
   for (const [i, comp] of comps.entries()) {
     if (!loaded[i]) continue;
@@ -523,24 +614,20 @@ async function computeReliability(now: number): Promise<DailyReliability> {
     const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
     for (const f of fx) {
       const t = Date.parse(f.date);
-      if (isPlayed(f) || t <= now || t > now + 7 * 864e5) continue;
+      // Matches in progress are kept (shown apart as live); finished ones never enter.
+      if (phaseOf(f, now) === "over" || t <= now - LIVE_MS || t > now + 7 * 864e5) continue;
       const home = byId[f.homeId];
       const away = byId[f.awayId];
       if (!home || !away) continue;
       const rel = reliabilityOf({ home, away, fixture: f, compFixtures: fx, knockout: isKnockout(comp, f) });
       if (rel) scores[f.id] = rel.score;
-      const day = parisDayOf(t);
-      const list = byDay.get(day) ?? [];
-      list.push({ fixture: f, home, away, comp, rel });
-      byDay.set(day, list);
+      rows.push({ fixture: f, home, away, comp, rel });
     }
   }
-  const days = [...byDay.keys()].sort();
-  const day = days.find((d) => byDay.get(d)!.length >= 3) ?? days[0] ?? null;
-  if (!day && loaded.some((x) => !x)) throw new Error("daily reliability: competitions failed to load");
-  const rows = day ? byDay.get(day)! : [];
-  const matches = rows
-    .filter((r): r is RelOut => !!r.rel)
-    .sort((a, b) => b.rel.score - a.rel.score || (a.fixture.date < b.fixture.date ? -1 : 1));
-  return { day, scanned: rows.length, matches, scores, at: new Date(now).toISOString() };
+  if (!rows.length && loaded.some((x) => !x)) throw new Error("daily reliability: competitions failed to load");
+  // Full rows for the first 3 days that still have matches to come (enough to move on to the
+  // next day when today runs out); the 7-day window only feeds the badges.
+  const upDays = [...new Set(rows.filter((r) => Date.parse(r.fixture.date) > now).map((r) => parisDayOf(Date.parse(r.fixture.date))))].sort().slice(0, 3);
+  const kept = rows.filter((r) => Date.parse(r.fixture.date) <= now || upDays.includes(parisDayOf(Date.parse(r.fixture.date))));
+  return { rows: kept, scores, at: new Date(now).toISOString() };
 }
