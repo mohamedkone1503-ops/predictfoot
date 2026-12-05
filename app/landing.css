@@ -271,3 +271,31 @@
 .lp-safe-ticket{border-color:rgba(56,189,248,.45);box-shadow:0 30px 80px -30px rgba(56,189,248,.45),0 0 0 1px rgba(56,189,248,.08) inset;transform:rotate(2deg)}
 .lp-safe-ticket .lp-ticket-rows .hl{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.1)}
 .lp-safe-ticket .lp-ticket-rows .hl b{color:var(--accent-2)}
+
+/* us vs them (Telegram groups / tipsters): mobile first, two columns of short lines */
+.lp-vs{padding-top:56px;padding-bottom:56px;background:radial-gradient(700px 380px at 80% 30%,rgba(59,130,246,.14),transparent 70%)}
+.lp-vs-in{max-width:980px;margin:0 auto;text-align:center}
+.lp-vs .lp-h2{font-size:clamp(30px,5.2vw,62px);margin-top:12px}
+.lp-vs-table{margin:30px auto 0;text-align:left;border:1px solid var(--line-2);border-radius:18px;overflow:hidden;background:rgba(14,23,48,.6)}
+.lp-vs-head,.lp-vs-row{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.lp-vs-head>span{padding:12px 14px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.lp-vs-topic-h{display:none!important}
+.lp-vs-them-h{color:var(--muted)}
+.lp-vs-us-h{color:var(--fg);background:linear-gradient(90deg,rgba(59,130,246,.28),rgba(56,189,248,.18))}
+.lp-vs-row{border-top:1px solid var(--line)}
+.lp-vs-topic{grid-column:1/-1;padding:9px 12px 0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-2)}
+.lp-vs-them,.lp-vs-us{display:flex;gap:7px;align-items:flex-start;padding:5px 12px 10px;font-size:13px;line-height:1.35}
+.lp-vs-them{color:var(--muted)}
+.lp-vs-us{color:var(--fg);background:rgba(59,130,246,.09);font-weight:600}
+.lp-vs-them i,.lp-vs-us i{flex:none;font-style:normal;font-weight:800;display:grid;place-items:center;width:18px;height:18px;border-radius:99px;font-size:11px;margin-top:1px}
+.lp-vs-them i{color:var(--loss);background:rgba(248,113,113,.14)}
+.lp-vs-us i{color:var(--accent-ink);background:var(--accent-2)}
+.lp-vs-note{color:#b7c4e3;font-size:14px;margin:18px auto 0;max-width:52ch;line-height:1.5}
+.lp-vs-cta{margin-top:18px}
+@media (min-width:760px){
+  .lp-vs-head,.lp-vs-row{grid-template-columns:170px 1fr 1fr}
+  .lp-vs-topic-h{display:block!important}
+  .lp-vs-topic{grid-column:auto;padding:16px 18px;font-size:12px;display:flex;align-items:center}
+  .lp-vs-them,.lp-vs-us{padding:16px 18px;font-size:15px;align-items:center}
+  .lp-vs-head>span{padding:14px 18px}
+}
