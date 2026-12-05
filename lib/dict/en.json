@@ -824,5 +824,7 @@
  "au_noAccount": "No account with this email. Create one.",
  "au_notConfirmed": "Your email address isn't confirmed yet. Open the email we sent, or send it again below.",
  "pw_resetTitle": "Choose your new password",
- "pw_resetText": "You're signed in. Now choose a new password for next time."
+ "pw_resetText": "You're signed in. Now choose a new password for next time.",
+ "rel_freeDone": "Today's free match ({m}) has kicked off. Your next free safe pick comes tomorrow. Subscribe to see the full ranking now.",
+ "rel_freeTomorrow": "Next free pick tomorrow"
 }

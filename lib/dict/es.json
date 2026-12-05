@@ -824,5 +824,7 @@
  "au_noAccount": "No hay ninguna cuenta con este correo. Crea una.",
  "au_notConfirmed": "Tu correo aún no está confirmado. Abre el correo recibido o reenvíalo abajo.",
  "pw_resetTitle": "Elige tu nueva contraseña",
- "pw_resetText": "Has iniciado sesión. Elige ahora una contraseña nueva para la próxima vez."
+ "pw_resetText": "Has iniciado sesión. Elige ahora una contraseña nueva para la próxima vez.",
+ "rel_freeDone": "El partido gratis de hoy ({m}) ya empezó. Tu próximo pronóstico seguro gratis llega mañana. Suscríbete para ver toda la clasificación ahora.",
+ "rel_freeTomorrow": "Próximo gratis mañana"
 }

@@ -824,5 +824,7 @@
  "au_noAccount": "Aucun compte avec cet e-mail. Crée un compte.",
  "au_notConfirmed": "Ton adresse e-mail n'est pas encore confirmée. Ouvre l'e-mail reçu, ou renvoie-le ci-dessous.",
  "pw_resetTitle": "Choisis ton nouveau mot de passe",
- "pw_resetText": "Tu es connecté. Choisis maintenant un nouveau mot de passe pour tes prochaines connexions."
+ "pw_resetText": "Tu es connecté. Choisis maintenant un nouveau mot de passe pour tes prochaines connexions.",
+ "rel_freeDone": "Le match offert aujourd'hui ({m}) a commencé. Ton prochain pronostic sûr offert arrive demain. Abonne-toi pour voir tout le classement dès maintenant.",
+ "rel_freeTomorrow": "Prochain offert demain"
 }
