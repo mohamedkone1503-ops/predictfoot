@@ -569,7 +569,7 @@ export function Landing() {
             </ul>
             <div className="lp-value-cta" data-reveal>
               <Link className="btn primary" href="/surs">🛡️ Voir les plus sûrs du jour</Link>
-              <span className="faint">Réservé aux abonnés</span>
+              <span className="faint">1 offert chaque jour avec un compte gratuit · classement complet pour les abonnés</span>
             </div>
           </div>
           <div className="lp-ticket lp-safe-ticket" data-reveal aria-label="Exemple d'indice de fiabilité">

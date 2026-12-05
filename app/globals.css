@@ -782,3 +782,6 @@ a.btn{text-decoration:none}
   .rc-head{flex-wrap:wrap}
   .rc-head .vteams{flex:1 1 60%}
 }
+
+/* Free safe pick of the day (free accounts) */
+.rfree-tag { margin: 0 0 8px; font-weight: 700; color: var(--accent-2); font-size: 14px; }

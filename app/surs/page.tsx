@@ -38,13 +38,22 @@ export default function SafestPage() {
         ) : !data ? (
           <p className="muted">{t("rel_none")}</p>
         ) : data.locked ? (
+          <>
+          {data.free && (
+            <div className="rfree">
+              <p className="rfree-tag">🎁 {t("rel_freeTitle")}</p>
+              <div className="vlist"><RelCard m={data.free} rank={1} /></div>
+              <p className="faint" style={{ fontSize: 12.5, margin: "8px 0 14px" }}>{t("rel_freeNext")}</p>
+            </div>
+          )}
           <div className="lock-wrap" style={{ minHeight: 320 }}>
             <div className="vlist blurred" inert>
-              {(data.teaser?.length ? data.teaser : []).slice(0, 4).map((m) => <RelLockedRow key={m.fixture.id} m={m} />)}
+              {(data.teaser?.length ? data.teaser : []).filter((m) => m.fixture.id !== data.free?.fixture.id).slice(0, 4).map((m) => <RelLockedRow key={m.fixture.id} m={m} />)}
               {!data.teaser?.length && <div className="vskel"><i /><i /></div>}
             </div>
             <RelLock n={data.count ?? 0} />
           </div>
+          </>
         ) : !data.matches.length ? (
           <div className="empty"><b>⏳</b><p>{t("rel_none")}</p></div>
         ) : (
