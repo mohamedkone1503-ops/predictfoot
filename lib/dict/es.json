@@ -814,5 +814,15 @@
  "pw_done": "Contraseña cambiada.",
  "pw_mismatch": "Las dos contraseñas no coinciden.",
  "pw_same": "Elige una contraseña distinta de la anterior.",
- "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto."
+ "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto.",
+ "au_linkOk": "Listo, has iniciado sesión.",
+ "au_linkErr": "Este enlace ya no funciona (ya usado, caducado o abierto en otro navegador). Inicia sesión o pide un código nuevo.",
+ "au_resend": "Reenviar el correo",
+ "au_changeMail": "Usar otro correo",
+ "au_resent": "Correo reenviado a {e}.",
+ "au_wait": "Demasiadas solicitudes de correo. Espera un minuto antes de reintentar.",
+ "au_noAccount": "No hay ninguna cuenta con este correo. Crea una.",
+ "au_notConfirmed": "Tu correo aún no está confirmado. Abre el correo recibido o reenvíalo abajo.",
+ "pw_resetTitle": "Elige tu nueva contraseña",
+ "pw_resetText": "Has iniciado sesión. Elige ahora una contraseña nueva para la próxima vez."
 }

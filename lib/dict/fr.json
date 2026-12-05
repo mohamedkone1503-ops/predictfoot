@@ -814,5 +814,15 @@
  "pw_done": "Mot de passe changé.",
  "pw_mismatch": "Les deux mots de passe ne sont pas identiques.",
  "pw_same": "Choisis un mot de passe différent de l'ancien.",
- "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute."
+ "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute.",
+ "au_linkOk": "C'est bon, tu es connecté.",
+ "au_linkErr": "Ce lien ne marche plus (déjà utilisé, expiré ou ouvert dans un autre navigateur). Connecte-toi, ou demande un nouveau code.",
+ "au_resend": "Renvoyer l'e-mail",
+ "au_changeMail": "Changer d'adresse e-mail",
+ "au_resent": "E-mail renvoyé à {e}.",
+ "au_wait": "Trop de demandes d'e-mail. Attends une minute avant de réessayer.",
+ "au_noAccount": "Aucun compte avec cet e-mail. Crée un compte.",
+ "au_notConfirmed": "Ton adresse e-mail n'est pas encore confirmée. Ouvre l'e-mail reçu, ou renvoie-le ci-dessous.",
+ "pw_resetTitle": "Choisis ton nouveau mot de passe",
+ "pw_resetText": "Tu es connecté. Choisis maintenant un nouveau mot de passe pour tes prochaines connexions."
 }

@@ -508,7 +508,7 @@ export function Landing() {
             Un modèle statistique calibré sur des milliers de matchs réels, expliqué par l'IA, pour te donner des analyses claires : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
           </p>
           <div className="lp-search lp-intro">
-            <TeamField floating id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
+            <TeamField floating id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, Arsenal…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
           </div>
           <p className="lp-proof lp-intro">
             {acc && acc.safe.pct != null && acc.matches > 0 ? (

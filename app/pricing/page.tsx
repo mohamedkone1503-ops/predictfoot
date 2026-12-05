@@ -3,7 +3,7 @@ import { useApp } from "@/components/App";
 import { PlanCards } from "@/components/Modals";
 
 export default function Pricing() {
-  const { t, plan } = useApp();
+  const { t, plan, accounts } = useApp();
   return (
     <div className="col wide">
       <header className="page-head">
@@ -12,7 +12,7 @@ export default function Pricing() {
         {plan !== "free" && <div className="sub">✅ {t("current")} : {t(plan)}</div>}
       </header>
       <PlanCards />
-      <p className="faint" style={{ textAlign: "center", fontSize: 12, marginTop: 16 }}>{t("demoPay")} · {t("disclaimer")}</p>
+      <p className="faint" style={{ textAlign: "center", fontSize: 12, marginTop: 16 }}>{!accounts && `${t("demoPay")} · `}{t("disclaimer")}</p>
     </div>
   );
 }

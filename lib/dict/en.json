@@ -814,5 +814,15 @@
  "pw_done": "Password changed.",
  "pw_mismatch": "The two passwords don't match.",
  "pw_same": "Choose a password different from the old one.",
- "pw_fail": "Couldn't change the password. Try again in a minute."
+ "pw_fail": "Couldn't change the password. Try again in a minute.",
+ "au_linkOk": "Done, you're signed in.",
+ "au_linkErr": "This link no longer works (already used, expired or opened in another browser). Sign in, or ask for a new code.",
+ "au_resend": "Send the email again",
+ "au_changeMail": "Use another email address",
+ "au_resent": "Email sent again to {e}.",
+ "au_wait": "Too many email requests. Wait a minute before trying again.",
+ "au_noAccount": "No account with this email. Create one.",
+ "au_notConfirmed": "Your email address isn't confirmed yet. Open the email we sent, or send it again below.",
+ "pw_resetTitle": "Choose your new password",
+ "pw_resetText": "You're signed in. Now choose a new password for next time."
 }

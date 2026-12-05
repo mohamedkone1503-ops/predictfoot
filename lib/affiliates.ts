@@ -175,8 +175,11 @@ export async function recordPayment(input: { email: unknown; plan: unknown; amou
   const plan = input.plan === "annual" ? "annual" : input.plan === "monthly" ? "monthly" : null;
   if (!email || !plan) return "Indique l'e-mail du compte et l'offre.";
   const sb = adminClient();
-  const { data: p, error } = await sb.from("profiles").select("id,email,plan,plan_until,affiliate").ilike("email", email).maybeSingle();
+  // Exact address: ilike would read "_" and "%" in an address as wildcards and could pick another account.
+  const { data: p, error } = await sb.from("profiles").select("id,email,plan,plan_until,affiliate").eq("email", email).maybeSingle();
   if (error || !p) return `Aucun compte avec l'e-mail ${email}.`;
+  // A lifetime account must never be turned into a 1-month plan by mistake.
+  if (p.plan === "lifetime") return `Le compte ${email} a déjà un accès à vie : rien à activer.`;
   const s = await settings(true);
   const expected = plan === "annual" ? PRICES.annual : offerFor({ affiliate: Boolean(p.affiliate), promo: s.promo }).monthly.price;
   const typed = String(input.amount ?? "").replace(/\s/g, "");
