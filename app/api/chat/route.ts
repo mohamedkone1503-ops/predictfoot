@@ -17,6 +17,7 @@ export async function POST(req: Request) {
   const history: ChatTurn[] = Array.isArray(body?.history)
     ? body.history
         .filter((m: ChatTurn) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())
+        .slice(-12) // only the last turns: a long history would multiply the AI cost of each message
         .map((m: ChatTurn) => ({ role: m.role, content: m.content.slice(0, 2000) }))
     : [];
   // Messages must alternate and start with the user.

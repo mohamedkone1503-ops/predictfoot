@@ -5,6 +5,8 @@ import { predictFor } from "@/lib/service";
 import { currentAccount, matchKey } from "@/lib/account";
 import { decoyAnalysis } from "@/lib/decoy";
 import { translate } from "@/lib/i18n";
+import { templateAnalysis } from "@/lib/narrative";
+import { allow, callerId } from "@/lib/scan/limits";
 
 export const maxDuration = 120;
 
@@ -20,9 +22,15 @@ export async function POST(req: Request) {
     const comp = P.fixture ? await provider().getCompetition(P.fixture.compId) : null;
     const acc = await currentAccount();
     if (acc === null) return bad("Connecte-toi pour lancer une analyse.", 401);
-    const analysis = await analysisFor(P, locale, compLabel(comp, locale));
     // Free part only (summary and first scenario) unless this match was unlocked today.
     const full = acc === undefined || acc.unlocked.includes(matchKey(P.home.id, P.away.id));
+    // Each AI preview costs money. A free preview uses the AI only for a real match still to
+    // come (a small, shared and cached set); any other pair of teams gets the built-in text,
+    // so nobody can run up the AI bill by asking for thousands of made-up matches.
+    if (!full && !allow(`analysis:${callerId(req, acc?.id)}`, 30, 10 * 60_000)) return bad("rate_limited", 429);
+    const useAI = full || Boolean(P.fixture && !P.finished);
+    const name = compLabel(comp, locale);
+    const analysis = useAI ? await analysisFor(P, locale, name) : templateAnalysis(P, locale, name);
     return json({ analysis: full ? analysis : decoyAnalysis(analysis, translate(locale, "fakeScen"), translate(locale, "fakeScenD")) });
   });
 }

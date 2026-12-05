@@ -6,6 +6,8 @@ import { adminClient, userClient } from "./supabase/server";
 export interface Account {
   id: string;
   email: string;
+  /** The email address was confirmed (link, code or Google). */
+  emailConfirmed?: boolean;
   name: string;
   /** The plan in force: a monthly or annual plan past its end date counts as free. */
   plan: PlanId;
@@ -33,6 +35,7 @@ export async function currentAccount(): Promise<Account | null | undefined> {
   return {
     id: u.id,
     email: u.email ?? p?.email ?? "",
+    emailConfirmed: Boolean(u.email_confirmed_at),
     name: p?.name ?? (u.email ?? "").split("@")[0],
     plan: p?.plan && planActive(p.plan as PlanId, p.plan_until) ? (p.plan as PlanId) : "free",
     planUntil: p?.plan_until ?? null,
