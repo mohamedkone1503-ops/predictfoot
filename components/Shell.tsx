@@ -79,6 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
     ["/carnet", "book", t("nav_betlog")],
     ["/competitions", "cup", t("competitions")],
     ["/surs", "shield", t("nav_safe")],
+    ["/bilan", "check", t("nav_s90")],
     ["/value", "gem", t("nav_value")],
     ["/history", "hist", t("history")],
     ["/pricing", "card", t("pricing")],
