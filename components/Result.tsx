@@ -1,13 +1,14 @@
 "use client";
 import { CountUp } from "./CountUp";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { UnlockSheet } from "./Unlock";
+import { probabilityCount } from "@/lib/markets";
 import { MatchValue } from "./ValueBets";
 import { MatchReliability, useRelData } from "./Reliability";
 import type { Reliability } from "@/lib/reliability";
 import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
 import { Icon } from "./icons";
-import { ModalFrame } from "./Modals";
 import { ChatSheet } from "./ChatSheet";
 import { MoreMarkets } from "./Markets";
 import { Combos } from "./Combos";
@@ -56,17 +57,28 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
   const { t, locale } = app;
   const [global, setGlobal] = useState(true);
   const [fomo, setFomo] = useState(false);
-  const [hits, setHits] = useState<{ period: "yesterday" | "week"; hits: number; total: number } | null>(null);
+  // Free accounts: the subscription window opens by itself once the blurred part comes into
+  // view (once per match and per visit), and again from the lock button.
+  const lockRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (fomo && !hits) fetch("/api/track").then((r) => (r.ok ? r.json() : null)).then((j) => j && setHits(j), () => {});
-  }, [fomo, hits]);
+    if (full || !lockRef.current || typeof IntersectionObserver === "undefined") return;
+    const key = `pf_ul_${P.home.id}_${P.away.id}`;
+    try { if (sessionStorage.getItem(key)) return; } catch { /* ignore */ }
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      try { sessionStorage.setItem(key, "1"); } catch { /* ignore */ }
+      setTimeout(() => setFomo(true), 600);
+    }, { threshold: 0.15 });
+    io.observe(lockRef.current);
+    return () => io.disconnect();
+  }, [full, P.home.id, P.away.id]);
   const [chat, setChat] = useState(false);
   const H = P.home;
   const A = P.away;
   const fh = global ? P.form.h : P.form.hL;
   const fa = global ? P.form.a : P.form.aL;
   const fw = (f: Form) => (f.pts >= 11 ? "🔥 " + t("greatForm") : f.pts >= 7 ? "👍 " + t("decentForm") : "⚠️ " + t("poorForm"));
-  const confW = { veryHigh: 92, high: 76, moderate: 56, low: 34 }[P.conf];
   const top = Math.max(P.pH, P.pD, P.pA);
   const dec = (n: number) => (locale === "en" ? String(n) : String(n).replace(".", ","));
   const d = P.fixture ? new Date(P.fixture.date) : null;
@@ -100,6 +112,24 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
     } catch {
       done();
     }
+  };
+
+  // Main scenario and confidence: real for subscribers, placeholders under the blur for others.
+  const mainCards = (P: Prediction, N: Analysis) => {
+    const w = { veryHigh: 92, high: 76, moderate: 56, low: 34 }[P.conf];
+    return (
+      <>
+        <section className="card">
+          <h2 className="sec-title">📌 {t("scenario1")}{aiBadge}</h2>
+          <div className="subcard prose">{N.scenario.map((p, i) => <p key={i} style={{ margin: 0 }}>{p}</p>)}</div>
+        </section>
+        <section className="card">
+          <h2 className="sec-title">🎯 {t("confidence")}</h2>
+          <div className="conf"><div className="bar"><i style={{ width: `${w}%` }} /></div><b>{t(P.conf)}</b></div>
+          <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>{t("confNote")}</p>
+        </section>
+      </>
+    );
   };
 
   // Rendered twice: with the real numbers for subscribers, with a decoy behind the blur.
@@ -288,7 +318,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
               <b className="num" style={{ fontFamily: "var(--font-display)", fontSize: 30 }}>{P.finished.hs} - {P.finished.as}</b>
               <Crest team={A} size={34} />
             </div>
-            <PostMatch P={P} />
+            {full && <PostMatch P={P} />}
           </section>
         )}
         <section className="card">
@@ -311,28 +341,32 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
           <div className="prose"><p>{N.summary}</p></div>
           <p className="faint" style={{ fontSize: 11.5, margin: 0 }}>{N.news ? t("sumNews") : t("sumStats")}</p>
         </section>
-        <section className="card">
-          <h2 className="sec-title">📌 {t("scenario1")}{aiBadge}</h2>
-          <div className="subcard prose">{N.scenario.map((p, i) => <p key={i} style={{ margin: 0 }}>{p}</p>)}</div>
-        </section>
-        <section className="card">
-          <h2 className="sec-title">🎯 {t("confidence")}</h2>
-          <div className="conf"><div className="bar"><i style={{ width: `${confW}%` }} /></div><b>{t(P.conf)}</b></div>
-          <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>{t("confNote")}</p>
-        </section>
         {full ? (
-          renderPremium(P, N)
+          <>
+            {mainCards(P, N)}
+            {renderPremium(P, N)}
+          </>
         ) : (
-          <div className="lock-wrap">
+          <div className="lock-wrap" ref={lockRef}>
             {/* Like Visifoot: the blur hides placeholder content, never the real analysis. */}
-            <div className="blurred" aria-hidden="true" inert>{renderPremium(decoyOf(P), decoyAnalysis(N, t("fakeScen"), t("fakeScenD")))}</div>
+            <div className="blurred" aria-hidden="true" inert>
+              {(() => {
+                const DP = decoyOf(P);
+                const DN = decoyAnalysis(N, t("fakeScen"), t("fakeScenD"));
+                return (
+                  <>
+                    {mainCards(DP, DN)}
+                    {renderPremium(DP, DN)}
+                  </>
+                );
+              })()}
+            </div>
             <div className="lock-over">
               <div className="lock-box">
                 <div style={{ color: "var(--accent-2)" }}>{Icon.lock()}</div>
-                <h3>{t("lockTitle", { p: 15 })}</h3>
-                <div className="bar" style={{ margin: "10px 0" }}><i style={{ width: "15%" }} /></div>
-                <p className="muted" style={{ fontSize: 13 }}>{t("lockText")}</p>
-                <button className="btn primary" onClick={() => setFomo(true)}>🔓 {t("lockBtn")}</button>
+                <h3>{t("ul_locked", { n: probabilityCount(P.scores.length) })}</h3>
+                <p className="muted" style={{ fontSize: 13 }}>{t("ul_lockedSub")}</p>
+                <button className="btn primary" onClick={() => setFomo(true)}>🔓 {t("ul_open")}</button>
               </div>
             </div>
           </div>
@@ -341,27 +375,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
       </div>
       <button className="btn primary chat-fab" onClick={() => setChat(true)}>{Icon.chat()}<span>{t("askAI")}</span></button>
       {chat && <ChatSheet P={P} onClose={() => setChat(false)} />}
-      {fomo && (
-        <ModalFrame onClose={() => setFomo(false)}>
-          {hits && hits.hits > 0 && (
-            <p style={{ textAlign: "center", margin: "0 0 8px" }}>
-              <span className="demo-badge">{t(hits.period === "yesterday" ? "u_hitsY" : "u_hitsW", { n: hits.hits, total: hits.total })}</span>
-            </p>
-          )}
-          <h2>{t("u_see")}</h2>
-          <ul className="unlock-list">
-            <li className="label">{t("u_whatUnlock")}</li>
-            {[["🎯", "u_score"], ["📊", "u_probs"], ["🔮", "u_scen"], ["⚽", "u_goals"], ["📝", "u_full"]].map(([i, k]) => <li key={k}>🔒 {i} {t(k)}</li>)}
-          </ul>
-          {P.fixture && Date.parse(P.fixture.date) > Date.now() && (() => {
-            const ms = Date.parse(P.fixture.date) - Date.now();
-            return (
-              <div className="countdown"><span style={{ fontSize: 22 }}>⏱️</span><div>{H.name} vs {A.name} — {t("u_starts")}<b className="num">{Math.floor(ms / 864e5)}{locale === "fr" ? "j" : "d"} {Math.floor((ms % 864e5) / 36e5)}h</b></div></div>
-            );
-          })()}
-          <button className="btn primary block" onClick={() => { setFomo(false); app.openModal({ kind: "plans" }); }}>{t("lockBtn")}</button>
-        </ModalFrame>
-      )}
+      {fomo && <UnlockSheet P={P} onClose={() => setFomo(false)} />}
     </>
   );
 }

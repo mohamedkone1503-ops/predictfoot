@@ -277,7 +277,8 @@ export interface WatchOut {
   home: Team;
   away: Team;
   comp: Competition;
-  pr: [number, number, number];
+  /** 1N2 chances; null for accounts without a subscription (hidden, Mohamed 2026-12-05). */
+  pr: [number, number, number] | null;
   tags: WatchTag[];
   /** Kicked off and not over yet: shown as "in progress", no longer a pre-match bet. */
   live?: boolean;

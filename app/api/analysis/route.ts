@@ -28,7 +28,9 @@ export async function POST(req: Request) {
     // come (a small, shared and cached set); any other pair of teams gets the built-in text,
     // so nobody can run up the AI bill by asking for thousands of made-up matches.
     if (!full && !allow(`analysis:${callerId(req, acc?.id)}`, 30, 10 * 60_000)) return bad("rate_limited", 429);
-    const useAI = full || Boolean(P.fixture && !P.finished);
+    // Free accounts only read the summary: a few AI previews a day each, then the built-in text.
+    const freeAI = !full && Boolean(P.fixture && !P.finished) && allow(`freeai:${acc?.id ?? callerId(req)}`, 15, 24 * 3600e3);
+    const useAI = full || freeAI;
     const name = compLabel(comp, locale);
     const analysis = useAI ? await analysisFor(P, locale, name) : templateAnalysis(P, locale, name);
     return json({ analysis: full ? analysis : decoyAnalysis(analysis, translate(locale, "fakeScen"), translate(locale, "fakeScenD")) });

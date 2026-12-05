@@ -11,6 +11,7 @@ export function decoyOf(P: Prediction): Prediction {
     ...scoreMatrix(lh, la),
     lh,
     la,
+    conf: "moderate",
     cmp: { att: 0.64, def: 0.41, form: 0.58, h2h: 0.5, overall: 0.61 },
     h2h: [],
     why: { ...P.why, h: { ...P.why.h, att: 1.2, def: 0.9, form: 1 }, a: { ...P.why.a, att: 0.9, def: 1.1, form: 1 } },
@@ -18,5 +19,6 @@ export function decoyOf(P: Prediction): Prediction {
 }
 
 export function decoyAnalysis(N: Analysis, title: string, detail: string): Analysis {
-  return { ...N, alternatives: [1, 2, 3].map(() => ({ title, detail })), combos: undefined };
+  // The main scenario is for subscribers too: only the summary stays readable.
+  return { ...N, scenario: [detail, detail], alternatives: [1, 2, 3].map(() => ({ title, detail })), combos: undefined };
 }

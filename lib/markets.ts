@@ -147,3 +147,18 @@ export function markets(lh: number, la: number): Markets {
     },
   };
 }
+
+/**
+ * How many probabilities the full analysis of a match shows on screen (1N2, goals, exact scores and every
+ * market above). A real count of what is computed, used on the subscription window.
+ */
+export function probabilityCount(topScores: number, lh = 1.4, la = 1.1): number {
+  const m = markets(lh, la);
+  const main = 3 + 1 + 3 + 1 + topScores; // 1N2, both score, over 1.5/2.5/3.5, under 2.5, exact scores
+  return (
+    main +
+    3 + 2 + m.exactGoals.length + 2 + 4 +
+    m.euroHandicap.length * 3 + m.asianHandicap.length +
+    3 + m.halfTimeScores.length + Math.min(5, m.htft.length) + 4 + 3
+  );
+}

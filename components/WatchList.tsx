@@ -78,7 +78,7 @@ export function WatchList({ onPick }: { onPick: (homeId: string, awayId: string)
                 </div>
                 <div className="meta num">
                   <span><CompBadge comp={m.comp} size={14} /> {compLabel(locale, m.comp)} · {started ? `${t("wl_live")} · ${fmtTime(locale, m.fixture.date)}` : fmtTime(locale, m.fixture.date)}</span>
-                  <span>1 {pct(m.pr[0])}% · N {pct(m.pr[1])}% · 2 {pct(m.pr[2])}%</span>
+                  <span>{m.pr ? `1 ${pct(m.pr[0])}% · N ${pct(m.pr[1])}% · 2 ${pct(m.pr[2])}%` : `🔒 ${t("pr_locked")}`}</span>
                 </div>
               </button>
             );

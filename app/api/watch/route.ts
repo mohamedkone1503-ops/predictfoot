@@ -16,6 +16,7 @@ export async function GET() {
       locked: true,
       matches: data.matches.map((m) => ({
         ...m,
+        pr: null,
         tags: m.tags.map((t) => (t.kind === "value" ? { kind: "value", value: 0 } : t)),
       })),
     });
