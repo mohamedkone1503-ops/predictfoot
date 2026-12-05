@@ -692,6 +692,7 @@
  "pn_valTitle": "💎 Grosse value repérée",
  "pn_valBody": "Une très bonne cote vient d'apparaître sur {h} – {a}. Regarde vite !",
  "nav_safe": "Les plus sûrs",
+ "nav_back": "Retour",
  "rel_title": "Les plus sûrs du jour",
  "rel_sub": "Les matchs du jour classés selon la solidité de leur analyse, avec les marchés où les chiffres tiennent vraiment.",
  "rel_what": "Au lieu de parcourir des dizaines de matchs, PredictFoot note chacun de 0 à 100 selon la quantité de données, la régularité des équipes, l'accord entre les statistiques, la netteté des probabilités et les incertitudes repérées. Plus l'indice est haut, plus l'analyse repose sur du solide.",

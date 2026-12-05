@@ -692,6 +692,7 @@
  "pn_valTitle": "💎 Gran value detectado",
  "pn_valBody": "Acaba de aparecer una muy buena cuota en {h} – {a}. ¡Échale un vistazo!",
  "nav_safe": "Los más seguros",
+ "nav_back": "Volver",
  "rel_title": "Los partidos más seguros del día",
  "rel_sub": "Los partidos del día clasificados según la solidez de su análisis, con los mercados donde los números realmente se sostienen.",
  "rel_what": "En lugar de recorrer decenas de partidos, PredictFoot puntúa cada uno de 0 a 100 según la cantidad de datos, la regularidad de los equipos, la coherencia entre las estadísticas, la claridad de las probabilidades y las incertidumbres detectadas. Cuanto más alto el índice, más sólido el análisis.",

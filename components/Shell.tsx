@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useApp } from "./App";
 import { Icon, Logo } from "./icons";
 import { Modals } from "./Modals";
 import { AssistantSheet } from "./AssistantSheet";
 import { InstallSideButton } from "./InstallApp";
+import { BackButton } from "./BackNav";
 import { PLANS } from "@/lib/plans";
 import type { Locale } from "@/lib/locale";
 
@@ -105,12 +106,15 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="topbar">
-        <Link href="/app" className="row" style={{ textDecoration: "none", color: "inherit" }}>
-          <Logo />
-          <b style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>
-            Predict<span style={{ color: "var(--accent-2)" }}>Foot</span>
-          </b>
-        </Link>
+        <div className="row" style={{ gap: 10 }}>
+          <Suspense fallback={null}><BackButton variant="top" label={t("nav_back")} /></Suspense>
+          <Link href="/app" className="row" style={{ textDecoration: "none", color: "inherit" }}>
+            <Logo />
+            <b style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>
+              Predict<span style={{ color: "var(--accent-2)" }}>Foot</span>
+            </b>
+          </Link>
+        </div>
         <button className="icon-btn" aria-label="Menu" onClick={() => setOpen(true)}>
           {Icon.menu()}
         </button>
@@ -197,7 +201,10 @@ export function Shell({ children }: { children: ReactNode }) {
             </label>
           </div>
         </aside>
-        <main className="main"><div key={path} className="page-in">{children}</div></main>
+        <main className="main">
+          <Suspense fallback={null}><BackButton variant="bar" label={t("nav_back")} /></Suspense>
+          <div key={path} className="page-in">{children}</div>
+        </main>
       </div>
       <button className="btn primary ai-fab" onClick={() => setAsk(true)} aria-label={t("as_fab")}>
         <span className="ai-orb sm">{Icon.spark({ size: 15 })}</span>

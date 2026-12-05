@@ -63,6 +63,14 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
   body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:41;background:#060b18}
   .main{padding-block:20px 56px}
 }
+/* Back arrow: in the phone top bar, and as a pill above the page on wider screens. */
+.icon-btn.back-btn{color:var(--accent-2);border-color:rgba(56,189,248,.35);background:rgba(59,130,246,.12)}
+.icon-btn.back-btn:active{transform:scale(.94)}
+.back-bar{max-width:900px;margin:0 auto 14px}
+.back-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:999px;border:1px solid rgba(56,189,248,.35);background:rgba(59,130,246,.12);color:var(--fg);font-weight:600;font-size:14px}
+.back-pill svg{color:var(--accent-2)}
+.back-pill:hover{background:rgba(59,130,246,.22)}
+@media (max-width:900px){.back-bar{display:none}}
 .icon-btn{background:none;border:1px solid var(--line);border-radius:10px;width:40px;height:40px;display:grid;place-items:center;color:var(--fg)}
 
 /* ---------- common ---------- */
