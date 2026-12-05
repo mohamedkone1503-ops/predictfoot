@@ -14,6 +14,7 @@ import { TeamField } from "./TeamField";
 import type { Competition, Team } from "@/lib/types";
 import LOGO_SPOTS from "@/public/landing/logos.json";
 import { InstallButtons } from "./InstallApp";
+import { LegalLinks } from "./Legal";
 
 const IMG = (n: string) => `/landing/${n}.webp`;
 
@@ -224,6 +225,117 @@ const fr = (n: number, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigi
 /** Rounds down for "plus de N" claims (1 274 -> 1 000, 23 480 -> 23 000). */
 const floorNice = (n: number) => (n >= 10000 ? Math.floor(n / 1000) * 1000 : n >= 1000 ? Math.floor(n / 500) * 500 : Math.floor(n / 100) * 100);
 
+/** Featured quote (headline testimonial). The signature is a constant so it can be changed in one place. */
+const FEATURED_QUOTE = {
+  headline: ["Ce n'est pas juste un site de pronostics.", "C'est un outil pour mieux réfléchir avant de parier."],
+  body: "C'est ce qui m'a intéressé chez PredictFoot. Je peux consulter les analyses, comprendre les statistiques et avoir une meilleure vision des rencontres avant de prendre mes décisions.",
+  name: "Mohamed",
+  role: "Utilisateur PredictFoot",
+};
+
+function FeaturedQuote() {
+  const q = FEATURED_QUOTE;
+  return (
+    <section className="lp-quote" aria-label="Témoignage">
+      <figure className="lp-quote-card" data-reveal>
+        <span className="lp-quote-mark" aria-hidden="true">“</span>
+        <blockquote>
+          <p className="lp-quote-big">
+            {q.headline[0]} <em>{q.headline[1]}</em>
+          </p>
+          <p className="lp-quote-body">{q.body}</p>
+        </blockquote>
+        <figcaption>
+          <span className="lp-quote-av" aria-hidden="true">{q.name.charAt(0)}</span>
+          <span className="lp-quote-who">
+            <b>{q.name}</b>
+            <small>{q.role}</small>
+          </span>
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
+/** Real user reviews (sent by Mohamed). To add one, append an entry and place <Review category="…" /> where it fits on the page. */
+const REVIEWS: { stars: number; category: string; title: string; text: string; name: string }[] = [
+  {
+    stars: 5,
+    category: "Analyse",
+    title: "Je ne joue plus comme avant !",
+    text: "Avant, je prenais mes décisions un peu au hasard. Maintenant, je prends le temps de regarder les analyses et les statistiques avant de faire mes tickets. PredictFoot m'aide vraiment à mieux préparer mes paris.",
+    name: "Christian",
+  },
+  {
+    stars: 5,
+    category: "Gain de temps",
+    title: "Tout est regroupé au même endroit",
+    text: "Je passais beaucoup de temps à chercher les statistiques sur plusieurs sites. Avec PredictFoot, j'ai les informations essentielles au même endroit. C'est beaucoup plus pratique.",
+    name: "Ibrahim",
+  },
+  {
+    stars: 5,
+    category: "Expérience",
+    title: "Une autre manière d'aborder les matchs",
+    text: "Ce que j'aime, c'est de pouvoir consulter les analyses avant de prendre une décision. On ne peut jamais prévoir le football à 100 %, mais avoir des données pour réfléchir, ça change beaucoup de choses.",
+    name: "Kevin Kouamé",
+  },
+  {
+    stars: 5,
+    category: "Statistiques",
+    title: "Enfin des analyses faciles à comprendre",
+    text: "Je ne suis pas un expert en statistiques. Pourtant, j'arrive facilement à comprendre les informations proposées. L'interface est simple et je retrouve rapidement ce que je cherche.",
+    name: "Jean-Philippe",
+  },
+  {
+    stars: 5,
+    category: "Discipline",
+    title: "J'apprends à être plus sélectif",
+    text: "Avant, je voulais absolument jouer plusieurs matchs chaque jour. Maintenant, je prends davantage le temps de comparer et je préfère parfois ne pas miser quand les informations ne sont pas convaincantes.",
+    name: "Céline",
+  },
+  {
+    stars: 5,
+    category: "Simplicité",
+    title: "Un outil intéressant pour les passionnés",
+    text: "Je suis beaucoup de championnats et je cherchais un moyen de mieux organiser mes analyses. PredictFoot me permet de gagner du temps et de consulter les informations plus facilement.",
+    name: "Serge N'Guessan",
+  },
+];
+
+/** French typography: no line break before % ! ? : ; */
+const nb = (t: string) => t.replace(/ ([%!?:;])/g, "\u00a0$1");
+
+/** One review card, placed next to the landing section that matches its theme (looked up by category). */
+function Review({ category, side = "c" }: { category: string; side?: "l" | "r" | "c" }) {
+  const r = REVIEWS.find((x) => x.category === category);
+  if (!r) return null;
+  return (
+    <section className={`lp-rev-solo ${side}`} aria-label={`Avis de ${r.name}`}>
+      <figure className="lp-rev" data-reveal>
+        <div className="lp-rev-top">
+          <span className="lp-rev-stars" aria-label={`${r.stars} étoiles sur 5`}>
+            {"★".repeat(r.stars)}
+            <i>{"★".repeat(5 - r.stars)}</i>
+          </span>
+          <span className="lp-rev-cat">{r.category}</span>
+        </div>
+        <blockquote>
+          <b>« {nb(r.title)} »</b>
+          <p>« {nb(r.text)} »</p>
+        </blockquote>
+        <figcaption>
+          <span className="lp-rev-av" aria-hidden="true">{r.name.charAt(0)}</span>
+          <span className="lp-quote-who">
+            <b>{r.name}</b>
+            <small>Utilisateur PredictFoot</small>
+          </span>
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
 const INSIGHTS: { tag: string; icon: string; text: string }[] = [
   { tag: "Scénario IA", icon: "📌", text: "Le PSG devrait prendre l'initiative et installer son jeu dans la moitié adverse. Avec 2,3 buts attendus, la pression offensive sera constante." },
   { tag: "Probabilités 1N2", icon: "📈", text: "Victoire Paris 72 %, nul 17 %, victoire Marseille 11 %. Score le plus probable : 2-0." },
@@ -296,16 +408,37 @@ const MORE: { kicker: string; title: string; text: string; bullets: string[]; im
   },
 ];
 
+/** "Nous vs les autres": only what PredictFoot really does today (no odds comparison, no price claims). */
+const VERSUS: { topic: string; them: string; us: string }[] = [
+  { topic: "Les résultats", them: "Captures des gains, les pertes disparaissent.", us: "Réussite calculée sur tous les matchs, ratés compris." },
+  { topic: "Le pourquoi", them: "« Fais-moi confiance », sans explication.", us: "Probabilités et scénario expliqués par l'IA PredictFoot." },
+  { topic: "Le choix du jour", them: "Le même « 100 % sûr » chaque jour.", us: "Indice de fiabilité 0‑100 pour chaque match." },
+  { topic: "Ton combiné", them: "Grosse cote pour faire rêver.", us: "Vraie chance que tout passe + alternative plus sûre." },
+  { topic: "Ton coupon", them: "Ils te vendent le leur.", us: "Scanner IA : ton ticket vérifié, maillon faible repéré." },
+  { topic: "Le timing", them: "« Pronos » sur des matchs déjà commencés.", us: "Matchs commencés retirés automatiquement." },
+];
+
 const FAQ: [string, string][] = [
   ["PredictFoot est-il gratuit ?", "Oui, tu peux créer un compte et découvrir les analyses gratuitement. Les offres payantes débloquent les probabilités détaillées, tous les marchés, les combinés et l'assistant IA."],
-  ["Comment fonctionnent les analyses IA ?", "Notre IA a été entraînée sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Elle croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
-  ["C'est quoi un value bet ?", "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. PredictFoot compare chaque jour les cotes de plusieurs bookmakers à son modèle, te conseille une mise prudente et publie le bilan réel de tous ses value bets."],
+  ["Comment fonctionnent les analyses IA ?", "Notre modèle statistique est calibré sur des milliers de matchs réels : chaque match est rejoué avec uniquement les données connues avant le coup d'envoi, pour corriger et calibrer le modèle en continu. Il croise la forme, l'attaque, la défense et les confrontations, simule le match, puis rédige les scénarios et les explications à partir de ces chiffres, sans les inventer."],
+  ["C'est quoi un value bet ?", "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. Quand une cote dépasse nettement la cote juste du modèle, PredictFoot la signale, te conseille une mise prudente et publie le bilan réel de tous ses value bets."],
   ["Est-ce que PredictFoot permet de parier ?", "Non. PredictFoot n'est pas un site de paris : on ne prend aucune mise. On t'aide à comprendre un match et à juger un pari, et le carnet t'aide à garder un budget."],
   ["Les données sont-elles fiables ?", "Les matchs, classements et statistiques viennent de fournisseurs de données football reconnus et sont mis à jour en continu. Notre précision est recalculée chaque semaine sur les vrais résultats, et affichée telle quelle en haut de cette page."],
-  ["Quelles compétitions sont couvertes ?", "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres."],
+  ["Quelles compétitions sont couvertes ?", "Aujourd'hui : la Ligue des champions et les grands championnats européens (Premier League, Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal). D'autres compétitions arriveront ensuite."],
   ["Puis-je payer en FCFA ?", "Le carnet de paris fonctionne déjà en euros et en FCFA. Le paiement par Mobile Money arrive bientôt."],
   ["Et le jeu responsable ?", "Un pronostic n'est jamais une certitude. Ne mise que ce que tu peux te permettre de perdre et fixe-toi une limite mensuelle dans le carnet de paris. Les paris sont interdits aux mineurs."],
 ];
+
+/**
+ * Promises that need paid data. They show up by themselves once the data is really loaded
+ * (extra competitions in /api/competitions/active, bookmaker odds in /api/value/status),
+ * and stay hidden until then, so the page never promises what the app can't show.
+ */
+const EXTRA_COMP_RE = /botola|saudi|major league soccer|\bmls\b/i;
+const FAQ_ODDS = "Un pari dont la cote est plus haute que sa vraie chance de passer. Si notre modèle donne 50 % de chances à une équipe, la cote juste est 2,00 ; un bookmaker qui propose 2,40 paie trop, c'est +20 % de value. PredictFoot compare chaque jour les cotes de plusieurs bookmakers à son modèle, te conseille une mise prudente et publie le bilan réel de tous ses value bets.";
+const FAQ_COMPS_EXTRA = "Les grands championnats européens, les coupes d'Europe, les coupes nationales, mais aussi la Botola Pro, la Saudi Pro League, la MLS et bien d'autres.";
+const SPLIT_COMPS = "Ligue des champions et grands championnats européens : tout est au même endroit.";
+const SPLIT_COMPS_EXTRA = "Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.";
 
 export function Landing() {
   const app = useApp();
@@ -314,6 +447,7 @@ export function Landing() {
   const p = useStageProgress(stage);
   const [comps, setComps] = useState<Competition[] | null>(null);
   const [acc, setAcc] = useState<Accuracy | null>(null);
+  const [odds, setOdds] = useState(false);
   const logos = useOfficialLogos();
   const club = useClubs([...FLOAT_CRESTS, { id: "s-psg", name: "Paris Saint-Germain", q: "Paris Saint-Germain" }, { id: "s-om", name: "Olympique de Marseille", q: "Marseille" }]);
   const [allInsights, setAllInsights] = useState(false);
@@ -324,10 +458,13 @@ export function Landing() {
   useEffect(() => {
     fetch("/api/competitions/active").then((r) => r.json()).then((j) => setComps(j.competitions ?? []), () => setComps([]));
     fetch("/api/accuracy").then((r) => r.json()).then((j) => (typeof j?.matches === "number" ? setAcc(j) : null), () => null);
+    fetch("/api/value/status").then((r) => r.json()).then((j) => setOdds(j?.odds === true), () => null);
   }, []);
 
   const login = () => (app.user ? router.push("/app") : app.openModal({ kind: "auth", mode: "login" }));
   const marquee = comps && comps.length ? comps : null;
+  const extraComps = Boolean(comps?.some((c) => EXTRA_COMP_RE.test(c.name)));
+  const faq = FAQ.map(([q, a]): [string, string] => [q, odds && q.startsWith("C'est quoi un value bet") ? FAQ_ODDS : extraComps && q.startsWith("Quelles compétitions") ? FAQ_COMPS_EXTRA : a]);
   const replayed = acc && acc.replayed >= 100 ? fr(floorNice(acc.replayed)) : null;
 
   // Hero phone: rises, then its screen scrolls through a real analysis.
@@ -368,7 +505,7 @@ export function Landing() {
             Prédis chaque match avant le <em>coup d&apos;envoi.</em>
           </h1>
           <p className="lp-lead lp-intro">
-            Une IA entraînée et calibrée sur des milliers de matchs réels pour te donner les analyses les plus fiables possibles : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
+            Un modèle statistique calibré sur des milliers de matchs réels, expliqué par l'IA, pour te donner des analyses claires : probabilités, scénarios et statistiques avancées pour anticiper chaque résultat.
           </p>
           <div className="lp-search lp-intro">
             <TeamField floating id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
@@ -423,6 +560,41 @@ export function Landing() {
         </div>
       </section>
 
+      {/* 2b. Us vs them: why PredictFoot instead of a Telegram group */}
+      <section className="lp-vs" id="pourquoi">
+        <div className="lp-vs-in">
+          <span className="lp-kicker" data-reveal>PredictFoot vs groupes Telegram &amp; pronostiqueurs</span>
+          <h2 className="lp-h2" data-reveal>
+            Eux vendent un coupon. <em>Nous montrons les chiffres.</em>
+          </h2>
+          <div className="lp-vs-table" role="table" aria-label="Comparaison entre PredictFoot et les groupes de pronostics" data-reveal>
+            <div className="lp-vs-head" role="row">
+              <span role="columnheader" className="lp-vs-topic-h" />
+              <span role="columnheader" className="lp-vs-them-h">Groupes &amp; pronostiqueurs</span>
+              <span role="columnheader" className="lp-vs-us-h">
+                <Logo size={18} /> PredictFoot
+              </span>
+            </div>
+            {VERSUS.map((r) => (
+              <div className="lp-vs-row" role="row" key={r.topic}>
+                <span role="rowheader" className="lp-vs-topic">{r.topic}</span>
+                <span role="cell" className="lp-vs-them"><i aria-hidden="true">✕</i>{r.them}</span>
+                <span role="cell" className="lp-vs-us"><i aria-hidden="true">✓</i>{r.us}</span>
+              </div>
+            ))}
+          </div>
+          <p className="lp-vs-note" data-reveal>
+            Pas de « 100 % sûr » chez nous : des chances chiffrées, et les ratés comptent autant que les gains.
+          </p>
+          <div className="lp-vs-cta" data-reveal>
+            <Link className="btn primary" href="/app">Essayer gratuitement</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 2c. Featured testimonial, right after the comparison */}
+      <FeaturedQuote />
+
       {/* 3. Competitions + marquee */}
       <section className="lp-comps">
         <h2 className="lp-h2" data-reveal>
@@ -437,7 +609,7 @@ export function Landing() {
           )}
         </h2>
         <p className="lp-lead" data-reveal>
-          Une seule équipe, un seul process pour lancer une app pensée conversion et rentabilité.
+          Chaque match est rejoué avec les seules données connues avant le coup d&apos;envoi, pour vérifier le modèle sur de vrais résultats.
         </p>
         <div className="lp-marquee" aria-label="Compétitions couvertes">
           <div className="lp-track">
@@ -454,6 +626,8 @@ export function Landing() {
           </div>
         </div>
       </section>
+
+      <Review category="Gain de temps" side="l" />
 
       {/* 4. Big example score */}
       <section className="lp-score lp-stadium alt">
@@ -487,6 +661,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Analyse" side="r" />
+
       {/* 5. What the analysis gives you (card wall) */}
       <section className="lp-wall">
         <div className="lp-avatars" aria-hidden="true">
@@ -519,6 +695,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Statistiques" side="l" />
+
       {/* 6. Split: AI analyses + competitions phone */}
       <section className="lp-split">
         <div className="lp-split-txt">
@@ -526,7 +704,7 @@ export function Landing() {
             Des analyses IA pour <em>anticiper chaque match.</em>
           </h2>
           <p className="lp-lead left" data-reveal>
-            Notre IA a été entraînée et développée pour produire les meilleurs résultats possibles : chaque match de la saison est rejoué un par un, avec seulement les données connues avant le coup d&apos;envoi, pour ajuster le modèle. Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.
+            Notre modèle est vérifié match après match : chaque match de la saison est rejoué un par un, avec seulement les données connues avant le coup d&apos;envoi, pour ajuster le modèle. {extraComps ? SPLIT_COMPS_EXTRA : SPLIT_COMPS}
           </p>
           <ReadyPill />
         </div>
@@ -534,6 +712,8 @@ export function Landing() {
           <Phone shot="competitions" logos={logos} alt="Liste des compétitions dans PredictFoot" />
         </div>
       </section>
+
+      <Review category="Simplicité" side="r" />
 
       {/* 6a. Safest matches of the day (reliability index) */}
       <section className="lp-value lp-safe" id="plus-surs">
@@ -554,7 +734,7 @@ export function Landing() {
             </ul>
             <div className="lp-value-cta" data-reveal>
               <Link className="btn primary" href="/surs">🛡️ Voir les plus sûrs du jour</Link>
-              <span className="faint">Réservé aux abonnés</span>
+              <span className="faint">1 offert chaque jour avec un compte gratuit · classement complet pour les abonnés</span>
             </div>
           </div>
           <div className="lp-ticket lp-safe-ticket" data-reveal aria-label="Exemple d'indice de fiabilité">
@@ -621,6 +801,8 @@ export function Landing() {
         </div>
       </section>
 
+      <Review category="Discipline" side="l" />
+
       {/* 7. What PredictFoot does on top */}
       <section className="lp-plus">
         <div className="lp-plus-head">
@@ -656,10 +838,12 @@ export function Landing() {
         ))}
       </section>
 
+      <Review category="Expérience" side="r" />
+
       {/* 8. Data banner */}
       <section className="lp-data lp-stadium pitch">
         <span className="lp-chip" data-reveal>
-          {replayed ? `${replayed} matchs rejoués par notre IA` : "Forme · attaque · défense · face-à-face"}
+          {replayed ? `${replayed} matchs rejoués par notre modèle` : "Forme · attaque · défense · face-à-face"}
         </span>
         <h2 className="lp-h2" data-reveal>
           3 000 simulations <em>par compétition</em>
@@ -698,7 +882,7 @@ export function Landing() {
           Questions <em>fréquentes</em>
         </h2>
         <div className="lp-faq-list">
-          {FAQ.map(([q, a], i) => (
+          {faq.map(([q, a], i) => (
             <div className={`lp-q ${open === i ? "open" : ""}`} key={q}>
               <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
                 <span className="lp-plus-ic" aria-hidden="true" />
@@ -716,7 +900,7 @@ export function Landing() {
         <div className="lp-rg">
           <b>18+</b>
           <p>
-            Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé, France). Un pronostic n&apos;est jamais une certitude : ne mise que ce que tu peux te permettre de perdre.
+            PredictFoot ne prend aucun pari. Jouer comporte des risques : endettement, isolement, dépendance. Un pronostic n&apos;est jamais une certitude : ne mise que ce que tu peux te permettre de perdre. <Link href="/legal/jeu-responsable">Jeu responsable</Link>
           </p>
         </div>
         <div className="lp-foot-row">
@@ -733,6 +917,7 @@ export function Landing() {
           </nav>
           <small>© {new Date().getFullYear()} PredictFoot. Tous droits réservés.</small>
         </div>
+        <LegalLinks className="lp-foot-legal" />
       </footer>
     </div>
   );
@@ -745,7 +930,6 @@ const FALLBACK_COMPS: Pick<Competition, "id" | "name" | "flag" | "short" | "embl
   { id: "ll", name: "La Liga", flag: "🇪🇸", short: "LL" },
   { id: "sa", name: "Serie A", flag: "🇮🇹", short: "SA" },
   { id: "bl", name: "Bundesliga", flag: "🇩🇪", short: "BL" },
-  { id: "bp", name: "Botola Pro", flag: "🇲🇦", short: "BP" },
-  { id: "spl", name: "Saudi Pro League", flag: "🇸🇦", short: "SPL" },
-  { id: "mls", name: "MLS", flag: "🇺🇸", short: "MLS" },
+  { id: "ppl", name: "Primeira Liga", flag: "🇵🇹", short: "PPL" },
+  { id: "ded", name: "Eredivisie", flag: "🇳🇱", short: "DED" },
 ];

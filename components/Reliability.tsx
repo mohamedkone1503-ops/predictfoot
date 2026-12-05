@@ -28,6 +28,8 @@ export interface RelData {
   live?: RelTeaser[];
   locked: boolean;
   count?: number;
+  /** Free accounts: the one safe pick of the day, in full (null for signed-out visitors). */
+  free?: RelOut | null;
   teaser?: RelTeaser[];
   at: string;
 }
@@ -47,7 +49,7 @@ function current(d: RelData | null): RelData | null {
   if (!d) return d;
   const now = Date.now();
   const up = (f: Fixture) => phaseOf(f, now) === "upcoming";
-  const started = [...d.matches, ...(d.teaser ?? [])].filter((m) => phaseOf(m.fixture, now) === "live");
+  const started = [...d.matches, ...(d.teaser ?? []), ...(d.free ? [d.free] : [])].filter((m) => phaseOf(m.fixture, now) === "live");
   const live = [...(d.live ?? []), ...started.map(({ fixture, home, away, comp }) => ({ fixture, home, away, comp }))]
     .filter((m, i, a) => phaseOf(m.fixture, now) === "live" && a.findIndex((x) => x.fixture.id === m.fixture.id) === i);
   const scores = { ...d.scores };
@@ -56,6 +58,7 @@ function current(d: RelData | null): RelData | null {
     ...d,
     matches: d.matches.filter((m) => up(m.fixture)),
     teaser: d.teaser?.filter((m) => up(m.fixture)),
+    free: d.free && up(d.free.fixture) ? d.free : null,
     live,
     scores,
   };
@@ -240,6 +243,7 @@ export function RelLock({ n }: { n: number }) {
         <div style={{ color: "var(--accent-2)" }}>{Icon.lock()}</div>
         <h3>{n ? t("rel_lockedTitle", { n }) : t("rel_lockedTitle0")}</h3>
         <p className="muted" style={{ fontSize: 13 }}>{t("rel_lockedText")}</p>
+        {!app.user && <p style={{ fontSize: 13, margin: "6px 0 0" }}>🎁 {t("rel_freeSignup")}</p>}
         {app.user ? (
           <button className="btn primary" onClick={() => app.openModal({ kind: "plans" })}>🔓 {t("rel_unlock")}</button>
         ) : (
@@ -255,13 +259,13 @@ export function RelTeaserCard() {
   const { t } = useApp();
   const data = useRelData();
   if (data === undefined || !data) return null;
-  const top = data.matches[0];
+  const top = data.matches[0] ?? data.free;
   const n = data.locked ? data.count ?? 0 : data.matches.length;
   return (
     <Link href="/surs" className="card vteaser rteaser">
       <div className="vt-head">
         <h2 className="sec-title" style={{ margin: 0 }}>{t("rel_cardTitle")} <span className="pill new">{t("new")}</span></h2>
-        {data.locked ? <span className="rt-lock">🔒 {t("rel_subOnly")}</span> : <span className="vt-n num">{n}</span>}
+        {data.locked && data.free ? <span className="pill new">🎁 {t("rel_freeTag")}</span> : data.locked ? <span className="rt-lock">🔒 {t("rel_subOnly")}</span> : <span className="vt-n num">{n}</span>}
       </div>
       <p className="muted" style={{ margin: "4px 0 10px", fontSize: 13 }}>{n ? t("rel_cardSub", { n }) : t("rel_cardNone")}</p>
       {top && (

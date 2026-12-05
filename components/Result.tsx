@@ -2,7 +2,7 @@
 import { CountUp } from "./CountUp";
 import { useEffect, useState } from "react";
 import { MatchValue } from "./ValueBets";
-import { MatchReliability } from "./Reliability";
+import { MatchReliability, useRelData } from "./Reliability";
 import type { Reliability } from "@/lib/reliability";
 import { useApp } from "./App";
 import { CompBadge, Crest } from "./Crest";
@@ -49,6 +49,9 @@ export interface ResultProps {
 }
 
 export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, onRerun }: ResultProps) {
+  // Free accounts: the analysis of the day's free safe pick shows its reliability block in full.
+  const relDay = useRelData();
+  const freeRel = !full && P.fixture && relDay?.free?.fixture.id === P.fixture.id ? relDay.free.rel : null;
   const app = useApp();
   const { t, locale } = app;
   const [global, setGlobal] = useState(true);
@@ -275,7 +278,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
             <p className="faint" style={{ margin: "4px 0 0" }}>{t("live_match_sub")}</p>
           </section>
         )}
-        {!P.finished && P.fixture && phaseOf(P.fixture) === "upcoming" && <MatchReliability rel={full ? rel ?? null : null} locked={!full} P={P} />}
+        {!P.finished && P.fixture && phaseOf(P.fixture) === "upcoming" && <MatchReliability rel={full ? rel ?? null : freeRel} locked={!full && !freeRel} P={P} />}
         {!P.finished && <MatchValue fixtureId={P.fixture?.id ?? null} kickoff={P.fixture?.date ?? null} />}
         {P.finished && (
           <section className="card">
