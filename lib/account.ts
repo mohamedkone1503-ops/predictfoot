@@ -1,5 +1,5 @@
 // Who is calling and what their plan allows, checked on the server for every paid feature.
-import { PLANS, type PlanId } from "./plans";
+import { PLANS, planActive, type PlanId } from "./plans";
 import { accountsEnabled } from "./supabase/env";
 import { adminClient, userClient } from "./supabase/server";
 
@@ -7,7 +7,12 @@ export interface Account {
   id: string;
   email: string;
   name: string;
+  /** The plan in force: a monthly or annual plan past its end date counts as free. */
   plan: PlanId;
+  /** End of the paid period, null for free or older plans without an end. */
+  planUntil: string | null;
+  /** Partner code that brought this account, if any. */
+  affiliate: string | null;
   since: string;
   usage: { day: string; used: number; chat: number };
   unlocked: string[];
@@ -29,7 +34,9 @@ export async function currentAccount(): Promise<Account | null | undefined> {
     id: u.id,
     email: u.email ?? p?.email ?? "",
     name: p?.name ?? (u.email ?? "").split("@")[0],
-    plan: (p?.plan as PlanId) ?? "free",
+    plan: p?.plan && planActive(p.plan as PlanId, p.plan_until) ? (p.plan as PlanId) : "free",
+    planUntil: p?.plan_until ?? null,
+    affiliate: p?.affiliate ?? null,
     since: p?.created_at ?? u.created_at,
     usage: { day: today, used: fresh ? p.used : 0, chat: fresh ? p.chat : 0 },
     unlocked: fresh ? p.unlocked ?? [] : [],

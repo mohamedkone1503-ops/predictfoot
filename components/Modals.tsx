@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "./App";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { PRICES, fcfa, offerFor, type SoldPlan, type VisitorOffer } from "@/lib/plans";
+import { fmtDate } from "./format";
 import { supabase } from "@/lib/supabase/lazy";
 import { refCode } from "@/lib/share";
 import Link from "next/link";
@@ -243,36 +244,115 @@ function Auth({ mode }: { mode: "login" | "signup" }) {
   return app.accounts ? <RealAuth mode={mode} /> : <LocalAuth mode={mode} />;
 }
 
+/** Prices this visitor sees: public price, partner price (code) or event promo, from the server. */
+function useOffer() {
+  const [offer, setOffer] = useState<VisitorOffer>({ ...offerFor({}), affiliate: null, promoLabel: null, promoUntil: null });
+  useEffect(() => {
+    fetch("/api/offer", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((o) => o && setOffer(o), () => {});
+  }, []);
+  return [offer, setOffer] as const;
+}
+
 export function PlanCards() {
   const app = useApp();
-  const { t, plan } = app;
-  const [confirm, setConfirm] = useState<PlanId | null>(null);
-  const card = (k: PlanId, per: string, feats: string[], cls: string, ribbon?: string, btn = "") => (
-    <div key={k} className={`plan ${cls} ${plan === k ? "cur" : ""}`}>
-      {ribbon && <span className="ribbon">{ribbon}</span>}
-      <h3>{t(k)}</h3>
-      <div className="price">
-        {PLANS[k].price}
-        <small> {per}</small>
-      </div>
-      {k === "lifetime" && <div style={{ color: "var(--win)", fontSize: 12 }}>{t("save")}</div>}
-      <ul>{feats.map((f) => <li key={f}>{t(f)}</li>)}</ul>
-      <button
-        className={`btn block ${btn}`}
-        disabled={plan === k}
-        onClick={() => (!app.user ? app.openModal({ kind: "auth", mode: "signup" }) : app.accounts ? app.toast(t("paySoon")) : setConfirm(k))}
-      >
-        {plan === k ? t("current") : t("choose", { plan: t(k) })}
-      </button>
-    </div>
-  );
+  const { t, plan, locale } = app;
+  const [offer, setOffer] = useOffer();
+  const [confirm, setConfirm] = useState<SoldPlan | null>(null);
+  const [odds, setOdds] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeMsg, setCodeMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    // Value bets are listed only while real bookmaker odds are loaded.
+    fetch("/api/value/status").then((r) => r.json()).then((j) => setOdds(j?.odds === true), () => {});
+  }, []);
+
+  const day = (d: string) => fmtDate(locale, d + "T12:00:00Z", { day: "numeric", month: "long" });
+  const paid = ["f2_unl", "f2_sure", "f2_combo", "f2_ai", "f2_comp", "f2_watch", ...(odds ? ["f2_value"] : [])];
+  const choose = (k: SoldPlan) => (!app.user ? app.openModal({ kind: "auth", mode: "signup" }) : app.accounts ? app.toast(t("paySoon")) : setConfirm(k));
+  const m = offer.monthly;
+
+  const apply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const c = code.trim().toUpperCase();
+    if (!c) return;
+    const r = await fetch("/api/offer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    if (r?.ok && j) {
+      setOffer(j);
+      setCodeMsg({ ok: true, text: t("o_code_ok", { c: j.affiliate?.code ?? c, p: fcfa(j.monthly.price), w: fcfa(PRICES.monthly) }) });
+    } else setCodeMsg({ ok: false, text: t(j?.error === "code_taken" ? "o_code_taken" : "o_code_bad") });
+  };
+
   return (
     <>
       <div className="plans">
-        {card("starter", t("perMonth"), ["f_1day", "f_reduced", "f_keystats", "f_nochat"], "")}
-        {card("pro", t("perMonth"), ["f_unl", "f_full", "f_scen", "f_goals", "f_chat5", "f_comp"], "pop", t("popular"), "primary")}
-        {card("lifetime", t("once"), ["f_lifeunl", "f_nomore", "f_prio", "f_chatunl", "f_comp"], "life", t("forLife"), "gold")}
+        <div className={`plan free ${plan === "free" && app.user ? "cur" : ""}`}>
+          <h3>{t("free")}</h3>
+          <div className="o-desc">{t("o_free_desc")}</div>
+          <div className="price">0 <small>FCFA</small></div>
+          <ul>{["f0_sure", "f0_preview", "f0_carnet"].map((f) => <li key={f}>{t(f)}</li>)}</ul>
+          {app.user ? (
+            <button className="btn block" disabled>{plan === "free" ? t("o_free_cur") : t("free")}</button>
+          ) : (
+            <button className="btn block" onClick={() => app.openModal({ kind: "auth", mode: "signup" })}>{t("o_free_btn")}</button>
+          )}
+        </div>
+
+        <div className={`plan pop ${plan === "monthly" ? "cur" : ""}`}>
+          <span className="ribbon">{t("o_popular")}</span>
+          <h3>{t("monthly")}</h3>
+          <div className="o-desc">{t("o_month_desc")}</div>
+          <div className="price">
+            {m.was && <s className="o-was">{fcfa(m.was)}</s>}
+            {fcfa(m.price)}
+            <small> {t("perMonth")}</small>
+          </div>
+          {m.why === "affiliate" && offer.affiliate && <div className="o-tag">🤝 {t("o_aff", { c: offer.affiliate.code })}</div>}
+          {m.why === "promo" && (
+            <div className="o-tag promo">
+              🎉 {offer.promoLabel || t("o_promo")}
+              {offer.promoUntil ? ` · ${t("o_promoUntil", { d: day(offer.promoUntil) })}` : ""}
+            </div>
+          )}
+          {m.why === "base" && <div className="o-hint">{t("o_withCode", { p: fcfa(PRICES.affiliate) })}</div>}
+          <ul>{paid.map((f) => <li key={f}>{t(f)}</li>)}</ul>
+          <button className="btn block primary" disabled={plan === "monthly"} onClick={() => choose("monthly")}>
+            {plan === "monthly" ? t("current") : t("choose", { plan: t("monthly") })}
+          </button>
+        </div>
+
+        <div className={`plan life ${plan === "annual" ? "cur" : ""}`}>
+          <span className="ribbon">{t("o_bestPrice")}</span>
+          <h3>{t("annual")}</h3>
+          <div className="o-desc">{t("o_year_desc")}</div>
+          <div className="price">
+            {fcfa(offer.annual.price)}
+            <small> {t("perYear")}</small>
+          </div>
+          <div className="o-hint">{t("o_perMonthEq", { p: fcfa(offer.annual.perMonth) })}</div>
+          {offer.annual.saving > 0 && <div className="o-tag save">💰 {t("o_saving", { p: fcfa(offer.annual.saving) })}</div>}
+          <ul>{paid.map((f) => <li key={f}>{t(f)}</li>)}</ul>
+          <button className="btn block gold" disabled={plan === "annual"} onClick={() => choose("annual")}>
+            {plan === "annual" ? t("current") : t("choose", { plan: t("annual") })}
+          </button>
+        </div>
       </div>
+
+      <div className="o-code">
+        {!offer.affiliate && !codeOpen && (
+          <button className="linkbtn" onClick={() => setCodeOpen(true)}>🤝 {t("o_code_q")}</button>
+        )}
+        {!offer.affiliate && codeOpen && (
+          <form className="row" onSubmit={apply}>
+            <input className="field" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20))} placeholder={t("o_code_ph")} aria-label={t("o_code_ph")} autoFocus />
+            <button className="btn sm primary">{t("o_code_apply")}</button>
+          </form>
+        )}
+        {codeMsg && <p className={codeMsg.ok ? "o-ok" : "o-bad"} role="status">{codeMsg.text}</p>}
+        <p className="faint">{t("o_noCommit")}</p>
+      </div>
+
       {confirm && (
         <ModalFrame onClose={() => setConfirm(null)}>
           <h2>{t("demoPay")}</h2>

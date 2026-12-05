@@ -17,6 +17,8 @@ export interface User {
   name: string;
   plan: PlanId;
   since: string;
+  /** End of the paid period (real accounts). */
+  planUntil?: string | null;
   discount?: boolean;
   admin?: boolean;
 }
@@ -127,7 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const j = await fetch("/api/me", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     const u = j?.user as (User & { usage: Usage }) | null | undefined;
     if (u) {
-      setUser({ email: u.email, name: u.name, plan: u.plan, since: u.since, admin: u.admin === true });
+      setUser({ email: u.email, name: u.name, plan: u.plan, since: u.since, planUntil: u.planUntil ?? null, admin: u.admin === true });
       setUsage(u.usage);
       loadLocal(u.email);
     } else {

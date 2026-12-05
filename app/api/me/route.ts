@@ -1,5 +1,6 @@
 import { currentAccount } from "@/lib/account";
 import { isAdmin } from "@/lib/admin";
+import { claimAffiliate } from "@/lib/offer";
 import { bad, guard, json } from "@/lib/http";
 import { adminClient } from "@/lib/supabase/server";
 
@@ -9,6 +10,8 @@ export async function GET() {
     const acc = await currentAccount();
     if (acc === undefined) return json({ accounts: false, user: null });
     if (!acc) return json({ accounts: true, user: null });
+    // A partner link opened before signing up (or Google sign-in) is tied to the account here.
+    if (!acc.affiliate) acc.affiliate = await claimAffiliate(acc).catch(() => null);
     const { id: _id, unlocked: _u, ...user } = acc;
     return json({ accounts: true, user: (await isAdmin(acc)) ? { ...user, admin: true } : user });
   });

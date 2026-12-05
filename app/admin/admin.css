@@ -35,3 +35,10 @@
   .adm-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .adm-tile .v{font-size:22px}
 }
+.adm-flash{margin:0 0 14px;padding:10px 12px;border-radius:var(--r-sm);font-size:13px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--win)}
+.adm-flash.bad{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.3);color:var(--loss)}
+.adm-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.adm-form input,.adm-form select{flex:1 1 160px;min-width:0;padding:8px 10px;border-radius:8px;background:#050a17;border:1px solid var(--line-2);color:inherit;font:inherit;font-size:13px}
+.adm-form .btn{flex:0 0 auto}
+.adm-off td{opacity:.5}
+.admin code{font-size:12px;background:rgba(148,178,255,.08);padding:1px 6px;border-radius:5px}

@@ -70,11 +70,11 @@ export default function Account() {
       <section className="card">
         <h2 className="sec-title">💳 {t("a_sub2")}</h2>
         <div className="kv"><span className="muted">{t("a_plan")}</span><b>{t(plan)}</b></div>
-        <div className="kv"><span className="muted">{t("a_status")}</span><span>{plan === "free" ? t("a_none") : `✅ ${t("active")}${user.discount ? " · -50 %" : ""}`}</span></div>
+        <div className="kv"><span className="muted">{t("a_status")}</span><span>{plan === "free" ? t("a_none") : `✅ ${t("active")}${user.discount ? " · -50 %" : ""}${user.planUntil ? ` · ${t("a_until", { d: fmtDate(locale, user.planUntil, { day: "numeric", month: "long", year: "numeric" }) })}` : ""}`}</span></div>
         <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}>
           {plan === "free" ? <Link className="btn primary" href="/pricing">{t("a_see")}</Link> : (
             <>
-              {plan !== "lifetime" && <button className="btn gold" onClick={() => app.openModal({ kind: "plans" })}>{t("a_goLife")}</button>}
+              {plan === "monthly" && <button className="btn gold" onClick={() => app.openModal({ kind: "plans" })}>{t("a_goLife")}</button>}
               {plan !== "lifetime" && !app.accounts && <button className="btn" onClick={() => setStep(user.discount ? "confirm" : "retain")}>{t("a_cancelSub")}</button>}
             </>
           )}

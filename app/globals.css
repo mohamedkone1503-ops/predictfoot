@@ -240,7 +240,7 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .or{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12px;margin:12px 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
-@media (max-width:760px){.plans{grid-template-columns:1fr}}
+@media (max-width:760px){.plans{grid-template-columns:1fr}.plans .plan.pop{order:-1}}
 .plan{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;background:rgba(148,178,255,.03);position:relative}
 .plan.pop{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 1px rgba(56,189,248,.25) inset}
 .plan.life{border-color:rgba(245,196,81,.55)}
@@ -252,6 +252,21 @@ td.pts{font-weight:700;color:var(--accent-2)}
 .plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cfd9f3;flex:1}
 .plan li::before{content:"✓";color:var(--accent-2);margin-right:8px}
 .plan.cur{outline:2px solid var(--win)}
+.plan.pop{background:linear-gradient(180deg,rgba(56,189,248,.10),rgba(148,178,255,.03) 60%)}
+@media (min-width:761px){.plan.pop{transform:translateY(-6px)}}
+.plan .o-desc{font-size:12px;color:var(--muted);margin-top:-6px}
+.plan .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;line-height:1.15}
+.plan .o-was{font-size:15px;font-weight:500;color:var(--faint);text-decoration:line-through;text-decoration-color:var(--loss);flex-basis:100%}
+.plan .o-hint{font-size:12px;color:var(--muted)}
+.plan .o-tag{align-self:flex-start;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:rgba(56,189,248,.12);color:var(--accent-2)}
+.plan .o-tag.promo{background:rgba(248,113,113,.12);color:#fca5a5}
+.plan .o-tag.save{background:rgba(52,211,153,.12);color:var(--win)}
+.o-code{text-align:center;margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px}
+.o-code form{justify-content:center;gap:8px}
+.o-code .field{width:170px;padding:8px 10px;border-radius:8px;background:#050a17;border:1px solid var(--line-2);color:inherit;text-transform:uppercase;letter-spacing:.06em}
+.o-code p{margin:0}
+.o-ok{color:var(--win)}
+.o-bad{color:var(--loss)}
 .unlock-list{list-style:none;padding:12px 14px;margin:14px 0;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
 .countdown{display:flex;gap:12px;align-items:center;border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.07);border-radius:12px;padding:12px;margin-bottom:14px;font-size:13px}
 .countdown b{font-family:var(--font-display);font-size:18px;color:var(--draw);display:block}
