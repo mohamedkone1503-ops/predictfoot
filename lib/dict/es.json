@@ -405,7 +405,7 @@
  "au_badCode": "Código incorrecto o caducado.",
  "au_error": "Ocurrió un error. Inténtalo de nuevo.",
  "paySoon": "El pago en línea llegará muy pronto.",
- "au_secure": "Tu cuenta está protegida por tu contraseña o tu cuenta de Google. Para cambiar la contraseña, cierra sesión y usa «¿Olvidaste la contraseña?».",
+ "au_secure": "Tu cuenta está protegida por tu contraseña o tu cuenta de Google. ¿Olvidaste la contraseña? Entra con un código recibido por e-mail y elige una nueva aquí.",
  "r_32": "Dieciseisavos",
  "r_64": "Treintaidosavos",
  "r_128": "Ronda de 128",
@@ -805,5 +805,14 @@
  "o_noCommit": "Sin permanencia · pago Mobile Money y tarjeta muy pronto",
  "o_popular": "La más popular",
  "o_withCode": "{p} al mes con un código de socio",
- "o_bestPrice": "Mejor precio"
+ "o_bestPrice": "Mejor precio",
+ "pw_title": "Cambiar mi contraseña",
+ "pw_new": "Nueva contraseña (mín. 8 caracteres)",
+ "pw_again": "Confirma la nueva contraseña",
+ "pw_show": "Mostrar",
+ "pw_save": "Guardar contraseña",
+ "pw_done": "Contraseña cambiada.",
+ "pw_mismatch": "Las dos contraseñas no coinciden.",
+ "pw_same": "Elige una contraseña distinta de la anterior.",
+ "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto."
 }

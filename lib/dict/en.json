@@ -405,7 +405,7 @@
  "au_badCode": "Wrong or expired code.",
  "au_error": "Something went wrong. Try again.",
  "paySoon": "Online payment is coming very soon.",
- "au_secure": "Your account is protected by your password or your Google account. To change your password, sign out and use “Forgot your password?”.",
+ "au_secure": "Your account is protected by your password or your Google account. Forgot your password? Sign in with a code sent by email, then choose a new one here.",
  "r_32": "Round of 32",
  "r_64": "Round of 64",
  "r_128": "Round of 128",
@@ -805,5 +805,14 @@
  "o_noCommit": "No commitment · Mobile Money and card payment coming soon",
  "o_popular": "Most popular",
  "o_withCode": "{p} per month with a partner code",
- "o_bestPrice": "Best price"
+ "o_bestPrice": "Best price",
+ "pw_title": "Change my password",
+ "pw_new": "New password (min. 8 characters)",
+ "pw_again": "Confirm the new password",
+ "pw_show": "Show",
+ "pw_save": "Save password",
+ "pw_done": "Password changed.",
+ "pw_mismatch": "The two passwords don't match.",
+ "pw_same": "Choose a password different from the old one.",
+ "pw_fail": "Couldn't change the password. Try again in a minute."
 }
