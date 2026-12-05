@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/App";
 import { fmtDate, fmtTime } from "@/components/format";
@@ -61,7 +62,11 @@ export default function RecordPage() {
                     <b>{p.home} - {p.away}</b>
                     {p.score && <> · {p.score}</>}
                     <br />
-                    <span>{relMarket(t, p.market as Parameters<typeof relMarket>[1], p.home, p.away)} · {Math.round(p.p * 100)} %</span>
+                    {p.market && p.p != null ? (
+                      <span>{relMarket(t, p.market as Parameters<typeof relMarket>[1], p.home, p.away)} · {Math.round(p.p * 100)} %</span>
+                    ) : (
+                      <Link href="/pricing">🔒 {t("pk_locked")}</Link>
+                    )}
                     <br />
                     <small className="muted">{t("pk_frozen", { d: fmtDate(locale, p.created_at), t: fmtTime(locale, p.created_at), k: fmtTime(locale, p.kickoff) })}</small>
                   </span>

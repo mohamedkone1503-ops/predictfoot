@@ -440,6 +440,13 @@ const FAQ_COMPS_EXTRA = "Les grands championnats européens, les coupes d'Europe
 const SPLIT_COMPS = "Ligue des champions et grands championnats européens : tout est au même endroit.";
 const SPLIT_COMPS_EXTRA = "Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.";
 
+/**
+ * Sélection 90 before its live record exists: walk-forward replay of the rule (lib/selection.ts)
+ * on every match of Sept-Dec 2026 in the 8 main competitions, measured 2026-12-05. Shown as a
+ * simulation, with its sample, until the public record (pick_log) has `liveFrom` settled picks.
+ */
+const S90_SIM = { hits: 85, total: 91, pct: 93, liveFrom: 50 };
+
 export function Landing() {
   const app = useApp();
   const router = useRouter();
@@ -448,6 +455,7 @@ export function Landing() {
   const [comps, setComps] = useState<Competition[] | null>(null);
   const [acc, setAcc] = useState<Accuracy | null>(null);
   const [odds, setOdds] = useState(false);
+  const [s90, setS90] = useState<{ hits: number; total: number; pct: number | null } | null>(null);
   const logos = useOfficialLogos();
   const club = useClubs([...FLOAT_CRESTS, { id: "s-psg", name: "Paris Saint-Germain", q: "Paris Saint-Germain" }, { id: "s-om", name: "Olympique de Marseille", q: "Marseille" }]);
   const [allInsights, setAllInsights] = useState(false);
@@ -458,6 +466,7 @@ export function Landing() {
   useEffect(() => {
     fetch("/api/competitions/active").then((r) => r.json()).then((j) => setComps(j.competitions ?? []), () => setComps([]));
     fetch("/api/accuracy").then((r) => r.json()).then((j) => (typeof j?.matches === "number" ? setAcc(j) : null), () => null);
+    fetch("/api/picks/record?rule=select90&days=90").then((r) => (r.ok ? r.json() : null)).then((j) => (j && typeof j.total === "number" ? setS90(j) : null), () => null);
     fetch("/api/value/status").then((r) => r.json()).then((j) => setOdds(j?.odds === true), () => null);
   }, []);
 
@@ -465,6 +474,9 @@ export function Landing() {
   const marquee = comps && comps.length ? comps : null;
   const extraComps = Boolean(comps?.some((c) => EXTRA_COMP_RE.test(c.name)));
   const faq = FAQ.map(([q, a]): [string, string] => [q, odds && q.startsWith("C'est quoi un value bet") ? FAQ_ODDS : extraComps && q.startsWith("Quelles compétitions") ? FAQ_COMPS_EXTRA : a]);
+  // Sélection 90: the live public record takes over from the replay once it has 50 settled picks.
+  const s90Live = s90 && s90.total >= S90_SIM.liveFrom && s90.pct != null ? s90 : null;
+  const s90Pct = s90Live ? s90Live.pct! : S90_SIM.pct;
   const replayed = acc && acc.replayed >= 100 ? fr(floorNice(acc.replayed)) : null;
 
   // Hero phone: rises, then its screen scrolls through a real analysis.
@@ -511,13 +523,10 @@ export function Landing() {
             <TeamField floating id="lp-team" placeholder="Cherche une équipe (ex : PSG, Real Madrid, ASEC…)" value={null} onPick={(t) => t && router.push(`/app?a=${encodeURIComponent(t.id)}`)} />
           </div>
           <p className="lp-proof lp-intro">
-            {acc && acc.safe.pct != null && acc.matches > 0 ? (
-              <>
-                <b>{fr(acc.safe.pct, 1)} %</b> de précision sur nos pronostics sûrs · <b>{fr(acc.matches)}</b> matchs analysés la semaine dernière
-              </>
-            ) : (
-              <>Un modèle testé match après match · bilan public</>
-            )}
+            <a href="#selection-90">
+              <b>{fr(s90Pct, s90Live ? 1 : 0)} %</b> de paris gagnants sur notre Sélection 90 ·{" "}
+              {s90Live ? <>{fr(s90Live.hits)}/{fr(s90Live.total)} · bilan réel</> : <>{S90_SIM.hits}/{S90_SIM.total} · simulation sept.-déc.</>}
+            </a>
           </p>
         </div>
       </section>
@@ -589,6 +598,43 @@ export function Landing() {
           <div className="lp-vs-cta" data-reveal>
             <Link className="btn primary" href="/app">Essayer gratuitement</Link>
           </div>
+        </div>
+      </section>
+
+      {/* 2b'. Sélection 90: the strict daily selection and its success rate */}
+      <section className="lp-s90" id="selection-90">
+        <div className="lp-s90-in">
+          <span className="lp-kicker" data-reveal>Sélection 90 · nos paris les plus sûrs</span>
+          <h2 className="lp-h2" data-reveal>
+            {fr(s90Pct, s90Live ? 1 : 0)} % de paris gagnants. <em>Et tu peux tous les vérifier.</em>
+          </h2>
+          <div className="lp-s90-stat" data-reveal>
+            <b>{fr(s90Pct, s90Live ? 1 : 0)}<small>%</small></b>
+            <span>
+              {s90Live ? (
+                <>{fr(s90Live.hits)} paris gagnés sur {fr(s90Live.total)}<br />bilan réel, 90 derniers jours</>
+              ) : (
+                <>{S90_SIM.hits} paris gagnés sur {S90_SIM.total}<br />simulation, sept.-déc. 2026</>
+              )}
+            </span>
+          </div>
+          <p className="lp-lead" data-reveal>
+            Chaque jour, notre modèle passe tous les matchs au crible et ne garde que ceux où tout concorde : un indice de fiabilité d&apos;au moins 70 et au moins 90&nbsp;% de chances. Un ou deux paris par jour, pas plus. Quand rien n&apos;est assez sûr, on ne te propose rien.
+          </p>
+          <ul className="lp-s90-list" data-reveal>
+            <li><i aria-hidden="true">✓</i>1 à 2 paris sélectionnés pour toi chaque jour</li>
+            <li><i aria-hidden="true">✓</i>Enregistrés avec l&apos;heure avant le coup d&apos;envoi, notés après le match</li>
+            <li><i aria-hidden="true">✓</i>Bilan public : les ratés comptent autant que les gains</li>
+          </ul>
+          <div className="lp-s90-cta" data-reveal>
+            <Link className="btn primary" href="/pricing">Débloquer la Sélection 90</Link>
+            <Link className="btn" href="/bilan">Voir le bilan</Link>
+          </div>
+          <p className="lp-s90-note" data-reveal>
+            {s90Live
+              ? "Bilan réel : chaque pari de la Sélection 90 est enregistré avant le match puis noté, sans exception. Paris à petite cote (double chance ou plus de 1,5 but). Les résultats passés ne garantissent pas les prochains."
+              : `Simulation : notre modèle rejoué sur ${S90_SIM.total} matchs (sept.-déc. 2026, 8 championnats) sans connaître les résultats. Paris à petite cote (double chance ou plus de 1,5 but). Le bilan réel, tenu en direct, prend le relais dès ${S90_SIM.liveFrom} paris notés. Les résultats passés ne garantissent pas les prochains.`}
+          </p>
         </div>
       </section>
 

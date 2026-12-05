@@ -826,5 +826,7 @@
  "pk_pending": "{n} esperando el resultado",
  "pk_since": "Balance desde el {d}",
  "pk_frozen": "Guardado el {d} a las {t} · inicio {k}",
- "pk_none": "Balance no disponible por ahora."
+ "pk_none": "Balance no disponible por ahora.",
+ "pk_locked": "Apuesta del día solo para suscriptores",
+ "nav_s90": "Selección 90"
 }

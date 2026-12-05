@@ -826,5 +826,7 @@
  "pk_pending": "{n} waiting for the result",
  "pk_since": "Record kept since {d}",
  "pk_frozen": "Saved on {d} at {t} · kick-off {k}",
- "pk_none": "Record unavailable for now."
+ "pk_none": "Record unavailable for now.",
+ "pk_locked": "Today's pick: subscribers only",
+ "nav_s90": "Selection 90"
 }

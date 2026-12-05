@@ -826,5 +826,7 @@
  "pk_pending": "{n} en attente du résultat",
  "pk_since": "Bilan tenu depuis le {d}",
  "pk_frozen": "Enregistré le {d} à {t} · coup d'envoi {k}",
- "pk_none": "Bilan indisponible pour le moment."
+ "pk_none": "Bilan indisponible pour le moment.",
+ "pk_locked": "Pari du jour réservé aux abonnés",
+ "nav_s90": "Sélection 90"
 }

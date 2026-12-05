@@ -111,7 +111,9 @@ export interface PickRecord {
   pct: number | null;
   pending: number;
   since: string | null;
-  picks: { day: string; kickoff: string; created_at: string; home: string; away: string; market: string; p: number; score: string | null; hit: boolean | null }[];
+  picks: { day: string; kickoff: string; created_at: string; home: string; away: string; market: string | null; p: number | null; score: string | null; hit: boolean | null }[];
+  /** Set by the API: the markets of picks still to be played are hidden (not a subscriber). */
+  locked?: boolean;
 }
 
 /** The public record of one rule over the last `days` days (every pick, right or wrong). */
