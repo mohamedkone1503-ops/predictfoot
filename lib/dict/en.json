@@ -814,5 +814,19 @@
  "pw_done": "Password changed.",
  "pw_mismatch": "The two passwords don't match.",
  "pw_same": "Choose a password different from the old one.",
- "pw_fail": "Couldn't change the password. Try again in a minute."
+ "pw_fail": "Couldn't change the password. Try again in a minute.",
+ "pk_title": "Public record of our picks",
+ "pk_sub": "Every pick is saved with its time BEFORE kick-off, then marked right or wrong after the match. Nothing is removed.",
+ "pk_r_select90": "Selection 90",
+ "pk_r_sure": "Safest picks",
+ "pk_rule_select90": "Selection 90: one bet per match at most, only when the reliability index is at least 70 and our model gives at least 90% (double chance or over 1.5 goals). Few matches pass this filter, and these are low-odds bets.",
+ "pk_rule_sure": "Safest picks: the markets advised on the \"Safest picks\" page, as they were shown before the match.",
+ "pk_rate": "{pct}% right · {h}/{n} over {d} days",
+ "pk_empty": "No pick settled yet",
+ "pk_pending": "{n} waiting for the result",
+ "pk_since": "Record kept since {d}",
+ "pk_frozen": "Saved on {d} at {t} · kick-off {k}",
+ "pk_none": "Record unavailable for now.",
+ "pk_locked": "Today's pick: subscribers only",
+ "nav_s90": "Selection 90"
 }
