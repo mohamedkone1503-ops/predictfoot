@@ -218,17 +218,18 @@ async function computeAccuracy(now: number, strict: boolean) {
 
 export interface LastResultsOut {
   day: string | null;
-  hits: number;
+  /** Only the matches the model called right (Mohamed's choice, 2026-12-16). */
   results: (ResultOut & { home: Team; away: Team; comp: Competition })[];
 }
 
 /**
- * "Yesterday's results" for the landing page: every finished match of the last day that had
- * matches in the main competitions, with what the model said before kick-off (walk-forward:
- * each match predicted only from earlier matches) next to the real score. Right and wrong alike.
+ * "Yesterday's results" ticker (landing page and app): the matches of the last day with matches
+ * in the main competitions that the model called right before kick-off (walk-forward: each match
+ * predicted only from earlier matches), next to the real score. Only hits are shown, by choice,
+ * so no "X out of Y" count is given anywhere.
  */
 export function lastDayResults(now = Date.now()): Promise<LastResultsOut> {
-  return shared(["last-results-v2", parisDayOf(now)], 3600, (strict) => computeLastResults(now, strict), ["last-results-v2", parisDayOf(now - 864e5)]);
+  return shared(["last-results-v3", parisDayOf(now)], 3600, (strict) => computeLastResults(now, strict), ["last-results-v3", parisDayOf(now - 864e5)]);
 }
 
 async function computeLastResults(now: number, strict: boolean): Promise<LastResultsOut> {
@@ -245,12 +246,11 @@ async function computeLastResults(now: number, strict: boolean): Promise<LastRes
     return backtest(x[0], x[1]);
   });
   const last = lastResults(rows, now);
-  if (!last) return { day: null, hits: 0, results: [] };
+  if (!last) return { day: null, results: [] };
   return {
     day: last.day,
-    hits: last.hits,
     results: last.results
-      .filter((r) => teams[r.homeId] && teams[r.awayId] && compOf[r.id])
+      .filter((r) => r.hit && teams[r.homeId] && teams[r.awayId] && compOf[r.id])
       .map((r) => ({ ...r, home: teams[r.homeId], away: teams[r.awayId], comp: compOf[r.id] })),
   };
 }

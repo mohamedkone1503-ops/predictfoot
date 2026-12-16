@@ -820,5 +820,13 @@
  "rel_today": "Hoy",
  "rel_tomorrow": "Mañana",
  "rel_days": "Día",
- "twoScores": "Marcadores probables:"
+ "twoScores": "Marcadores probables:",
+ "rt_yesterday": "Aciertos de ayer",
+ "rt_last": "Últimos aciertos · {d}",
+ "rt_hit": "ACERTADO",
+ "rt_pick": "Nuestro pronóstico",
+ "rt_scores": "Marcadores probables",
+ "rt_orDraw": "{t} o empate",
+ "rt_either": "{a} o {b}",
+ "rt_note": "Pronósticos prudentes (doble oportunidad) del modelo, calculados antes del partido solo con los partidos ya jugados."
 }
