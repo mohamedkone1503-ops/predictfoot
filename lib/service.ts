@@ -16,6 +16,7 @@ import { buildBracket, stageOf } from "./bracket";
 import { dayCombos, type DayCombo } from "./combos";
 import { hitsWindow } from "./hits";
 import { safePick, weeklyAccuracy } from "./accuracy";
+import { lastResults, type ResultOut } from "./lastResults";
 import { pickWatch, recentRecord, type WatchTag } from "./watch";
 import { confOf, findValues, MAIN_MARKETS, modelChances, scorerValues, type MainMarket, type MatchQuotes, type ValueBet } from "./value";
 import { matchProps } from "./props";
@@ -214,6 +215,45 @@ async function computeAccuracy(now: number, strict: boolean) {
   return weeklyAccuracy(rows, now);
 }
 
+
+export interface LastResultsOut {
+  day: string | null;
+  hits: number;
+  results: (ResultOut & { home: Team; away: Team; comp: Competition })[];
+}
+
+/**
+ * "Yesterday's results" for the landing page: every finished match of the last day that had
+ * matches in the main competitions, with what the model said before kick-off (walk-forward:
+ * each match predicted only from earlier matches) next to the real score. Right and wrong alike.
+ */
+export function lastDayResults(now = Date.now()): Promise<LastResultsOut> {
+  return shared(["last-results-v1", parisDayOf(now)], 3600, (strict) => computeLastResults(now, strict), ["last-results-v1", parisDayOf(now - 864e5)]);
+}
+
+async function computeLastResults(now: number, strict: boolean): Promise<LastResultsOut> {
+  const p = provider();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(comps.map((c) => Promise.all([p.getTeams(c.id), p.getFixtures(c.id)]).catch(() => null)));
+  complete("last results", strict, loaded);
+  const teams: Record<string, Team> = {};
+  const compOf: Record<string, Competition> = {};
+  const rows = loaded.flatMap((x, i) => {
+    if (!x) return [];
+    for (const t of x[0]) teams[t.id] = t;
+    for (const f of x[1]) compOf[f.id] = comps[i];
+    return backtest(x[0], x[1]);
+  });
+  const last = lastResults(rows, now);
+  if (!last) return { day: null, hits: 0, results: [] };
+  return {
+    day: last.day,
+    hits: last.hits,
+    results: last.results
+      .filter((r) => teams[r.homeId] && teams[r.awayId] && compOf[r.id])
+      .map((r) => ({ ...r, home: teams[r.homeId], away: teams[r.awayId], comp: compOf[r.id] })),
+  };
+}
 
 export interface DayComboOut extends DayCombo {
   matches: Record<string, { fixture: Fixture; home: Team; away: Team; comp: Competition }>;

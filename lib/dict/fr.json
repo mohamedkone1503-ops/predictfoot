@@ -814,5 +814,7 @@
  "pw_done": "Mot de passe changé.",
  "pw_mismatch": "Les deux mots de passe ne sont pas identiques.",
  "pw_same": "Choisis un mot de passe différent de l'ancien.",
- "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute."
+ "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute.",
+ "pop_title": "Les plus consultés",
+ "pop_views": "{n} membres"
 }

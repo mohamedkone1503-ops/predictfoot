@@ -814,5 +814,7 @@
  "pw_done": "Contraseña cambiada.",
  "pw_mismatch": "Las dos contraseñas no coinciden.",
  "pw_same": "Elige una contraseña distinta de la anterior.",
- "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto."
+ "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto.",
+ "pop_title": "Los más consultados",
+ "pop_views": "{n} miembros"
 }

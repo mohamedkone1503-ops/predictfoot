@@ -814,5 +814,7 @@
  "pw_done": "Password changed.",
  "pw_mismatch": "The two passwords don't match.",
  "pw_same": "Choose a password different from the old one.",
- "pw_fail": "Couldn't change the password. Try again in a minute."
+ "pw_fail": "Couldn't change the password. Try again in a minute.",
+ "pop_title": "Most viewed",
+ "pop_views": "{n} members"
 }
