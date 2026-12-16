@@ -454,6 +454,10 @@ export interface TrackRow {
   brier: number;
   overP: number;
   overHit: boolean;
+  /** Most likely exact score before the match ("2-1"). */
+  topScore: string;
+  /** Second most likely exact score. */
+  topScore2: string;
 }
 
 /**
@@ -500,6 +504,8 @@ export function backtest(teams: Team[], fixtures: Fixture[]): TrackRow[] {
         brier: pr.reduce((s, p, i) => s + (p - (i === out ? 1 : 0)) ** 2, 0),
         overP: M.over["2.5"],
         overHit: M.over["2.5"] >= 0.5 === f.hs! + f.as! > 2.5,
+        topScore: M.scores[0]?.s ?? "",
+        topScore2: M.scores[1]?.s ?? "",
       });
     }
     for (const [id, gf, ga] of [

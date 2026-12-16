@@ -526,7 +526,7 @@
  "install": "Install the app",
  "ft_intro": "Our pre-match prediction, built only from games played before:",
  "ft_result": "Result",
- "ft_score": "Most likely score",
+ "ft_score": "Most likely scores",
  "ft_btts": "Both teams score",
  "ft_over": "Over/under 2.5 goals",
  "ft_win": "Win",
@@ -814,5 +814,11 @@
  "pw_done": "Password changed.",
  "pw_mismatch": "The two passwords don't match.",
  "pw_same": "Choose a password different from the old one.",
- "pw_fail": "Couldn't change the password. Try again in a minute."
+ "pw_fail": "Couldn't change the password. Try again in a minute.",
+ "pop_title": "Most viewed",
+ "pop_views": "{n} members",
+ "rel_today": "Today",
+ "rel_tomorrow": "Tomorrow",
+ "rel_days": "Day",
+ "twoScores": "Likely scores:"
 }

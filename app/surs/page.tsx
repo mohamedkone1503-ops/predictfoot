@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { useApp } from "@/components/App";
 import { fmtTime } from "@/components/format";
 import { RelCard, RelLiveList, RelLock, RelLockedRow, useRelData } from "@/components/Reliability";
@@ -8,7 +9,12 @@ import { REL } from "@/lib/reliability";
 /** The safest matches of the day: ranked by the reliability index. Subscribers only. */
 export default function SafestPage() {
   const { t, locale } = useApp();
-  const data = useRelData();
+  const [day, setDay] = useState<string | null>(null);
+  const data = useRelData(day);
+  const paris = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
+  const tabLabel = (d: string) =>
+    d === paris(Date.now()) ? t("rel_today") : d === paris(Date.now() + 864e5) ? t("rel_tomorrow") : new Date(`${d}T12:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { weekday: "short", day: "numeric" });
+  const days = data?.days ?? [];
   const dayLabel = data?.day ? new Date(`${data.day}T12:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], { weekday: "long", day: "numeric", month: "long" }) : "";
 
   return (
@@ -33,6 +39,15 @@ export default function SafestPage() {
           📋 {t("rel_markets")}{dayLabel ? ` · ${dayLabel}` : ""}
           {data && <small>{t("rel_updated", { t: fmtTime(locale, data.at) })}</small>}
         </h2>
+        {days.length > 1 && (
+          <div className="chipsel day-tabs" role="tablist" aria-label={t("rel_days")}>
+            {days.map((d) => (
+              <button key={d} role="tab" aria-selected={data?.day === d} className={data?.day === d ? "on" : ""} onClick={() => setDay(d)}>
+                {tabLabel(d)}
+              </button>
+            ))}
+          </div>
+        )}
         {data === undefined ? (
           <div className="vskel"><i /><i /><i /></div>
         ) : !data ? (

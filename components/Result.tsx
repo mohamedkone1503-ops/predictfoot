@@ -92,7 +92,7 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
   const share = () => {
     const dd = P.fixture ? ` (${fmtDate(locale, P.fixture.date, { day: "numeric", month: "long" })})` : "";
     let s = `⚽ ${H.name} vs ${A.name}${dd}\n${N.summary}`;
-    if (full) s += `\n1 ${pct(P.pH)}% · N ${pct(P.pD)}% · 2 ${pct(P.pA)}% · ${t("topScores")}: ${P.scores[0].s}`;
+    if (full) s += `\n1 ${pct(P.pH)}% · N ${pct(P.pD)}% · 2 ${pct(P.pA)}% · ${t("topScores")}: ${P.scores.slice(0, 2).map((x) => x.s).join(` ${t("or")} `)}`;
     s += "\n— PredictFoot";
     const done = () => app.toast(t("shared"));
     try {
@@ -140,9 +140,10 @@ export function Result({ P, analysis: N, aiPending, comp, full, rel, archived, o
           </div>
           <div className="subcard">
             <div className="label" style={{ marginBottom: 8 }}>{t("topScores")}</div>
+            <p className="two-scores">{t("twoScores")} <b className="num">{P.scores.slice(0, 2).map((x) => x.s.replace("-", " - ")).join(` ${t("or")} `)}</b></p>
             <div className="score-grid">
               {P.scores.map((s, i) => (
-                <div key={s.s} className="score" style={i === 0 ? { borderColor: "var(--accent-2)" } : undefined}>
+                <div key={s.s} className="score" style={i < 2 ? { borderColor: "var(--accent-2)" } : undefined}>
                   <b className="num">{s.s.replace("-", " - ")}</b>
                   <small className="muted num">{(s.p * 100).toFixed(1)}%</small>
                 </div>
@@ -378,7 +379,7 @@ function PostMatch({ P }: { P: Prediction }) {
   const goals = F.hs + F.as;
   const rows: [string, string, boolean][] = [
     [t("ft_result"), `${label(pick)} (${Math.round(Math.max(P.pH, P.pD, P.pA) * 100)}%)`, pick === real],
-    [t("ft_score"), P.scores[0].s.replace("-", " - "), P.scores[0].s === `${F.hs}-${F.as}`],
+    [t("ft_score"), P.scores.slice(0, 2).map((x) => x.s.replace("-", " - ")).join(` ${t("or")} `), P.scores.slice(0, 2).some((x) => x.s === `${F.hs}-${F.as}`)],
     [t("ft_btts"), P.btts >= 0.5 ? t("ft_yes") : t("ft_no"), (P.btts >= 0.5) === (F.hs > 0 && F.as > 0)],
     [t("ft_over"), P.over["2.5"] >= 0.5 ? "+2.5" : "-2.5", (P.over["2.5"] >= 0.5) === goals > 2.5],
   ];

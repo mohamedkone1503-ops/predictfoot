@@ -340,3 +340,28 @@
 .lp-rev-solo{padding-block:clamp(20px,3.5vw,40px);display:flex;justify-content:center}
 .lp-rev-solo .lp-rev{width:min(560px,100%);box-shadow:0 30px 70px -30px rgba(59,130,246,.45)}
 @media (min-width:900px){.lp-rev-solo.l{justify-content:flex-start;padding-left:max(var(--lp-g),calc(50% - 540px))}.lp-rev-solo.r{justify-content:flex-end;padding-right:max(var(--lp-g),calc(50% - 540px))}.lp-rev-solo.l .lp-rev{transform-origin:left}.lp-rev-solo.l .lp-rev.in{transform:rotate(-1deg)}.lp-rev-solo.r .lp-rev.in{transform:rotate(1deg)}}
+/* Yesterday's results strip */
+.lp-res{padding:34px 0 10px;max-width:1180px;margin:0 auto}
+.lp-res-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;padding:0 20px 12px}
+.lp-res-sum{margin:0;color:var(--muted);font-size:14px}
+.lp-res-sum b{color:var(--fg);font-variant-numeric:tabular-nums}
+.lp-res-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 20px 14px;scrollbar-width:thin}
+.lp-res-card{flex:0 0 270px;color:var(--fg);scroll-snap-align:start;border-radius:16px;padding:12px 14px;background:rgba(148,178,255,.05);border:1px solid var(--line)}
+.lp-res-card header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.lp-res-card header span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lp-res-badge{flex:none;font-weight:800;font-size:10.5px;padding:3px 8px;border-radius:99px}
+.lp-res-card.is-hit .lp-res-badge{background:rgba(34,197,94,.16);color:#4ade80}
+.lp-res-card.is-miss .lp-res-badge{background:rgba(248,113,113,.14);color:#f87171}
+.lp-res-card.is-hit{border-color:rgba(34,197,94,.28)}
+.lp-res-teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;font-weight:600}
+.lp-res-teams span{display:flex;align-items:center;gap:6px;min-width:0}
+.lp-res-teams i{font-style:normal;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lp-res-teams img,.lp-res-teams svg{flex:none}
+.lp-res-teams span:last-child{justify-content:flex-end}
+.lp-res-teams b{font-size:18px;padding:2px 8px;border-radius:8px;background:rgba(148,178,255,.1)}
+.lp-res-card dl{margin:0;display:grid;gap:4px;font-size:12.5px}
+.lp-res-card dl div{display:flex;justify-content:space-between;gap:8px}
+.lp-res-card dt{color:var(--muted);white-space:nowrap}
+.lp-res-card dd{margin:0;text-align:right;font-weight:600}
+.lp-res-card dd small{white-space:nowrap;color:var(--accent-2);font-weight:700;margin-left:4px}
+.lp-res-note{padding:0 20px;margin:0;color:var(--muted);font-size:12px;line-height:1.5}

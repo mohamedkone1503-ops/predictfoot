@@ -842,3 +842,5 @@ img,svg,video,canvas{max-width:100%}
 @media (max-width:900px),(pointer:coarse){input,select,textarea{font-size:16px!important}}
 /* Touch screens keep the last tapped card "hovered": no lift or tilt there. */
 @media (hover:none){.fx:hover,.wk:hover,.vteaser:hover,.btn.primary:hover{transform:none}.card:hover::before{opacity:0}.fx:hover .crest,.wk:hover .crest,.comp-item:hover .crest{transform:none}}
+.day-tabs{margin:0 0 12px}.day-tabs button{padding:6px 12px;font-weight:600}.day-tabs button.on{border-color:var(--accent);background:rgba(59,130,246,.18)}
+.two-scores{margin:0 0 10px;font-size:13.5px;color:var(--muted)}.two-scores b{color:var(--fg);margin-left:4px}
