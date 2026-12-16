@@ -9,6 +9,7 @@ import { Result } from "./Result";
 import { DayCombos } from "./DayCombos";
 import { WatchList } from "./WatchList";
 import { PopularList } from "./PopularList";
+import { ResultsTicker } from "./ResultsTicker";
 import { ValueBadge, ValueTeaser, useValueBadges } from "./ValueBets";
 import { RelBadge, RelTeaserCard, useRelScores } from "./Reliability";
 import { compLabel, fmtDate, fmtTime } from "./format";
@@ -305,6 +306,7 @@ export function AnalyzeView() {
           <>
           <RelTeaserCard />
           <ValueTeaser />
+          <ResultsTicker compact />
           <PopularList onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           <WatchList onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />
           <DayCombos onPick={(h, a) => router.push(`/app?a=${encodeURIComponent(h)}&b=${encodeURIComponent(a)}`)} />

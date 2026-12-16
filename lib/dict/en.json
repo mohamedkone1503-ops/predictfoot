@@ -820,5 +820,13 @@
  "rel_today": "Today",
  "rel_tomorrow": "Tomorrow",
  "rel_days": "Day",
- "twoScores": "Likely scores:"
+ "twoScores": "Likely scores:",
+ "rt_yesterday": "Yesterday's wins",
+ "rt_last": "Latest wins · {d}",
+ "rt_hit": "WON",
+ "rt_pick": "Our pick",
+ "rt_scores": "Likely scores",
+ "rt_orDraw": "{t} or draw",
+ "rt_either": "{a} or {b}",
+ "rt_note": "The model's cautious picks (double chance), made before kick-off using only matches already played."
 }

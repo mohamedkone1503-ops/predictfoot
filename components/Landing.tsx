@@ -15,8 +15,7 @@ import type { Competition, Team } from "@/lib/types";
 import LOGO_SPOTS from "@/public/landing/logos.json";
 import { InstallButtons } from "./InstallApp";
 import { LegalLinks } from "./Legal";
-import { Crest } from "./Crest";
-import type { LastResultsOut } from "@/lib/service";
+import { ResultsTicker } from "./ResultsTicker";
 
 const IMG = (n: string) => `/landing/${n}.webp`;
 
@@ -442,56 +441,6 @@ const FAQ_COMPS_EXTRA = "Les grands championnats européens, les coupes d'Europe
 const SPLIT_COMPS = "Ligue des champions et grands championnats européens : tout est au même endroit.";
 const SPLIT_COMPS_EXTRA = "Championnats européens, coupes nationales, Botola Pro, Saudi Pro League, MLS : tout est au même endroit.";
 
-/**
- * "Yesterday's results": every finished match of the last day with matches, the model's
- * cautious pick made before kick-off next to the real score, RÉUSSI or RATÉ. Real data only,
- * right and wrong alike; hidden when there is nothing to show.
- */
-function LastResults() {
-  const [data, setData] = useState<LastResultsOut | null>(null);
-  useEffect(() => {
-    fetch("/api/results/last").then((r) => (r.ok ? r.json() : null)).then((j) => (j && Array.isArray(j.results) ? setData(j) : null), () => null);
-  }, []);
-  if (!data || !data.day || !data.results.length) return null;
-  const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() - 864e5));
-  const dayName = new Date(`${data.day}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  const time = (d: string) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-  const pickOf = (r: LastResultsOut["results"][number]) =>
-    r.cover[0] === 0 && r.cover[1] === 1 ? `${r.home.name} ou nul` : r.cover[0] === 1 ? `${r.away.name} ou nul` : `${r.home.name} ou ${r.away.name}`;
-  const n = data.results.length;
-  return (
-    <section className="lp-res" id="resultats" aria-label="Derniers résultats">
-      <div className="lp-res-head">
-        <span className="lp-kicker">{data.day === yesterday ? "Résultats d'hier" : `Derniers résultats · ${dayName}`}</span>
-        <p className="lp-res-sum">
-          <b>{data.hits}</b> réussi{data.hits > 1 ? "s" : ""} sur <b>{n}</b> match{n > 1 ? "s" : ""}, tous affichés, ratés compris
-        </p>
-      </div>
-      <div className="lp-res-row" role="list">
-        {data.results.map((r) => (
-          <article key={r.id} role="listitem" className={`lp-res-card ${r.hit ? "is-hit" : "is-miss"}`}>
-            <header>
-              <span>{r.comp.name} · {time(r.date)}</span>
-              <span className="lp-res-badge">{r.hit ? "✓ RÉUSSI" : "✗ RATÉ"}</span>
-            </header>
-            <div className="lp-res-teams">
-              <span><Crest team={r.home} size={20} /> <i>{r.home.name}</i></span>
-              <b className="num">{r.hs}-{r.as}</b>
-              <span><i>{r.away.name}</i> <Crest team={r.away} size={20} /></span>
-            </div>
-            <dl>
-              <div><dt>Notre prono</dt><dd>{pickOf(r)} <small className="num">{Math.round(r.p * 100)} %</small></dd></div>
-              <div><dt>Scores probables</dt><dd className="num">{(r.scores ?? []).join(" ou ")}</dd></div>
-            </dl>
-          </article>
-        ))}
-      </div>
-      <p className="lp-res-note">
-        Prono prudent (double chance) du modèle, calculé avant le match avec uniquement les matchs déjà joués. RÉUSSI si le résultat réel est couvert.
-      </p>
-    </section>
-  );
-}
 
 export function Landing() {
   const app = useApp();
@@ -575,8 +524,8 @@ export function Landing() {
         </div>
       </section>
 
-      {/* 1b. Yesterday's results: real scores, right and wrong alike */}
-      <LastResults />
+      {/* 1b. Yesterday's results: scrolling ticker of the model's right calls */}
+      <ResultsTicker />
 
       {/* 2. Phone that scrolls with the page */}
       <section className="lp-stage" ref={stage}>

@@ -820,5 +820,13 @@
  "rel_today": "Aujourd'hui",
  "rel_tomorrow": "Demain",
  "rel_days": "Jour",
- "twoScores": "Scores probables :"
+ "twoScores": "Scores probables :",
+ "rt_yesterday": "Réussis d'hier",
+ "rt_last": "Derniers réussis · {d}",
+ "rt_hit": "RÉUSSI",
+ "rt_pick": "Notre prono",
+ "rt_scores": "Scores probables",
+ "rt_orDraw": "{t} ou nul",
+ "rt_either": "{a} ou {b}",
+ "rt_note": "Pronos prudents (double chance) du modèle, calculés avant le match avec uniquement les matchs déjà joués."
 }
