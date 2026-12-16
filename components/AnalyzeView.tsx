@@ -187,6 +187,8 @@ export function AnalyzeView() {
         <p>{t("an_sub")}</p>
         <div className="sub">{t("an_ai")}</div>
       </header>
+      {/* While the week loads, an empty strip holds the ticker's place so the page below doesn't jump down. */}
+      {week === null && <div className="ticker ticker-wait" aria-hidden="true" />}
       {comingWeek && comingWeek.length > 0 && (
         <div className="ticker" aria-hidden="true">
           <div className="ticker-track">
