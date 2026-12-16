@@ -21,6 +21,8 @@ type T = (k: string, v?: Record<string, string | number>) => string;
 export type RelTeaser = { fixture: Fixture; home: Team; away: Team; comp: Competition };
 export interface RelData {
   day: string | null;
+  /** Next days with matches to come (up to 3), for the day tabs. */
+  days?: string[];
   scanned: number;
   matches: RelOut[];
   scores: Record<string, number>;
@@ -36,12 +38,15 @@ export interface RelData {
 
 // Kept 5 minutes, then downloaded again: on a new visit to a page, when the app comes back
 // to the screen, and every 5 minutes while it stays open, so started matches drop out.
-let shared: { who: string; at: number; p: Promise<RelData | null> } | null = null;
-function loadRel(who: string): Promise<RelData | null> {
-  if (!shared || shared.who !== who || Date.now() - shared.at > FRESH_MS) {
-    shared = { who, at: Date.now(), p: fetch("/api/reliability", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) };
-  }
-  return shared.p;
+const shared = new Map<string, { at: number; p: Promise<RelData | null> }>();
+function loadRel(who: string, day: string | null): Promise<RelData | null> {
+  const key = `${who}|${day ?? ""}`;
+  const hit = shared.get(key);
+  if (hit && Date.now() - hit.at <= FRESH_MS) return hit.p;
+  const url = day ? `/api/reliability?day=${encodeURIComponent(day)}` : "/api/reliability";
+  const p = fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  shared.set(key, { at: Date.now(), p });
+  return p;
 }
 
 /** Drops what kicked off since the server answered (the page may have stayed open). */
@@ -64,17 +69,17 @@ function current(d: RelData | null): RelData | null {
   };
 }
 
-/** The safest matches of the day, shared by every component of the page and kept fresh. */
-export function useRelData(): RelData | null | undefined {
+/** The safest matches of the day (or of `day`), shared by every component of the page and kept fresh. */
+export function useRelData(day: string | null = null): RelData | null | undefined {
   const app = useApp();
   const who = `${app.user?.email ?? "-"}:${app.plan}`;
   const [data, setData] = useState<RelData | null | undefined>(undefined);
   useEffect(() => {
     if (!app.ready) return;
     let alive = true;
-    const stop = keepFresh(() => loadRel(who).then((d) => alive && setData(current(d))));
+    const stop = keepFresh(() => loadRel(who, day).then((d) => alive && setData(current(d))));
     return () => { alive = false; stop(); };
-  }, [who, app.ready]);
+  }, [who, app.ready, day]);
   return data;
 }
 

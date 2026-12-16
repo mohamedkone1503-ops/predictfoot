@@ -9,6 +9,7 @@ export interface ResultIn {
   pr: [number, number, number];
   out: 0 | 1 | 2;
   topScore: string;
+  topScore2?: string;
 }
 
 export interface ResultOut {
@@ -20,7 +21,8 @@ export interface ResultOut {
   cover: [number, number];
   /** Model probability of that pick, 0-1. */
   p: number;
-  topScore: string;
+  /** The two most likely scores before the match. */
+  scores: string[];
   hs: number;
   as: number;
   hit: boolean;
@@ -55,7 +57,7 @@ export function lastResults(rows: ResultIn[], now: number, maxDays = 7): { day: 
         awayId: r.fixture.awayId,
         cover: s.cover,
         p: s.p,
-        topScore: r.topScore,
+        scores: [r.topScore, r.topScore2 ?? ""].filter(Boolean),
         hs: r.fixture.hs!,
         as: r.fixture.as!,
         hit: s.cover.includes(r.out),

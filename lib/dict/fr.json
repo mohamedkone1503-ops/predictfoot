@@ -526,7 +526,7 @@
  "install": "Installer l'app",
  "ft_intro": "Notre pronostic d'avant-match, calculé uniquement avec les matchs joués avant :",
  "ft_result": "Résultat",
- "ft_score": "Score le plus probable",
+ "ft_score": "Scores les plus probables",
  "ft_btts": "Les deux équipes marquent",
  "ft_over": "Plus/moins de 2,5 buts",
  "ft_win": "Victoire",
@@ -816,5 +816,9 @@
  "pw_same": "Choisis un mot de passe différent de l'ancien.",
  "pw_fail": "Impossible de changer le mot de passe. Réessaie dans une minute.",
  "pop_title": "Les plus consultés",
- "pop_views": "{n} membres"
+ "pop_views": "{n} membres",
+ "rel_today": "Aujourd'hui",
+ "rel_tomorrow": "Demain",
+ "rel_days": "Jour",
+ "twoScores": "Scores probables :"
 }

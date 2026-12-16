@@ -481,7 +481,7 @@ function LastResults() {
             </div>
             <dl>
               <div><dt>Notre prono</dt><dd>{pickOf(r)} <small className="num">{Math.round(r.p * 100)} %</small></dd></div>
-              <div><dt>Score probable</dt><dd className="num">{r.topScore}</dd></div>
+              <div><dt>Scores probables</dt><dd className="num">{(r.scores ?? []).join(" ou ")}</dd></div>
             </dl>
           </article>
         ))}

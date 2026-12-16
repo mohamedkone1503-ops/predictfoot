@@ -228,7 +228,7 @@ export interface LastResultsOut {
  * each match predicted only from earlier matches) next to the real score. Right and wrong alike.
  */
 export function lastDayResults(now = Date.now()): Promise<LastResultsOut> {
-  return shared(["last-results-v1", parisDayOf(now)], 3600, (strict) => computeLastResults(now, strict), ["last-results-v1", parisDayOf(now - 864e5)]);
+  return shared(["last-results-v2", parisDayOf(now)], 3600, (strict) => computeLastResults(now, strict), ["last-results-v2", parisDayOf(now - 864e5)]);
 }
 
 async function computeLastResults(now: number, strict: boolean): Promise<LastResultsOut> {
@@ -642,6 +642,8 @@ export interface DailyReliability {
   live: RelTeaserOut[];
   /** Index of every match still to come in the next 7 days, by fixture id (badges on match lists). */
   scores: Record<string, number>;
+  /** Days that have matches still to come (up to 3, sorted), for the day tabs. */
+  days: string[];
   at: string;
 }
 
@@ -674,14 +676,14 @@ type RelPool = { rows: RelRow[]; scores: Record<string, number>; at: string };
  * list itself is cut on each request: a match leaves the ranking at kick-off and is shown
  * apart as "in progress" until it is over.
  */
-export async function dailyReliability(now = Date.now()): Promise<DailyReliability> {
+export async function dailyReliability(now = Date.now(), want?: string | null): Promise<DailyReliability> {
   const slot = Math.floor(now / (2 * 3600e3));
   const pool = await shared(["daily-reliability-v3", String(slot)], 2 * 3600, (strict) => computeReliability(now, strict), ["daily-reliability-v3", String(slot - 1)]);
-  return reliabilityAt(pool, now);
+  return reliabilityAt(pool, now, want);
 }
 
 /** What the ranking shows at `now`, from the shared pool. */
-export function reliabilityAt(pool: RelPool, now: number): DailyReliability {
+export function reliabilityAt(pool: RelPool, now: number, want?: string | null): DailyReliability {
   const byDay = new Map<string, RelRow[]>();
   const live: RelTeaserOut[] = [];
   for (const r of pool.rows) {
@@ -694,14 +696,15 @@ export function reliabilityAt(pool: RelPool, now: number): DailyReliability {
     byDay.set(day, list);
   }
   const days = [...byDay.keys()].sort();
-  const day = days.find((d) => byDay.get(d)!.length >= 3) ?? days[0] ?? null;
+  // A day asked for (tabs Today / Tomorrow / D+2), else today, or the next day with 3+ matches.
+  const day = (want && byDay.has(want) ? want : null) ?? days.find((d) => byDay.get(d)!.length >= 3) ?? days[0] ?? null;
   const rows = day ? byDay.get(day)! : [];
   const matches = rows
     .filter((r): r is RelOut => !!r.rel)
     .sort((a, b) => b.rel.score - a.rel.score || (a.fixture.date < b.fixture.date ? -1 : 1));
   const scores = { ...pool.scores };
   for (const r of pool.rows) if (phaseOf(r.fixture, now) !== "upcoming") delete scores[r.fixture.id];
-  return { day, scanned: rows.length, matches, live: live.sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1)), scores, at: pool.at };
+  return { day, scanned: rows.length, matches, live: live.sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1)), scores, days: days.slice(0, 3), at: pool.at };
 }
 
 async function computeReliability(now: number, strict = false): Promise<RelPool> {

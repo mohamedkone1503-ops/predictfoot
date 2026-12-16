@@ -7,6 +7,7 @@ const row = (id: string, date: string, hs: number, as: number, pr: [number, numb
   pr,
   out: (hs > as ? 0 : hs === as ? 1 : 2) as 0 | 1 | 2,
   topScore: "1-0",
+  topScore2: "1-1",
 });
 
 test("lists every match of the last day with matches, right and wrong alike", () => {
@@ -22,6 +23,7 @@ test("lists every match of the last day with matches, right and wrong alike", ()
   assert.deepEqual(r.results.map((x) => [x.id, x.hit]), [["1", true], ["2", false]]);
   assert.equal(r.hits, 1);
   assert.deepEqual(r.results[0].cover, [0, 1]);
+  assert.deepEqual(r.results[0].scores, ["1-0", "1-1"]);
 });
 
 test("Paris day boundary and empty window", () => {

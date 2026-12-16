@@ -526,7 +526,7 @@
  "install": "Instalar la app",
  "ft_intro": "Nuestro pronóstico previo, calculado solo con los partidos jugados antes:",
  "ft_result": "Resultado",
- "ft_score": "Marcador más probable",
+ "ft_score": "Marcadores más probables",
  "ft_btts": "Ambos marcan",
  "ft_over": "Más/menos de 2,5 goles",
  "ft_win": "Victoria",
@@ -816,5 +816,9 @@
  "pw_same": "Elige una contraseña distinta de la anterior.",
  "pw_fail": "No se pudo cambiar la contraseña. Inténtalo en un minuto.",
  "pop_title": "Los más consultados",
- "pop_views": "{n} miembros"
+ "pop_views": "{n} miembros",
+ "rel_today": "Hoy",
+ "rel_tomorrow": "Mañana",
+ "rel_days": "Día",
+ "twoScores": "Marcadores probables:"
 }
