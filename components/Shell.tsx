@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "./App";
 import { Icon, Logo } from "./icons";
 import { Modals } from "./Modals";
@@ -64,11 +64,19 @@ export function Shell({ children }: { children: ReactNode }) {
     } catch { /* ignore */ }
   }, []);
 
+  // Back/forward: the browser puts the page back where it was, so we must not jump it to the top.
+  const fromHistory = useRef(false);
+  useEffect(() => {
+    const mark = () => { fromHistory.current = true; };
+    window.addEventListener("popstate", mark);
+    return () => window.removeEventListener("popstate", mark);
+  }, []);
   useEffect(() => {
     setOpen(false);
     setAsk(false);
     app.openModal(null);
-    window.scrollTo(0, 0);
+    if (!fromHistory.current) window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+    fromHistory.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
   const lim = PLANS[plan].daily;
