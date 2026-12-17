@@ -37,3 +37,23 @@ test("combo truth: margins multiply, value compares price and chance", () => {
   assert.ok(Math.abs(valueOf(0.5, 2.2) - 0.1) < 1e-12);
   assert.ok(valueOf(0.2, 4) < 0);
 });
+
+test("bettor summary for the assistant: facts from the user's own bets only", async () => {
+  const { bettorSummary } = await import("../lib/betlog.ts");
+  assert.equal(bettorSummary([], null, "XOF"), null);
+  const s = bettorSummary(
+    [
+      { id: "1", placed_on: "2026-12-01", label: "Combiné 3 sélections : A", stake: 1000, odds: 3, status: "won" },
+      { id: "2", placed_on: "2026-12-02", label: "PSG", stake: 2000, odds: 1.5, status: "lost" },
+      { id: "3", placed_on: "2026-12-03", label: "OM ou nul", stake: 3000, odds: 1.4, status: "pending" },
+    ],
+    20000,
+    "XOF",
+    "2026-12",
+  )!;
+  assert.match(s, /3 bets noted \(1 combos\)/);
+  assert.match(s, /win rate 50% over 2 settled/);
+  assert.match(s, /usual stake 2000 FCFA, usual odds 1\.50/);
+  assert.match(s, /monthly budget 20000 FCFA, 6000 already staked/);
+  assert.match(s, /open bets: OM ou nul/);
+});
