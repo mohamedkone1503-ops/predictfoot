@@ -1,5 +1,6 @@
 import { aiEnabled, type ChatTurn } from "@/lib/ai";
-import { assistantStream } from "@/lib/assistant";
+import { assistantStream, cleanContext } from "@/lib/assistant";
+import { ASSISTANT_DOWN_MARK } from "@/lib/assistantMark";
 import { bad, localeOf } from "@/lib/http";
 import { consumeChat, currentAccount } from "@/lib/account";
 import { track } from "@/lib/activity";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   if (!aiEnabled()) return bad("IA non configurée", 503);
   const history: ChatTurn[] = Array.isArray(body?.history)
     ? body.history
-        .filter((m: ChatTurn) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())
+        .filter((m: ChatTurn) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim() && !m.content.startsWith(ASSISTANT_DOWN_MARK))
         .slice(-12) // only the last turns: a long history would multiply the AI cost of each message
         .map((m: ChatTurn) => ({ role: m.role, content: m.content.slice(0, 3000) }))
     : [];
@@ -30,7 +31,9 @@ export async function POST(req: Request) {
     if (!use.ok) return bad(PLANS[acc.plan].chat ? "limit_reached" : "upgrade_required", 403);
     track("chat");
   }
-  return new Response(assistantStream(localeOf(body?.locale), clean, message.trim()), {
+  // Where the user is (page, open match, favourite clubs, time zone) and their offer.
+  const context = { ...cleanContext(body?.context), plan: acc ? acc.plan : undefined };
+  return new Response(assistantStream(localeOf(body?.locale), clean, message.trim(), context), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
   });
 }

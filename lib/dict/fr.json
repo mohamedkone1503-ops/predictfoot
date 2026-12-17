@@ -460,7 +460,7 @@
  "cc_noScorers": "Buteurs indisponibles pour ce match.",
  "as_title": "Assistant PredictFoot",
  "as_fab": "Demander à l'IA",
- "as_hello": "Salut ! Pose-moi n'importe quelle question foot : un match, plusieurs scénarios, les buteurs probables, les matchs de la semaine… Tu peux aussi m'écrire ton combiné, je te donne sa note de risque.",
+ "as_hello": "Salut ! Je suis l'IA PredictFoot. Demande-moi n'importe quoi : les matchs de ce soir, les plus sûrs du jour, un match précis avec ses scénarios et buteurs, un classement, la forme d'un club, ou écris-moi ton combiné et je te donne sa vraie chance.",
  "as_ph": "Ta question…",
  "as_s1": "Quels sont les gros matchs de la semaine ?",
  "as_s2": "PSG – Marseille : scénarios et buteurs ?",
@@ -828,5 +828,11 @@
  "rt_scores": "Scores probables",
  "rt_orDraw": "{t} ou nul",
  "rt_either": "{a} ou {b}",
- "rt_note": "Pronos prudents (double chance) du modèle, calculés avant le match avec uniquement les matchs déjà joués."
+ "rt_note": "Pronos prudents (double chance) du modèle, calculés avant le match avec uniquement les matchs déjà joués.",
+ "as_s_match": "{m} : scénarios et buteurs ?",
+ "as_s5": "Quels sont les matchs les plus sûrs aujourd'hui ?",
+ "as_s6": "Quels matchs ce soir ?",
+ "as_f1": "Et les buteurs probables ?",
+ "as_f2": "Un combiné prudent avec ça ?",
+ "as_stop": "Stop"
 }

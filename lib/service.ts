@@ -744,3 +744,34 @@ async function computeReliability(now: number, strict = false): Promise<RelPool>
   const kept = rows.filter((r) => Date.parse(r.fixture.date) <= now || upDays.includes(parisDayOf(Date.parse(r.fixture.date))));
   return { rows: kept, scores, at: new Date(now).toISOString() };
 }
+
+/* ---------- the assistant: matches of a day ---------- */
+
+export interface DayMatchesOut {
+  /** Paris day shown. */
+  day: string | null;
+  /** Days that still have matches to come (up to 3). */
+  days: string[];
+  matches: (RelOut | (Omit<RelOut, "rel"> & { rel: null }))[];
+  live: RelTeaserOut[];
+}
+
+/**
+ * Every match of a day in the main competitions (not only those with a reliability index), from
+ * the same shared pool as "Les plus sûrs": no extra data request, so the assistant can list the
+ * day's matches as often as it likes.
+ */
+export async function dayMatches(now = Date.now(), want?: string | null): Promise<DayMatchesOut> {
+  const slot = Math.floor(now / (2 * 3600e3));
+  const pool = await shared(["daily-reliability-v3", String(slot)], 2 * 3600, (strict) => computeReliability(now, strict), ["daily-reliability-v3", String(slot - 1)]);
+  const r = reliabilityAt(pool, now, want);
+  const rows = r.day ? pool.rows.filter((x) => phaseOf(x.fixture, now) === "upcoming" && parisDayOf(Date.parse(x.fixture.date)) === r.day) : [];
+  return {
+    day: r.day,
+    days: r.days,
+    matches: rows.sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1)) as DayMatchesOut["matches"],
+    live: r.live,
+  };
+}
+
+export { parisDayOf };
