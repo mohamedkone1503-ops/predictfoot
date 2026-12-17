@@ -834,5 +834,19 @@
  "as_s6": "Quels matchs ce soir ?",
  "as_f1": "Et les buteurs probables ?",
  "as_f2": "Un combiné prudent avec ça ?",
- "as_stop": "Stop"
+ "as_stop": "Stop",
+ "as_combo_label": "Combiné {n} sélections ({s})",
+ "as_combo_target": "Combiné {n} sélections (cote {o})",
+ "as_noted": "Noté :",
+ "as_added": "Ajouté au carnet",
+ "as_combo_title": "Combiné de {n} matchs",
+ "as_odds_real": "Cote",
+ "as_odds_est": "Cote estimée",
+ "as_chance": "chance",
+ "as_odds_note": "Cote estimée par PredictFoot (1 ÷ chance) : la cote de ton bookmaker peut être différente. Mets la tienne avant d'ajouter.",
+ "as_open_carnet": "Voir le carnet",
+ "as_stake": "Mise",
+ "as_your_odds": "Cote de ton bookmaker",
+ "as_add": "Ajouter au carnet",
+ "as_add_err": "Indique ta mise et ta cote, puis réessaie."
 }

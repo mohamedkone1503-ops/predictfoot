@@ -19,12 +19,14 @@ import {
   modelRecord,
   parisDayOf,
   predictFor,
+  upcomingPool,
   weekPicks,
 } from "./service";
 import { checkLegs, isLegKey, MAX_LEGS, scorersFor, type CheckedMatch, type LabelledCheck, type LegInput } from "./comboService";
-import { LEG_KEYS, legLabelEn } from "./combos";
+import { buildCombo, comboForOdds, LEG_KEYS, legLabelEn, legOptions, type ComboStyle, type LegKey, type LegOption } from "./combos";
+import type { MainMarket, MatchQuotes } from "./value";
 import { APP_GUIDE } from "./appGuide";
-import { ASSISTANT_DOWN_MARK } from "./assistantMark";
+import { ASSISTANT_DOWN_MARK, cardMark, noteMark, type ComboCard } from "./assistantMark";
 import { compLabel } from "./http";
 import { phaseOf } from "./phase";
 import { isPlayed } from "./engine";
@@ -116,6 +118,31 @@ const TOOLS: Tool[] = [
     eager_input_streaming: true,
   },
   {
+    name: "build_combo",
+    description:
+      "Builds a combo (accumulator) for the user from the real matches still to come: one pick per match, either aimed at a total odds the user wants (target_odds) or in a style (prudent = safest legs, balanced, bold = bigger odds), with each leg's chance and odds, the combo's chance and total odds. Odds are real bookmaker prices when available (odds_real true), otherwise PredictFoot's estimated odds (1 / chance): say 'cote estimée' then, never present them as bookmaker odds. The app shows it to the user as a card with an 'Ajouter au carnet' button. Call it for 'fais-moi un combiné', 'un combiné sûr de 3 matchs ce soir', 'a bold 5-match combo for Saturday'.",
+    input_schema: {
+      type: "object",
+      properties: {
+        legs: { type: "integer", minimum: 1, maximum: 8, description: "Number of matches (default 3, or chosen for the target odds)." },
+        target_odds: { type: "number", minimum: 1.2, maximum: 1000, description: "Total odds the user wants (e.g. 'un combiné à cote 5' -> 5). When given, the combo is built to reach it as closely as possible." },
+        style: { type: "string", enum: ["prudent", "balanced", "bold"], description: "prudent for 'sûr/safe/prudent', bold for 'grosse cote/audacieux', else balanced. Default prudent." },
+        day: DAY_PARAM,
+        evening_only: { type: "boolean", description: "Only matches kicking off from 17:00 (user's time), for 'ce soir/tonight'." },
+        competition: { type: "string", description: "Optional: only this competition." },
+        exclude_teams: { type: "array", items: { type: "string" }, description: "Optional: clubs to leave out." },
+      },
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: "remember_preference",
+    description:
+      "Saves something the user wants you to remember about how they bet or what they like (e.g. 'je ne joue que la Ligue 1', 'je préfère les petites cotes', 'je mise 2 000 FCFA d'habitude'). Call it only when the user states a lasting preference or asks you to remember. One short sentence, in the user's language.",
+    input_schema: { type: "object", properties: { note: { type: "string", maxLength: 140 } }, required: ["note"] },
+    eager_input_streaming: true,
+  },
+  {
     name: "check_combo",
     description:
       "Score a combo (accumulator) the user proposes: the exact chance that all legs win, a risk tier (reasonable, moderate, risky, very_risky), the weakest leg and a safer change. Legs of the same match are scored together.",
@@ -157,6 +184,8 @@ HOW TO ANSWER
 - Relative dates ("ce soir", "demain", "ce week-end") are relative to the current date given below. Give kick-off times exactly as the tools give them (kickoff_local, already in the user's time zone).
 - When you discuss a match, give varied scenarios, not just one: the most likely outcome, a credible alternative, the goals picture (over/under, both teams score), and the likely scorers when the tool gives them, each with its chance. Mention the reliability index when there is one.
 - When the user proposes a combo, call check_combo, then give the chance, the risk tier, why (which leg weighs most) and the safer change.
+- When the user asks you to make a combo, call build_combo: with target_odds when they name a total odds ("un combiné à cote 5", "cote 10 avec 4 matchs"), else with a style (use their preferences below for style, leagues and clubs when they don't say). If odds_real is false, call the odds "cote estimée" (PredictFoot's estimate) and say their bookmaker's odds may differ; never present them as bookmaker odds. The app shows the combo as a card with each leg and an "Ajouter au carnet" button, so don't repeat every leg: give the overall chance, the fair odds, the leg that weighs most, and one short risk reminder. Never call a combo sure.
+- Use what you know about the user (preferences, favourite clubs and leagues, their bet log profile below) to tailor answers, naturally and without reciting it. If they state a lasting preference, save it with remember_preference and say briefly that you noted it.
 - Web search is for news the tools don't have (injuries, suspensions, transfers, a match outside our competitions, recent results elsewhere): use it when needed, say what you found, never state news you did not find.
 - Other football questions (rules, VAR, betting vocabulary such as 1N2, double chance, Asian handicap, over/under, draw no bet, odds and implied probability; clubs, players, history, tactics): explain simply with a short concrete example. General knowledge may come from what you know: say when it may be outdated.
 - Questions outside football: you may answer briefly and kindly if it is harmless and simple, then offer to help with football. Never give medical, legal or financial advice.
@@ -175,8 +204,14 @@ export interface AssistantContext {
   page?: string;
   match?: { home: string; away: string };
   favs?: string[];
+  /** Competitions the user looks at most (favourite clubs' leagues and analyses). */
+  leagues?: string[];
+  /** What the user asked the assistant to remember (kept in their browser). */
+  notes?: string[];
   tz?: string;
   plan?: string;
+  /** Summary of the user's bet log, computed on the server from their own bets. */
+  bettor?: string;
 }
 
 const txt = (x: unknown, max: number) => (typeof x === "string" ? x.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, max) : "");
@@ -196,6 +231,8 @@ export function cleanContext(raw: unknown): AssistantContext {
     page: /^\/[a-z0-9/_-]{0,40}$/i.test(String(r.page ?? "")) ? String(r.page) : undefined,
     match: m && txt(m.home, 60) && txt(m.away, 60) ? { home: txt(m.home, 60), away: txt(m.away, 60) } : undefined,
     favs: Array.isArray(r.favs) ? r.favs.map((f) => txt(f, 60)).filter(Boolean).slice(0, 8) : undefined,
+    leagues: Array.isArray(r.leagues) ? r.leagues.map((f) => txt(f, 60)).filter(Boolean).slice(0, 5) : undefined,
+    notes: Array.isArray(r.notes) ? r.notes.map((f) => txt(f, 140)).filter(Boolean).slice(-8) : undefined,
     tz: okTz ? tz : undefined,
   };
 }
@@ -215,6 +252,9 @@ function contextBlock(locale: Locale, ctx: AssistantContext, now: number) {
   if (ctx.page) lines.push(`- User is on the page ${ctx.page}.`);
   if (ctx.match) lines.push(`- Match last opened by the user ("this match"): ${ctx.match.home} vs ${ctx.match.away}.`);
   if (ctx.favs?.length) lines.push(`- User's favourite clubs (Mes équipes): ${ctx.favs.join(", ")}.`);
+  if (ctx.leagues?.length) lines.push(`- Competitions the user follows most: ${ctx.leagues.join(", ")}.`);
+  if (ctx.notes?.length) lines.push(`- The user asked you to remember: ${ctx.notes.map((n) => `"${n}"`).join("; ")}.`);
+  if (ctx.bettor) lines.push(`- User's bet log (Carnet de paris): ${ctx.bettor}`);
   return lines.join("\n");
 }
 
@@ -350,7 +390,10 @@ function relFacts(rel: Reliability | null, home: string, away: string) {
 interface Ctx {
   locale: Locale;
   now: number;
+  tz: string;
   when: (iso: string) => string;
+  /** Sends a marker (combo card, note to remember) to the browser, outside the model's text. */
+  emit: (marker: string) => void;
 }
 
 async function matchTool(input: { team_a?: unknown; team_b?: unknown }, c: Ctx) {
@@ -572,6 +615,94 @@ async function resultsTool(c: Ctx) {
   };
 }
 
+const STYLE_LABEL: Record<Locale, Record<ComboStyle, string>> = {
+  fr: { prudent: "prudent", balanced: "équilibré", bold: "audacieux" },
+  en: { prudent: "cautious", balanced: "balanced", bold: "bold" },
+  es: { prudent: "prudente", balanced: "equilibrada", bold: "atrevida" },
+};
+
+/** Bookmaker market key for a pick, when bookmakers price it. */
+const QUOTE_KEY: Partial<Record<LegKey, MainMarket>> = { "1": "1", X: "N", "2": "2", o15: "o15", o25: "o25", o35: "o35", u25: "u25", u35: "u35", bttsY: "btts_y", bttsN: "btts_n" };
+const quoteOf = (q: MatchQuotes | undefined, k: LegKey) => {
+  const m = QUOTE_KEY[k];
+  return (m && q?.markets[m]?.avg) || null;
+};
+
+/** Bookmaker prices of a day's matches, by fixture id (one request per competition). */
+async function dayQuotes(compIds: string[], day: string): Promise<Record<string, MatchQuotes>> {
+  const p = provider();
+  if (!p.getDayMarkets) return {};
+  const all = await Promise.all([...new Set(compIds)].map((id) => p.getDayMarkets!(id, day).catch(() => ({}))));
+  return Object.assign({}, ...all);
+}
+
+async function buildTool(input: Record<string, unknown>, c: Ctx) {
+  const size = Math.min(8, Math.max(2, Math.round(Number(input.legs) || 3)));
+  const style: ComboStyle = input.style === "balanced" || input.style === "bold" ? input.style : "prudent";
+  const want = dayOf(input.day, c.now);
+  let pool = await upcomingPool(c.now);
+  if (typeof input.competition === "string" && input.competition.trim()) {
+    const comp = await competition(input.competition);
+    if (!comp) return { error: `competition not found: ${input.competition}` };
+    pool = pool.filter((m) => m.comp.id === comp.id);
+  }
+  const out = Array.isArray(input.exclude_teams) ? input.exclude_teams.map((x) => norm(String(x))).filter(Boolean) : [];
+  if (out.length) pool = pool.filter((m) => !out.some((o) => norm(m.home.name).includes(o) || norm(m.away.name).includes(o)));
+  const hourOf = (iso: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: c.tz, hour: "2-digit", hourCycle: "h23" }).format(new Date(iso)));
+  const days = [...new Set(pool.map((m) => parisDayOf(Date.parse(m.fixture.date))))].sort();
+  // The day asked, else the next day that has enough matches.
+  const tryDays = want && days.includes(want) ? [want, ...days.filter((d) => d > want)] : days.filter((d) => !want || d >= want);
+  const target = Number(input.target_odds) > 1 ? Math.min(1000, Number(input.target_odds)) : null;
+  const askedSize = Number(input.legs) > 0 ? Math.min(8, Math.max(1, Math.round(Number(input.legs)))) : undefined;
+  // Real bookmaker prices only when the app has them today; otherwise our estimate.
+  const priced = await dailyValue(c.now).then((v) => v.odds).catch(() => false);
+  for (const day of tryDays) {
+    const list = pool.filter((m) => parisDayOf(Date.parse(m.fixture.date)) === day && (!input.evening_only || hourOf(m.fixture.date) >= 17));
+    if (!list.length) continue;
+    const quotes = priced ? await dayQuotes(list.map((m) => m.comp.id), day) : {};
+    const optionsOf = (m: (typeof list)[number]) =>
+      legOptions({ id: m.fixture.id, lh: m.lh, la: m.la }, (k) => quoteOf(quotes[m.fixture.id], k));
+    let picked: LegOption[] | null = null;
+    if (target) {
+      const r = comboForOdds(list.map(optionsOf), target, askedSize);
+      if (r && (!askedSize || r.legs.length === askedSize)) picked = r.legs;
+    } else {
+      const combo = buildCombo(list.map((m) => ({ id: m.fixture.id, lh: m.lh, la: m.la })), size, style);
+      if (combo) {
+        const byM = new Map(list.map((m) => [m.fixture.id, m]));
+        picked = combo.legs.map((l) => optionsOf(byM.get(l.matchId)!).find((o) => o.key === l.key) ?? { ...l, odds: 1 / l.p, real: false });
+      }
+    }
+    if (!picked?.length) continue;
+    const byId = new Map(list.map((m) => [m.fixture.id, m]));
+    const legs = picked.map((l) => {
+      const m = byId.get(l.matchId)!;
+      return { match: vs(m.home, m.away), pick: translate(c.locale, `cb_${l.key}`, { h: m.home.name, a: m.away.name }), kickoff: c.when(m.fixture.date), p: l.p, odds: +l.odds.toFixed(2), real: l.real, comp: compLabel(m.comp, c.locale) };
+    });
+    const p = picked.reduce((x, l) => x * l.p, 1);
+    const odds = picked.reduce((x, l) => x * l.odds, 1);
+    const oddsReal = picked.every((l) => l.real);
+    const kind = target ? "target" : style;
+    const name = target ? translate(c.locale, "as_combo_target", { n: legs.length, o: odds.toFixed(2) }) : translate(c.locale, "as_combo_label", { n: legs.length, s: STYLE_LABEL[c.locale][style] });
+    const label = `${name} : ${legs.map((l) => `${l.match} : ${l.pick}`).join(" · ")}`.slice(0, 300);
+    const card: ComboCard = { kind: "combo", style: kind, p, fair: 1 / p, odds, oddsReal, legs: legs.map(({ comp: _c, ...l }) => l), label };
+    c.emit(cardMark(card));
+    return {
+      shown_to_user_as_card: true,
+      day,
+      note: day !== want && want ? "Not enough matches on the day asked; this is the next day with enough matches." : undefined,
+      target_odds: target,
+      total_odds: +odds.toFixed(2),
+      odds_real: oddsReal,
+      odds_note: oddsReal ? "bookmakers' average prices" : "estimated odds from PredictFoot's chances (1 / chance), not bookmaker prices: real odds at the user's bookmaker may differ",
+      combo_chance_pct: +(p * 100).toFixed(p < 0.1 ? 2 : 1),
+      legs: legs.map((l) => ({ match: l.match, competition: l.comp, kickoff_local: l.kickoff, pick: l.pick, chance_pct: pct(l.p), odds: l.odds, odds_real: l.real })),
+      weakest_leg: legs.reduce((a, b) => (b.p < a.p ? b : a)).pick,
+    };
+  }
+  return { error: `not enough upcoming matches for a ${size}-match ${style} combo${input.evening_only ? " this evening" : ""}. Offer fewer matches, another style or another day.` };
+}
+
 async function comboTool(input: { legs?: unknown }, locale: Locale) {
   if (!Array.isArray(input.legs) || !input.legs.length) return { error: "legs required" };
   const legs: LegInput[] = [];
@@ -613,6 +744,13 @@ async function runTool(name: string, input: Record<string, unknown>, c: Ctx): Pr
     if (name === "team_info") return await teamTool(input, c);
     if (name === "our_results") return await resultsTool(c);
     if (name === "check_combo") return await comboTool(input, c.locale);
+    if (name === "build_combo") return await buildTool(input, c);
+    if (name === "remember_preference") {
+      const note = txt(input.note, 140);
+      if (!note) return { error: "note required" };
+      c.emit(noteMark(note));
+      return { saved: true };
+    }
     return { error: "unknown tool" };
   } catch (err) {
     console.error(`[assistant] tool ${name} failed:`, err instanceof Error ? err.message : err);
@@ -632,7 +770,9 @@ const DOWN: Record<Locale, string> = {
 export function assistantStream(locale: Locale, history: ChatTurn[], message: string, context: AssistantContext = {}): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
   const now = Date.now();
-  const c: Ctx = { locale, now, when: whenFor(locale, context.tz ?? TZ_DEFAULT) };
+  const tz = context.tz ?? TZ_DEFAULT;
+  let out: ReadableStreamDefaultController<Uint8Array> | null = null;
+  const c: Ctx = { locale, now, tz, when: whenFor(locale, tz), emit: (m) => out?.enqueue(enc.encode(m)) };
   // The long, fixed part is cached (cheaper on every message and every tool round); the
   // context that changes (date, page, open match) comes after it.
   const system: Anthropic.Beta.Messages.BetaTextBlockParam[] = [
@@ -641,6 +781,7 @@ export function assistantStream(locale: Locale, history: ChatTurn[], message: st
   ];
   return new ReadableStream({
     async start(controller) {
+      out = controller;
       const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [...history.slice(-10), { role: "user", content: message }];
       let wroteAny = false;
       try {

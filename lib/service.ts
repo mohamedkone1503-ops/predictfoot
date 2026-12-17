@@ -775,3 +775,46 @@ export async function dayMatches(now = Date.now(), want?: string | null): Promis
 }
 
 export { parisDayOf };
+
+/* ---------- the assistant: every match still to come this week, with expected goals ---------- */
+
+export interface PoolMatch {
+  fixture: Fixture;
+  home: Team;
+  away: Team;
+  comp: Competition;
+  lh: number;
+  la: number;
+}
+
+/** Matches of the next 7 days with the model's expected goals, shared for 30 minutes (combos on request). */
+export async function upcomingPool(now = Date.now()): Promise<PoolMatch[]> {
+  const slot = Math.floor(now / 1800e3);
+  const all = await shared(["upcoming-pool-v1", String(slot)], 1800, (strict) => computePool(now, strict), ["upcoming-pool-v1", String(slot - 1)]);
+  return all.filter((m) => phaseOf(m.fixture, Date.now()) === "upcoming");
+}
+
+async function computePool(now: number, strict: boolean): Promise<PoolMatch[]> {
+  const p = provider();
+  const comps = await (p.listFeaturedCompetitions ?? p.listCompetitions).call(p);
+  const loaded = await Promise.all(comps.map((comp) => Promise.all([p.getFixtures(comp.id), p.getTeams(comp.id)]).catch(() => null)));
+  complete("upcoming pool", strict, loaded);
+  const out: PoolMatch[] = [];
+  for (const [i, comp] of comps.entries()) {
+    if (!loaded[i]) continue;
+    const [fx, teams] = loaded[i];
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    const base = leagueBase(fx);
+    for (const f of fx) {
+      const t = Date.parse(f.date);
+      if (isPlayed(f) || t < now || t > now + 7 * 864e5) continue;
+      const home = byId[f.homeId];
+      const away = byId[f.awayId];
+      if (!home || !away) continue;
+      const eh = strength(home, fx, base);
+      const ea = strength(away, fx, base);
+      out.push({ fixture: f, home, away, comp, lh: base.mh * eh.att * ea.def, la: base.ma * ea.att * eh.def });
+    }
+  }
+  return out.sort((a, b) => (a.fixture.date < b.fixture.date ? -1 : 1));
+}

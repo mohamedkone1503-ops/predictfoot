@@ -834,5 +834,19 @@
  "as_s6": "¿Qué partidos hay esta noche?",
  "as_f1": "¿Y los goleadores probables?",
  "as_f2": "¿Una combinada prudente con eso?",
- "as_stop": "Parar"
+ "as_stop": "Parar",
+ "as_combo_label": "Combinada {n} selecciones ({s})",
+ "as_combo_target": "Combinada {n} selecciones (cuota {o})",
+ "as_noted": "Anotado:",
+ "as_added": "Añadida a tu registro",
+ "as_combo_title": "Combinada de {n} partidos",
+ "as_odds_real": "Cuota",
+ "as_odds_est": "Cuota estimada",
+ "as_chance": "probabilidad",
+ "as_odds_note": "Cuota estimada por PredictFoot (1 ÷ probabilidad): la de tu casa de apuestas puede ser distinta. Pon la tuya antes de añadir.",
+ "as_open_carnet": "Ver registro",
+ "as_stake": "Apuesta",
+ "as_your_odds": "Cuota de tu casa",
+ "as_add": "Añadir al registro",
+ "as_add_err": "Indica tu apuesta y tu cuota y vuelve a intentarlo."
 }

@@ -108,3 +108,27 @@ export function parseCoupon(text: string): ParsedCoupon {
 export function money(x: number, cur: Currency, locale = "fr-FR") {
   return new Intl.NumberFormat(locale, { style: "currency", currency: cur, maximumFractionDigits: cur === "XOF" ? 0 : 2 }).format(x);
 }
+
+/**
+ * A short, factual summary of a bettor's own log for the assistant (counts, results, usual stake and
+ * odds, budget, open bets). Only from the user's own bets; null when the log is empty.
+ */
+export function bettorSummary(bets: Bet[], budget: number | null, cur: Currency, month = parisMonth()): string | null {
+  if (!bets.length) return null;
+  const s = betStats(bets, month);
+  const med = (xs: number[]) => {
+    const v = [...xs].sort((a, b) => a - b);
+    return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 0;
+  };
+  const unit = cur === "XOF" ? "FCFA" : "EUR";
+  const combos = bets.filter((b) => /^(combin|combo)/i.test(b.label)).length;
+  const parts = [
+    `${s.count} bets noted (${combos} combos)`,
+    s.winRate !== null ? `win rate ${Math.round(s.winRate * 100)}% over ${s.settled} settled` : null,
+    s.roi !== null ? `ROI ${Math.round(s.roi * 100)}%, balance ${Math.round(s.profit)} ${unit}` : null,
+    `usual stake ${Math.round(med(bets.map((b) => b.stake)))} ${unit}, usual odds ${med(bets.map((b) => b.odds)).toFixed(2)}`,
+    budget ? `monthly budget ${Math.round(budget)} ${unit}, ${Math.round(s.monthStaked)} already staked this month` : null,
+    s.pending ? `open bets: ${bets.filter((b) => b.status === "pending").slice(0, 3).map((b) => b.label.slice(0, 80)).join(" | ")}` : null,
+  ];
+  return parts.filter(Boolean).join("; ") + ".";
+}

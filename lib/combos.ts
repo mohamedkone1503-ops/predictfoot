@@ -178,3 +178,103 @@ export function dayCombos(matches: DayMatch[], sizes = [2, 3, 4]): DayCombo[] {
       return { size: n, legs: pick, p, fair: 1 / p };
     });
 }
+
+/* ---------- a combo built on request (assistant) ---------- */
+
+export type ComboStyle = "prudent" | "balanced" | "bold";
+
+/** Per style: the markets allowed and the chance band of each leg. */
+const STYLE: Record<ComboStyle, { keys: LegKey[]; min: number; max: number }> = {
+  prudent: { keys: SAFE_LEGS, min: 0.6, max: 0.92 },
+  balanced: { keys: ["1", "2", "1X", "X2", "o15", "o25", "u35", "bttsY", "hScores", "aScores"], min: 0.5, max: 0.8 },
+  bold: { keys: ["1", "2", "o25", "bttsY", "h2plus", "a2plus", "o35"], min: 0.33, max: 0.65 },
+};
+
+/**
+ * One leg per match, `size` matches, in the chosen style: the likeliest leg of each match within
+ * the style's band, then the likeliest matches. Matches are independent, so chances multiply.
+ * Null when fewer than `size` matches have a leg in the band.
+ */
+export function buildCombo(matches: DayMatch[], size: number, style: ComboStyle): DayCombo | null {
+  const s = STYLE[style];
+  const legs = matches
+    .map((m) => {
+      if (style === "prudent") return safestLeg(m);
+      const g = grid(m.lh, m.la);
+      return s.keys.map((key) => ({ matchId: m.id, key, p: prob(g, [key]) })).filter((l) => l.p >= s.min && l.p <= s.max).sort((a, b) => b.p - a.p)[0] ?? null;
+    })
+    .filter((l): l is DayLeg => l !== null)
+    .sort((a, b) => b.p - a.p);
+  if (size < 1 || legs.length < size) return null;
+  const pick = legs.slice(0, size);
+  const p = pick.reduce((x, l) => x * l.p, 1);
+  return { size, legs: pick, p, fair: 1 / p };
+}
+
+/* ---------- a combo aimed at a total odds the user wants ---------- */
+
+/** One possible pick on one match, with the odds used for it: the bookmakers' when we have them, else ours (1 / chance). */
+export interface LegOption {
+  matchId: string;
+  key: LegKey;
+  p: number;
+  odds: number;
+  /** True when `odds` is a real bookmaker price. */
+  real: boolean;
+}
+
+/** Picks offered for a target-odds combo: one-match markets a bettor can actually play. */
+export const TARGET_KEYS: LegKey[] = ["1", "X", "2", "1X", "X2", "o15", "o25", "o35", "u25", "u35", "bttsY", "bttsN", "hScores", "aScores", "h2plus", "a2plus"];
+
+/** Every pick of a match between 25% and 95%, priced by `quote` when it has a price, else at our fair odds. */
+export function legOptions(m: DayMatch, quote?: (key: LegKey) => number | null): LegOption[] {
+  const g = grid(m.lh, m.la);
+  return TARGET_KEYS.map((key) => {
+    const p = prob(g, [key]);
+    const q = quote?.(key) ?? null;
+    return { matchId: m.id, key, p, odds: q && q > 1 ? q : 1 / p, real: !!(q && q > 1) };
+  }).filter((o) => o.p >= 0.25 && o.p <= 0.95);
+}
+
+/**
+ * The combo whose total odds come closest to `target`, one pick per match. With no size given,
+ * the number of matches is the one that keeps each pick around 72% (fewer risky picks rather
+ * than many coin tosses). Among equally close combos, the likeliest wins.
+ */
+export function comboForOdds(perMatch: LegOption[][], target: number, size?: number): { legs: LegOption[]; odds: number; p: number } | null {
+  const usable = perMatch.filter((o) => o.length);
+  if (!usable.length || !(target > 1)) return null;
+  const n = Math.min(usable.length, 8, Math.max(1, size ?? Math.ceil(Math.log(target) / Math.log(1 / 0.72))));
+  const goal = Math.log(target);
+  const each = goal / n;
+  // Start: the pick of each match closest to the per-pick odds, the closest matches first.
+  const best = usable
+    .map((opts) => opts.reduce((a, b) => (Math.abs(Math.log(b.odds) - each) < Math.abs(Math.log(a.odds) - each) - 1e-9 || (Math.abs(Math.log(b.odds) - Math.log(a.odds)) < 1e-9 && b.p > a.p) ? b : a)))
+    .sort((a, b) => Math.abs(Math.log(a.odds) - each) - Math.abs(Math.log(b.odds) - each) || b.p - a.p);
+  let legs = best.slice(0, n);
+  const total = (ls: LegOption[]) => ls.reduce((s, l) => s + Math.log(l.odds), 0);
+  const chance = (ls: LegOption[]) => ls.reduce((s, l) => s * l.p, 1);
+  const score = (ls: LegOption[]) => Math.abs(total(ls) - goal) - 1e-3 * chance(ls);
+  // Improve: swap one pick (same match or an unused match) while it gets closer to the target.
+  for (let round = 0; round < 40; round++) {
+    let bestSet = legs;
+    let bestScore = score(legs);
+    const used = new Set(legs.map((l) => l.matchId));
+    for (let i = 0; i < legs.length; i++) {
+      for (const opts of usable) {
+        if (opts[0].matchId !== legs[i].matchId && used.has(opts[0].matchId)) continue;
+        for (const o of opts) {
+          const next = legs.map((l, j) => (j === i ? o : l));
+          const sc = score(next);
+          if (sc < bestScore - 1e-9) {
+            bestScore = sc;
+            bestSet = next;
+          }
+        }
+      }
+    }
+    if (bestSet === legs) break;
+    legs = bestSet;
+  }
+  return { legs, odds: Math.exp(total(legs)), p: chance(legs) };
+}

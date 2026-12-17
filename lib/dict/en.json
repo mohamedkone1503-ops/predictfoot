@@ -834,5 +834,19 @@
  "as_s6": "Which matches are on tonight?",
  "as_f1": "And the likely scorers?",
  "as_f2": "A cautious combo with that?",
- "as_stop": "Stop"
+ "as_stop": "Stop",
+ "as_combo_label": "Combo {n} picks ({s})",
+ "as_combo_target": "Combo {n} picks (odds {o})",
+ "as_noted": "Noted:",
+ "as_added": "Added to your bet log",
+ "as_combo_title": "{n}-match combo",
+ "as_odds_real": "Odds",
+ "as_odds_est": "Estimated odds",
+ "as_chance": "chance",
+ "as_odds_note": "Odds estimated by PredictFoot (1 ÷ chance): your bookmaker's odds may differ. Enter yours before adding.",
+ "as_open_carnet": "Open bet log",
+ "as_stake": "Stake",
+ "as_your_odds": "Your bookmaker's odds",
+ "as_add": "Add to bet log",
+ "as_add_err": "Enter your stake and odds, then try again."
 }
