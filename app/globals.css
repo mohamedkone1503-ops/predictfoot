@@ -825,6 +825,7 @@ a.btn{text-decoration:none}
 .side-legal{display:flex;flex-wrap:wrap;gap:4px 10px;padding:8px 4px 2px}
 .side-legal a{font-size:11px;color:var(--faint);text-decoration:none}
 .side-legal a:hover{color:var(--fg)}
+.side-owner{display:block;padding:2px 4px 6px;font-size:11px;color:var(--faint)}
 .agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:12.5px;line-height:1.45;color:var(--muted);cursor:pointer;text-align:left}
 .agree input{flex:none;width:18px;height:18px;margin-top:1px;accent-color:var(--accent)}
 .agree a{color:var(--accent-2)}
