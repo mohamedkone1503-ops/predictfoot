@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  * "à compléter" marker instead of an invented value. Fill them in here once known.
  */
 export const LEGAL = {
-  company: null as string | null, // nom de la société ou de l'entrepreneur individuel
+  company: "Altuis Studio" as string | null, // nom de la société ou de l'entrepreneur individuel
   legalForm: null as string | null, // forme juridique et capital (SARL, SAS, entreprise individuelle…)
   address: null as string | null, // adresse du siège
   registration: null as string | null, // n° RCCM et n° de compte contribuable / NINEA
@@ -15,7 +15,7 @@ export const LEGAL = {
   country: null as string | null, // pays d'établissement (Côte d'Ivoire ? Sénégal ?)
   court: null as string | null, // tribunal compétent (ville)
   email: "support@predictfoot.app", // provisoire : vérifier qu'il reçoit bien les e-mails
-  updated: "4 décembre 2026",
+  updated: "19 décembre 2026",
 };
 
 export const LEGAL_LINKS: [string, string][] = [
@@ -56,6 +56,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro?: R
         Ce document est un modèle rédigé pour informer les utilisateurs. Il ne constitue pas un avis juridique et doit être relu
         par un professionnel du droit du pays où PredictFoot est exploité.
       </p>
+      <p className="faint legal-foot">PredictFoot est une marque et un service d&apos;{LEGAL.company}.</p>
     </div>
   );
 }

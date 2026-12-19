@@ -209,6 +209,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </select>
             </label>
             <LegalLinks className="side-legal" />
+            <small className="side-owner">© {new Date().getFullYear()} PredictFoot · Altuis Studio</small>
           </div>
         </aside>
         <main className="main">

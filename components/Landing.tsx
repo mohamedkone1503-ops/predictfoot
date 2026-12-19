@@ -920,7 +920,7 @@ export function Landing() {
             <Link href="/account#support">Support</Link>
             <Link href="/app">Ouvrir l&apos;app</Link>
           </nav>
-          <small>© {new Date().getFullYear()} PredictFoot. Tous droits réservés.</small>
+          <small>© {new Date().getFullYear()} PredictFoot, une marque d&apos;Altuis Studio. Tous droits réservés.</small>
         </div>
         <LegalLinks className="lp-foot-legal" />
       </footer>

@@ -8,6 +8,9 @@ export default function MentionsLegales() {
   return (
     <LegalPage title="Mentions légales">
       <h2>Éditeur du site</h2>
+      <p>
+        Le site et l&apos;application PredictFoot sont la propriété de {LEGAL.company}, qui les édite et les exploite.
+      </p>
       <ul>
         <li>Nom ou raison sociale : <F v={LEGAL.company} label="nom de la société" /></li>
         <li>Forme juridique et capital : <F v={LEGAL.legalForm} label="forme juridique et capital" /></li>
@@ -33,7 +36,7 @@ export default function MentionsLegales() {
 
       <h2>Propriété intellectuelle</h2>
       <p>
-        Le nom PredictFoot, son logo, ses textes, son design et son code sont protégés. Toute reproduction sans autorisation est
+        Le nom PredictFoot, son logo, ses textes, son design et son code appartiennent à {LEGAL.company} et sont protégés. Toute reproduction sans autorisation est
         interdite, sauf le partage personnel prévu dans l&apos;application. Les noms et logos des clubs et compétitions
         appartiennent à leurs titulaires et ne sont utilisés que pour identifier les matchs. Les données de matchs proviennent de
         fournisseurs tiers (football-data.org, API-Football).
